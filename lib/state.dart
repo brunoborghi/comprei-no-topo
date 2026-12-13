@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+
 import 'bench.dart';
 import 'format.dart';
 import 'models.dart';
@@ -23,6 +25,24 @@ class AppState extends ChangeNotifier {
   Bench? bench;
   Snapshot get s => _snap!;
   bool loading = true;
+  final bool _persist;
+
+  // O nome público do parâmetro fica `persist`; o campo é privado.
+  // ignore: prefer_initializing_formals
+  AppState({bool persist = true}) : _persist = persist;
+
+  /// Estado já hidratado, sem gravar no disco. Usado pelos testes de widget.
+  @visibleForTesting
+  AppState.preview(Snapshot snapshot, {ThemeMode mode = ThemeMode.dark})
+    : _persist = false {
+    _snap = snapshot;
+    loading = false;
+    themeMode = mode;
+    fx = _fxFromSource(snapshot);
+    quoteMsg = snapshot.source['kind'] == 'demo'
+        ? 'Cotações do snapshot demo'
+        : 'Cotações da carteira local';
+  }
   String? error;
   ThemeMode themeMode = ThemeMode.dark;
   double fx = 5.74;
@@ -33,7 +53,8 @@ class AppState extends ChangeNotifier {
   String origin = 'Snapshot demo · Comprei no Topo';
   final Map<String, Object> _memo = {};
 
-  T _m<T extends Object>(String k, T Function() f) => _memo.putIfAbsent(k, f) as T;
+  T _m<T extends Object>(String k, T Function() f) =>
+      _memo.putIfAbsent(k, f) as T;
 
   void _changed({bool persist = true}) {
     _memo.clear();
@@ -43,18 +64,24 @@ class AppState extends ChangeNotifier {
 
   static DateTime? _dt(dynamic v) => v is String ? DateTime.tryParse(v) : null;
 
-  Future<Snapshot> _initial() async =>
-      Snapshot.fromJson(jsonDecode(await rootBundle.loadString('assets/initial_snapshot.json')) as Map<String, dynamic>);
+  Future<Snapshot> _initial() async => Snapshot.fromJson(
+    jsonDecode(await rootBundle.loadString('assets/initial_snapshot.json'))
+        as Map<String, dynamic>,
+  );
 
   double _fxFromSource(Snapshot sn) {
     final classes = sn.source['classes'];
     double? stocksBrl;
     if (classes is List) {
       for (final c in classes) {
-        if (c is Map && c['assetClass'] == 'Stocks') stocksBrl = toD(c['totalValue']);
+        if (c is Map && c['assetClass'] == 'Stocks') {
+          stocksBrl = toD(c['totalValue']);
+        }
       }
     }
-    final usd = sn.positions.where((p) => p.currency == 'USD').fold(0.0, (a, p) => a + p.nativeValue());
+    final usd = sn.positions
+        .where((p) => p.currency == 'USD')
+        .fold(0.0, (a, p) => a + p.nativeValue());
     if (stocksBrl != null && usd > 0) return stocksBrl / usd;
     return 5.4;
   }
@@ -65,15 +92,21 @@ class AppState extends ChangeNotifier {
       final raw = await readState();
       if (raw != null) {
         final j = jsonDecode(raw) as Map<String, dynamic>;
-        _snap = Snapshot.fromJson(Map<String, dynamic>.from(j['snapshot'] as Map));
-        final st = (j['settings'] is Map) ? Map<String, dynamic>.from(j['settings']) : <String, dynamic>{};
+        _snap = Snapshot.fromJson(
+          Map<String, dynamic>.from(j['snapshot'] as Map),
+        );
+        final st = (j['settings'] is Map)
+            ? Map<String, dynamic>.from(j['settings'])
+            : <String, dynamic>{};
         themeMode = st['theme'] == 'light' ? ThemeMode.light : ThemeMode.dark;
         fx = toD(st['fx']) ?? _fxFromSource(_snap!);
         fxAt = _dt(st['fxAt']);
         quotesAt = _dt(st['quotesAt']);
         savedAt = _dt(st['savedAt']);
         origin = (st['origin'] ?? origin).toString();
-        if (quotesAt != null) quoteMsg = 'Última atualização ao vivo em ${hhmm(quotesAt!)}';
+        if (quotesAt != null) {
+          quoteMsg = 'Última atualização ao vivo em ${hhmm(quotesAt!)}';
+        }
       }
     } catch (e) {
       error = 'Dados locais inválidos, snapshot inicial recarregado ($e)';
@@ -90,6 +123,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> save() async {
+    if (!_persist) return;
     savedAt = DateTime.now();
     final data = jsonEncode({
       'version': 1,
@@ -113,26 +147,30 @@ class AppState extends ChangeNotifier {
   // ---------- Carteira ----------
   double value(Position p) => p.valueBrl(fx);
 
-  bool isActive(Position p) => (p.quantity == null || p.quantity! > 1e-9) && value(p) > 0.009;
+  bool isActive(Position p) =>
+      (p.quantity == null || p.quantity! > 1e-9) && value(p) > 0.009;
 
   List<Position> get active => _m('active', () {
-        final l = s.positions.where(isActive).toList();
-        l.sort((a, b) => value(b).compareTo(value(a)));
-        return l;
-      });
+    final l = s.positions.where(isActive).toList();
+    l.sort((a, b) => value(b).compareTo(value(a)));
+    return l;
+  });
 
-  double get total => _m('total', () => active.fold(0.0, (a, p) => a + value(p)));
+  double get total =>
+      _m('total', () => active.fold(0.0, (a, p) => a + value(p)));
 
   List<String> get classes => _m('classes', () {
-        final l = [...classOrder];
-        for (final p in s.positions) {
-          if (!l.contains(p.assetClass)) l.add(p.assetClass);
-        }
-        return l;
-      });
+    final l = [...classOrder];
+    for (final p in s.positions) {
+      if (!l.contains(p.assetClass)) l.add(p.assetClass);
+    }
+    return l;
+  });
 
-  List<Position> inClass(String c) => active.where((p) => p.assetClass == c).toList();
-  double classTotal(String c) => _m('ct$c', () => inClass(c).fold(0.0, (a, p) => a + value(p)));
+  List<Position> inClass(String c) =>
+      active.where((p) => p.assetClass == c).toList();
+  double classTotal(String c) =>
+      _m('ct$c', () => inClass(c).fold(0.0, (a, p) => a + value(p)));
   double classPct(String c) => total > 0 ? classTotal(c) / total * 100 : 0;
   double classTarget(String c) {
     for (final t in s.classTargets) {
@@ -142,22 +180,32 @@ class AppState extends ChangeNotifier {
   }
 
   double assetPct(Position p) => total > 0 ? value(p) / total * 100 : 0;
-  bool shouldBuy(Position p) => p.idealPercent > 0 && assetPct(p) < p.idealPercent;
+  bool shouldBuy(Position p) =>
+      p.idealPercent > 0 && assetPct(p) < p.idealPercent;
 
   static const _srcLabel = {
-    'Ações': 'acoes_br', 'FIIs': 'fiis', 'Stocks': 'stocks_eua', 'Renda Fixa': 'renda_fixa',
-    'Outros': 'previdencia', 'Tesouro Direto': 'tesouro', 'BDRs': 'bdrs', 'Criptomoedas': 'cripto',
+    'Ações': 'acoes_br',
+    'FIIs': 'fiis',
+    'Stocks': 'stocks_eua',
+    'Renda Fixa': 'renda_fixa',
+    'Outros': 'previdencia',
+    'Tesouro Direto': 'tesouro',
+    'BDRs': 'bdrs',
+    'Criptomoedas': 'cripto',
   };
   Map<String, dynamic>? _srcClass(String c) {
     final l = s.source['classes'];
     if (l is! List) return null;
     for (final e in l) {
-      if (e is Map && _srcLabel[e['assetClass']] == c) return Map<String, dynamic>.from(e);
+      if (e is Map && _srcLabel[e['assetClass']] == c) {
+        return Map<String, dynamic>.from(e);
+      }
     }
     return null;
   }
 
-  double classCost(String c) => _m('cc$c', () => inClass(c).fold(0.0, (a, p) => a + p.costBrl(fx)));
+  double classCost(String c) =>
+      _m('cc$c', () => inClass(c).fold(0.0, (a, p) => a + p.costBrl(fx)));
 
   /// Variação da classe (somente preço) = valor atual / custo − 1.
   double? classVariation(String c) {
@@ -188,9 +236,13 @@ class AppState extends ChangeNotifier {
     return cost > 0 ? gain / cost * 100 : null;
   }
 
-  double get totalCost => _m('tcost', () => active.fold(0.0, (a, p) => a + p.costBrl(fx)));
+  double get totalCost =>
+      _m('tcost', () => active.fold(0.0, (a, p) => a + p.costBrl(fx)));
+
   /// Variação da carteira (somente preço).
-  double get totalVariation => totalCost > 0 ? (total / totalCost - 1) * 100 : 0;
+  double get totalVariation =>
+      totalCost > 0 ? (total / totalCost - 1) * 100 : 0;
+
   /// Rentabilidade total da carteira: média ponderada pelo custo do retorno de cada ativo
   /// no snapshot (inclui proventos recebidos e ganhos realizados).
   double get totalReturn => _m('tret', () => _weightedReturn(active) ?? 0);
@@ -199,73 +251,87 @@ class AppState extends ChangeNotifier {
   double get officialReturn => bench?.total ?? totalReturn;
   double? get return12m => bench?.r12;
 
-  double get patProgress => s.portfolio.targetPatrimony > 0 ? total / s.portfolio.targetPatrimony : 0;
+  double get patProgress =>
+      s.portfolio.targetPatrimony > 0 ? total / s.portfolio.targetPatrimony : 0;
 
   // ---------- Proventos ----------
   List<MonthTotal> get monthsSorted => _m('ms', () {
-        final l = [...s.monthly];
-        l.sort((a, b) => a.key.compareTo(b.key));
-        return l;
-      });
+    final l = [...s.monthly];
+    l.sort((a, b) => a.key.compareTo(b.key));
+    return l;
+  });
 
   List<MonthTotal> get last12 => _m('l12', () {
-        final now = DateTime.now();
-        final k = now.year * 12 + now.month;
-        final upto = monthsSorted.where((m) => m.key <= k).toList();
-        return upto.length <= 12 ? upto : upto.sublist(upto.length - 12);
-      });
+    final now = DateTime.now();
+    final k = now.year * 12 + now.month;
+    final upto = monthsSorted.where((m) => m.key <= k).toList();
+    return upto.length <= 12 ? upto : upto.sublist(upto.length - 12);
+  });
 
   double get div12 => _m('d12', () => last12.fold(0.0, (a, m) => a + m.total));
   double get divAvg => div12 / 12;
-  double get divAll => _m('dall', () => s.monthly.fold(0.0, (a, m) => a + m.total));
-  List<int> get years => _m('years', () => (s.monthly.map((m) => m.year).toSet().toList()..sort()));
-  double yearTotal(int y) => s.monthly.where((m) => m.year == y).fold(0.0, (a, m) => a + m.total);
-  double monthTotal(int y, int mo) =>
-      s.monthly.where((m) => m.year == y && m.month == mo).fold(0.0, (a, m) => a + m.total);
-  double get maxMonth => _m('mm', () => s.monthly.fold(0.0, (a, m) => math.max(a, m.total)));
+  double get divAll =>
+      _m('dall', () => s.monthly.fold(0.0, (a, m) => a + m.total));
+  List<int> get years => _m(
+    'years',
+    () => (s.monthly.map((m) => m.year).toSet().toList()..sort()),
+  );
+  double yearTotal(int y) =>
+      s.monthly.where((m) => m.year == y).fold(0.0, (a, m) => a + m.total);
+  double monthTotal(int y, int mo) => s.monthly
+      .where((m) => m.year == y && m.month == mo)
+      .fold(0.0, (a, m) => a + m.total);
+  double get maxMonth =>
+      _m('mm', () => s.monthly.fold(0.0, (a, m) => math.max(a, m.total)));
   List<double> get yearlyCumulative => _m('ycum', () {
-        double acc = 0;
-        return years.map((y) => acc += yearTotal(y)).toList();
-      });
-  double get divProgress =>
-      s.portfolio.targetMonthlyDividends > 0 ? divAvg / s.portfolio.targetMonthlyDividends : 0;
+    double acc = 0;
+    return years.map((y) => acc += yearTotal(y)).toList();
+  });
+  double get divProgress => s.portfolio.targetMonthlyDividends > 0
+      ? divAvg / s.portfolio.targetMonthlyDividends
+      : 0;
 
   // ---------- Evolução (aportes líquidos acumulados) ----------
   List<MapEntry<DateTime, double>> get investedSeries => _m('inv', () {
-        final deltas = <int, double>{};
-        for (final t in s.transactions) {
-          final d = DateTime.tryParse(t.date);
-          if (d == null) continue;
-          final amt = t.total * (t.currency == 'USD' ? fx : 1);
-          final k = d.year * 12 + d.month - 1;
-          deltas[k] = (deltas[k] ?? 0) + (t.isBuy ? amt : -amt);
-        }
-        if (deltas.isEmpty) return <MapEntry<DateTime, double>>[];
-        final keys = deltas.keys.toList()..sort();
-        final now = DateTime.now();
-        final end = math.max(keys.last, now.year * 12 + now.month - 1);
-        double acc = 0;
-        final out = <MapEntry<DateTime, double>>[];
-        for (var k = keys.first; k <= end; k++) {
-          acc += deltas[k] ?? 0;
-          out.add(MapEntry(DateTime(k ~/ 12, k % 12 + 1), acc));
-        }
-        return out;
-      });
+    final deltas = <int, double>{};
+    for (final t in s.transactions) {
+      final d = DateTime.tryParse(t.date);
+      if (d == null) continue;
+      final amt = t.total * (t.currency == 'USD' ? fx : 1);
+      final k = d.year * 12 + d.month - 1;
+      deltas[k] = (deltas[k] ?? 0) + (t.isBuy ? amt : -amt);
+    }
+    if (deltas.isEmpty) return <MapEntry<DateTime, double>>[];
+    final keys = deltas.keys.toList()..sort();
+    final now = DateTime.now();
+    final end = math.max(keys.last, now.year * 12 + now.month - 1);
+    double acc = 0;
+    final out = <MapEntry<DateTime, double>>[];
+    for (var k = keys.first; k <= end; k++) {
+      acc += deltas[k] ?? 0;
+      out.add(MapEntry(DateTime(k ~/ 12, k % 12 + 1), acc));
+    }
+    return out;
+  });
 
   // ---------- Lançamentos ----------
   List<Txn> get txnsDesc => _m('txd', () {
-        final l = [...s.transactions];
-        l.sort((a, b) => b.date.compareTo(a.date));
-        return l;
-      });
-  List<Txn> txnsOf(String ticker) => txnsDesc.where((t) => t.ticker == ticker).toList();
+    final l = [...s.transactions];
+    l.sort((a, b) => b.date.compareTo(a.date));
+    return l;
+  });
+  List<Txn> txnsOf(String ticker) =>
+      txnsDesc.where((t) => t.ticker == ticker).toList();
   List<Dividend> divsOf(String ticker) =>
-      s.dividends.where((d) => d.ticker == ticker).toList()..sort((a, b) => b.payDate.compareTo(a.payDate));
+      s.dividends.where((d) => d.ticker == ticker).toList()
+        ..sort((a, b) => b.payDate.compareTo(a.payDate));
   List<String> get allTickers => _m('tick', () {
-        final set = <String>{...s.positions.map((p) => p.ticker), ...s.transactions.map((t) => t.ticker)};
-        return set.toList()..sort();
-      });
+    final set = <String>{
+      ...s.positions.map((p) => p.ticker),
+      ...s.transactions.map((t) => t.ticker),
+    };
+    return set.toList()..sort();
+  });
   String? classOfTicker(String t) {
     for (final p in s.positions) {
       if (p.ticker == t) return p.assetClass;
@@ -297,18 +363,25 @@ class AppState extends ChangeNotifier {
       s.positions.add(p);
     }
     if (p.balanceClass) {
-      p.balance = math.max(0, (p.balance ?? 0) + (t.isBuy ? t.total : -t.total));
+      p.balance = math.max(
+        0,
+        (p.balance ?? 0) + (t.isBuy ? t.total : -t.total),
+      );
     } else {
       final q = p.quantity ?? 0;
       if (t.isBuy) {
         final nq = q + t.quantity;
-        p.averagePrice = nq > 0 ? (q * (p.averagePrice ?? 0) + t.quantity * t.unitPrice) / nq : 0;
+        p.averagePrice = nq > 0
+            ? (q * (p.averagePrice ?? 0) + t.quantity * t.unitPrice) / nq
+            : 0;
         p.quantity = nq;
         p.currentPrice ??= t.unitPrice;
       } else {
         p.quantity = math.max(0, q - t.quantity);
       }
-      if (p.marketValue != null && p.currentPrice != null) p.marketValue = p.quantity! * p.currentPrice!;
+      if (p.marketValue != null && p.currentPrice != null) {
+        p.marketValue = p.quantity! * p.currentPrice!;
+      }
     }
     _changed();
   }
@@ -330,18 +403,23 @@ class AppState extends ChangeNotifier {
     final sum = top.fold(0.0, (a, e) => a + e.value);
     if (sum <= 0) return [];
     final scale = math.min(1.0, amount / sum);
-    return top.map((e) {
-      final p = e.key;
-      var amt = e.value * scale;
-      double? shares;
-      if (p.usesQuote && (p.currentPrice ?? 0) > 0) {
-        final priceBrl = p.currentPrice! * (p.currency == 'USD' ? fx : 1);
-        final fractional = p.currency == 'USD' || p.assetClass == 'cripto';
-        shares = fractional ? amt / priceBrl : (amt / priceBrl).floorToDouble();
-        if (!fractional) amt = shares * priceBrl;
-      }
-      return AporteItem(p, amt, shares, p.idealPercent - assetPct(p));
-    }).where((i) => i.amount > 0.5).toList();
+    return top
+        .map((e) {
+          final p = e.key;
+          var amt = e.value * scale;
+          double? shares;
+          if (p.usesQuote && (p.currentPrice ?? 0) > 0) {
+            final priceBrl = p.currentPrice! * (p.currency == 'USD' ? fx : 1);
+            final fractional = p.currency == 'USD' || p.assetClass == 'cripto';
+            shares = fractional
+                ? amt / priceBrl
+                : (amt / priceBrl).floorToDouble();
+            if (!fractional) amt = shares * priceBrl;
+          }
+          return AporteItem(p, amt, shares, p.idealPercent - assetPct(p));
+        })
+        .where((i) => i.amount > 0.5)
+        .toList();
   }
 
   // ---------- Cotações ao vivo (Yahoo Finance) ----------
@@ -363,17 +441,31 @@ class AppState extends ChangeNotifier {
     for (final host in ['query1', 'query2']) {
       try {
         final uri = Uri.parse(
-            'https://$host.finance.yahoo.com/v8/finance/chart/${Uri.encodeComponent(sym)}?range=1d&interval=15m');
-        final r = await http.get(uri, headers: {
-          if (!kIsWeb) 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) CompreiNoTopo/1.0',
-          'Accept': 'application/json',
-        }).timeout(const Duration(seconds: 12));
+          'https://$host.finance.yahoo.com/v8/finance/chart/${Uri.encodeComponent(sym)}?range=1d&interval=15m',
+        );
+        final r = await http
+            .get(
+              uri,
+              headers: {
+                if (!kIsWeb)
+                  'User-Agent':
+                      'Mozilla/5.0 (Linux; Android 14) CompreiNoTopo/1.0',
+                'Accept': 'application/json',
+              },
+            )
+            .timeout(const Duration(seconds: 12));
         if (r.statusCode != 200) continue;
-        final meta = ((jsonDecode(r.body)['chart']['result']) as List).first['meta'] as Map;
+        final meta =
+            ((jsonDecode(r.body)['chart']['result']) as List).first['meta']
+                as Map;
         final price = toD(meta['regularMarketPrice']);
-        final prev = toD(meta['chartPreviousClose']) ?? toD(meta['previousClose']);
-        final chg = toD(meta['regularMarketChangePercent']) ??
-            ((price != null && prev != null && prev > 0) ? (price / prev - 1) * 100 : null);
+        final prev =
+            toD(meta['chartPreviousClose']) ?? toD(meta['previousClose']);
+        final chg =
+            toD(meta['regularMarketChangePercent']) ??
+            ((price != null && prev != null && prev > 0)
+                ? (price / prev - 1) * 100
+                : null);
         if (price != null && price > 0) return (price, chg);
       } catch (_) {}
     }
@@ -391,24 +483,29 @@ class AppState extends ChangeNotifier {
       fx = fxq.$1;
       fxAt = DateTime.now();
     }
-    final targets = s.positions.where((p) => yahooSymbol(p) != null && (p.quantity ?? 0) > 0).toList();
+    final targets = s.positions
+        .where((p) => yahooSymbol(p) != null && (p.quantity ?? 0) > 0)
+        .toList();
     for (var i = 0; i < targets.length; i += 6) {
-      await Future.wait(targets.skip(i).take(6).map((p) async {
-        final q = await _quote(yahooSymbol(p)!);
-        if (q == null) {
-          fail++;
-          return;
-        }
-        p.currentPrice = q.$1;
-        p.dayChangePct = q.$2;
-        ok++;
-      }));
+      await Future.wait(
+        targets.skip(i).take(6).map((p) async {
+          final q = await _quote(yahooSymbol(p)!);
+          if (q == null) {
+            fail++;
+            return;
+          }
+          p.currentPrice = q.$1;
+          p.dayChangePct = q.$2;
+          ok++;
+        }),
+      );
     }
     quotesOk = ok;
     quotesFail = fail;
     if (ok > 0) {
       quotesAt = DateTime.now();
-      quoteMsg = '$ok ativos atualizados às ${hhmm(quotesAt!)}${fail > 0 ? ' · $fail sem cotação' : ''}';
+      quoteMsg =
+          '$ok ativos atualizados às ${hhmm(quotesAt!)}${fail > 0 ? ' · $fail sem cotação' : ''}';
     } else {
       quoteMsg = kIsWeb
           ? 'Navegador bloqueou o Yahoo Finance (CORS) — no app Android funciona'
@@ -449,7 +546,11 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
-  void updateGoals({double? patrimony, double? dividends, double? contribution}) {
+  void updateGoals({
+    double? patrimony,
+    double? dividends,
+    double? contribution,
+  }) {
     if (patrimony != null) s.portfolio.targetPatrimony = patrimony;
     if (dividends != null) s.portfolio.targetMonthlyDividends = dividends;
     if (contribution != null) s.portfolio.monthlyContribution = contribution;
@@ -458,6 +559,8 @@ class AppState extends ChangeNotifier {
 }
 
 class AppScope extends InheritedNotifier<AppState> {
-  const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
-  static AppState of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  const AppScope({super.key, required AppState state, required super.child})
+    : super(notifier: state);
+  static AppState of(BuildContext c) =>
+      c.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }

@@ -14,7 +14,7 @@ A private wealth screen that feels like a modern Brazilian broker app and that t
 
 ## Architecture
 
-- **UI:** `lib/main.dart` switches at 900px. Wider viewports get a fixed dark-navy sidebar. Narrower viewports get the mobile hero on Resumo and a bottom `NavigationBar` (Resumo, Carteira, Proventos, Lançamentos, Config).
+- **UI:** `CntAppShell` switches at 900px. Wider viewports get a fixed dark-navy sidebar. Narrower viewports get the mobile hero on Resumo and a bottom `NavigationBar` (Resumo, Carteira, Proventos, Lançamentos, Config). Tokens and shared widgets live in `lib/design_system/`.
 - **State:** `AppState` in `lib/state.dart` holds one `Snapshot`, the USD/BRL rate, theme, and quote status. Widgets read it through `AppScope`.
 - **Model:** `lib/models.dart` is the JSON schema. `Snapshot.fromJson` / `toJson` is the contract for the bundled demo, local persistence, and Config import/export.
 - **Persistence:** conditional import in `lib/storage.dart`. Web uses `shared_preferences` (`comprei_no_topo_state_v1`). Android writes `comprei_no_topo_state.json` via `path_provider`, through a temp file and rename.
@@ -40,13 +40,15 @@ Android application id: `com.compreinotopo.app`. Display name everywhere the use
 
 Keep the current fintech look. Do not introduce a second visual language.
 
-- Dark canvas `#060B16`, cards `#0D1526`, hairline borders `#1C2840`, text `#E2E8F0`.
-- Sidebar is a separate navy column (`#080E1C` → `#0A1428`) with an emerald active item. The emblem is the gradient mark with the letters **CNT**.
-- Light theme exists (sidebar toggle and Config) and must keep contrast. Do not design only for dark.
-- Accent roles stay stable: emerald for gains and primary actions, cobalt for charts and info, gold for income and goals, rose for losses and destructive actions, violet for previdência. Class colors live in `classMeta`.
+- Dark canvas `#060B16`, cards `#0D1526`, hairline borders `#1C2840`, text `#E2E8F0`. Light canvas `#F4F7FB`, cards `#FFFFFF`, text `#0B1220`, secondary text `#334155`. Read these from `CntTheme`, not from a repeated hex in a screen.
+- Sidebar and the Resumo hero stay on navy `#080E1C` in both themes (sidebar may wash to `#0A1428`). The emblem is **Pico + Ponto no Topo**: white rising line, emerald core, dot `#00E599`. Do not draw the letters CNT. `#00E599` is only that dot.
+- Light theme exists (sidebar toggle and Config) and must keep WCAG AA. Gain text is `#10B981` on dark cards and `#047857` on light. Loss text is `#F43F5E` on dark and `#BE123C` on light. A label on an emerald fill (`#10B981`) uses `#06281C`, not white.
+- Variação (price only) is an outline pill, weight 600. Rentabilidade (total return, with dividends) is a soft-filled pill with a 2px bar, weight 800. The hero reference keeps the date: "desde Mar/20".
+- Accent roles stay stable: emerald for gains and primary actions, cobalt for charts and info, gold for income and goals, rose for losses and destructive actions, violet for previdência. Class colors in the light theme use the darker step in `CntTheme`.
 - Numbers use tabular figures. Currency is `R$` with Brazilian grouping. USD positions convert at the snapshot or refreshed USD/BRL rate.
+- Page gutter is 28px from 900px and 16px below that, on Resumo, Carteira, Proventos, Lançamentos and Config.
 - Logos sit in a white rounded square. Do not tint or crop official marks.
-- Desktop pages use ~28px padding; mobile uses 16px. Cards are the unit of layout, not full-bleed tables, except the wide holdings table that already exists.
+- Cards are the unit of layout, not full-bleed tables, except the wide holdings table that already exists.
 - Copy is Brazilian Portuguese. The demo must say it is a demo (`source.kind == "demo"` on the hero). After a real import, call the portfolio local, not a third-party product.
 
 ## Conventions

@@ -1,5 +1,6 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'theme.dart';
 
 /// Logos oficiais empacotados em assets/logos (sem CORS / sem rede).
@@ -56,7 +57,8 @@ String? logoKeyFor(String ticker, [String? assetClass]) {
   return null;
 }
 
-bool hasLogo(String ticker, [String? assetClass]) => logoKeyFor(ticker, assetClass) != null;
+bool hasLogo(String ticker, [String? assetClass]) =>
+    logoKeyFor(ticker, assetClass) != null;
 
 /// Logo da empresa/fundo/instituição num quadrado arredondado com borda sutil.
 class AssetLogo extends StatelessWidget {
@@ -64,11 +66,17 @@ class AssetLogo extends StatelessWidget {
   final String? assetClass;
   final double size;
   final Color color;
-  const AssetLogo(this.ticker, {super.key, this.assetClass, this.size = 36, this.color = kSlate});
+  const AssetLogo(
+    this.ticker, {
+    super.key,
+    this.assetClass,
+    this.size = 36,
+    this.color = kSlate,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pal;
+    final p = context.cnt;
     final key = logoKeyFor(ticker, assetClass);
     if (key == null) return Monogram(ticker, color: color, size: size);
     final file = _logoFiles[key]!;
@@ -78,21 +86,46 @@ class AssetLogo extends StatelessWidget {
     final r = BorderRadius.circular(size * .28);
     final fb = Monogram(ticker, color: color, size: size);
     final img = isSvg
-        ? SvgPicture.asset(path, width: size, height: size, fit: BoxFit.contain, placeholderBuilder: (_) => fb)
-        : Image.asset(path, width: size, height: size, fit: BoxFit.contain, filterQuality: FilterQuality.high,
-            errorBuilder: (_, _, _) => fb);
+        ? SvgPicture.asset(
+            path,
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            placeholderBuilder: (_) => fb,
+          )
+        : Image.asset(
+            path,
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+            errorBuilder: (_, _, _) => fb,
+          );
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: r,
-        border: Border.all(color: p.dark ? Colors.white.withValues(alpha: .10) : const Color(0x1A0F172A)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .35 : .08), blurRadius: 8, offset: const Offset(0, 2))],
+        border: Border.all(
+          color: p.isDark
+              ? Colors.white.withValues(alpha: .10)
+              : const Color(0x1A0F172A),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: p.isDark ? .35 : .08),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size * .28 - 1),
-        child: Padding(padding: EdgeInsets.all(pad), child: Center(child: img)),
+        child: Padding(
+          padding: EdgeInsets.all(pad),
+          child: Center(child: img),
+        ),
       ),
     );
   }
@@ -114,14 +147,31 @@ class Monogram extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-            colors: [color.withValues(alpha: .95), Color.lerp(color, Colors.black, .35)!],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight),
+          colors: [
+            color.withValues(alpha: .95),
+            Color.lerp(color, Colors.black, .35)!,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(size * .28),
-        boxShadow: [BoxShadow(color: color.withValues(alpha: .35), blurRadius: 8, offset: const Offset(0, 2))],
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: .35),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      child: Text(t.toUpperCase(),
-          style: TextStyle(fontSize: size * .25, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -.3)),
+      child: Text(
+        t.toUpperCase(),
+        style: TextStyle(
+          fontSize: size * .25,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
+          letterSpacing: -.3,
+        ),
+      ),
     );
   }
 }

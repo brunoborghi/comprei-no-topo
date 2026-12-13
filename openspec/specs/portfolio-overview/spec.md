@@ -40,15 +40,41 @@ Resumo MUST show patrimônio in BRL, progress against `portfolio.targetPatrimony
 - **WHEN** Resumo is visible
 - **THEN** the progress bar is current wealth divided by that target, clamped for display, and the remaining amount is shown in BRL
 
-### Requirement: Responsive shell
+### Requirement: Shell responsivo
 
-Viewports at least 900px wide MUST use the dark-navy sidebar, the CNT emblem, the title "Comprei no Topo", and the section menu. Narrower viewports MUST use the bottom navigation with Resumo, Carteira, Proventos, Lançamentos, and Config, and MUST show the hero at the top of Resumo. The web build MUST honor `?tab=` from 0 to 4 on first load.
+Viewports com pelo menos 900 px de largura MUST usar a sidebar navy, a marca oficial **Pico + Ponto no Topo**, o título "Comprei no Topo" e o menu de seções. Viewports mais estreitos MUST usar a navegação inferior com Resumo, Carteira, Proventos, Lançamentos e Config, e MUST mostrar o hero no topo do Resumo. O build web MUST honrar `?tab=` de 0 a 4 na primeira carga.
 
-#### Scenario: Narrow layout
+A marca do shell MUST ser o pico com o ponto no topo. O shell MUST NOT desenhar as letras CNT. O subtítulo da marca na sidebar MUST distinguir carteira demo de carteira local, com a mesma regra do hero. O resumo de patrimônio da sidebar MUST mostrar a meta configurada em `portfolio.targetPatrimony`.
 
-- **GIVEN** a viewport under 900px
-- **WHEN** the user opens the app
-- **THEN** the bottom navigation is visible and the sidebar is not
+#### Scenario: Layout estreito
+
+- **GIVEN** um viewport abaixo de 900 px
+- **WHEN** a pessoa abre o app
+- **THEN** a navegação inferior está visível e a sidebar não está
+
+#### Scenario: Marca no shell largo
+
+- **GIVEN** um viewport de pelo menos 900 px
+- **WHEN** o shell é desenhado
+- **THEN** a sidebar mostra o pico com o ponto no topo e o nome "Comprei no Topo", e as letras CNT não aparecem na sidebar, na splash nem no hero
+
+#### Scenario: Subtítulo na demo
+
+- **GIVEN** `source.kind` igual a `demo`
+- **WHEN** a sidebar está visível
+- **THEN** o subtítulo da marca informa que os dados são demo
+
+#### Scenario: Subtítulo na carteira local
+
+- **GIVEN** um snapshot cuja origem não é `demo`
+- **WHEN** a sidebar está visível
+- **THEN** o subtítulo descreve a carteira como local ao aparelho
+
+#### Scenario: Meta da sidebar
+
+- **GIVEN** um `targetPatrimony` diferente de R$ 1.000.000
+- **WHEN** o resumo de patrimônio da sidebar está visível
+- **THEN** o texto da meta usa esse valor configurado
 
 ### Requirement: Theme
 

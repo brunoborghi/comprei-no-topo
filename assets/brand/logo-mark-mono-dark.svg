@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Monocromática escura: silhueta #080E1C num único alfa, campo branco. -->
+  <rect width="1024" height="1024" fill="#FFFFFF"/>
+  <path d="M186 675 L236 675 L345 528 L389 581 L544 378 L786 675 L837 675" fill="none" stroke="#080E1C" stroke-width="33" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="544" cy="348" r="25.5" fill="#080E1C"/>
+</svg>

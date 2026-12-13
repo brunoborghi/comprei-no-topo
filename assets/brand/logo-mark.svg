@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="118 230 788 514" fill="none">
+  <!-- Pico + Ponto no Topo. Geometria medida no JPEG de referência.
+       Linha de centro: (186,675) (236,675) (345,528) (389,581) (544,378) (786,675) (837,675).
+       Ponto #00E599 em (544,348), diâmetro 51. Traço 33, pontas redondas.
+       Área de respiro: um diâmetro do ponto até a borda do viewBox.
+       O campo #080E1C fica no suporte (sidebar, splash, ícone), não neste arquivo. -->
+  <defs>
+    <linearGradient id="trail" gradientUnits="userSpaceOnUse" x1="280" y1="640" x2="820" y2="460">
+      <stop offset="0" stop-color="#067580"/>
+      <stop offset="0.42" stop-color="#0A3C58"/>
+      <stop offset="1" stop-color="#041022"/>
+    </linearGradient>
+    <linearGradient id="core" gradientUnits="userSpaceOnUse" x1="544" y1="500" x2="544" y2="690">
+      <stop offset="0" stop-color="#08D997"/>
+      <stop offset="0.48" stop-color="#06A888"/>
+      <stop offset="1" stop-color="#067580" stop-opacity="0.05"/>
+    </linearGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="544" cy="348" r="72">
+      <stop offset="0" stop-color="#00E599" stop-opacity="0.9"/>
+      <stop offset="0.28" stop-color="#00E599" stop-opacity="0.4"/>
+      <stop offset="0.62" stop-color="#00E599" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#00E599" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M186 675 L236 675 L345 528 L389 581 L544 378 L786 675 L837 675 Z" fill="url(#trail)"/>
+  <path d="M544 510 L300 675 L788 675 Z" fill="url(#core)"/>
+  <circle cx="544" cy="348" r="72" fill="url(#glow)"/>
+  <path d="M186 675 L236 675 L345 528 L389 581 L544 378 L786 675 L837 675" fill="none" stroke="#FFFFFF" stroke-width="33" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="544" cy="348" r="25.5" fill="#00E599"/>
+</svg>

@@ -8,7 +8,7 @@ The repository MUST validate all application and Worker deliverables on pull req
 
 - GIVEN a pull request changes Flutter, Worker, or release-build files
 - WHEN GitHub Actions runs the validation workflow
-- THEN Flutter analysis, Flutter tests, Web build, Android APK build, Worker tests, and CVM extractor self-test MUST run
+- THEN Flutter analysis, Flutter tests, Web build, Android APK build, Android App Bundle build, Worker tests, and CVM extractor self-test MUST run
 - AND no production deployment MUST be triggered by the pull request.
 
 ## ADDED Requirement: Web publication
@@ -42,16 +42,34 @@ The Cloudflare Worker MUST be deployed independently from the Web static site an
 - THEN the job MUST fail visibly
 - AND MUST NOT report a successful deployment.
 
-## ADDED Requirement: Android release artifacts
+## ADDED Requirement: Android GitHub Releases
 
-The repository MUST produce traceable Android APK artifacts for versioned releases, according to the distribution policy approved by the user.
+The repository MUST publish traceable signed Android APK artifacts through GitHub Releases as the initial distribution channel.
 
 ### Scenario: A version tag is pushed
 
-- GIVEN a tag matching the repository's approved version pattern is pushed
-- WHEN the release workflow completes successfully
-- THEN APKs for the supported ABIs MUST be attached to a GitHub Release
-- AND each artifact MUST be traceable to the tagged commit.
+- GIVEN a tag matching the approved `vX.Y.Z` pattern is pushed
+- WHEN the Android release workflow completes successfully
+- THEN signed APKs for the supported ABIs MUST be attached to a GitHub Release
+- AND SHA-256 checksums and source commit metadata MUST be included.
+
+## ADDED Requirement: Google Play readiness
+
+The repository MUST be prepared for a future Google Play release while keeping store submission disabled until separately approved.
+
+### Scenario: Android CI builds a release candidate
+
+- GIVEN the Android validation workflow runs
+- WHEN release artifacts are built
+- THEN it MUST generate and validate an Android App Bundle (AAB)
+- AND release signing material MUST be supplied through protected CI secrets/environment, never committed to Git.
+
+### Scenario: Play Store publication is not yet authorized
+
+- GIVEN Google Play integration or publishing credentials are configured
+- AND the user has not explicitly approved a store submission
+- WHEN CI or a release workflow runs
+- THEN no upload or rollout to a Google Play track MUST occur.
 
 ## ADDED Requirement: Portfolio privacy during publication
 

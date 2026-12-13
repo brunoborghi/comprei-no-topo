@@ -77,8 +77,29 @@ jobs:
       - name: Web release
         run: bash tool/build_web_release.sh
 
-      - name: Android APK (split per ABI)
+      - name: Create temporary CI signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          keystore_path="$RUNNER_TEMP/android-ci-signing.jks"
+          password="$(openssl rand -hex 24)"
+          keytool -genkeypair -v             -keystore "$keystore_path"             -storetype JKS             -storepass "$password"             -keypass "$password"             -alias ci-validation             -keyalg RSA             -keysize 2048             -validity 10000             -dname "CN=Comprei no Topo CI Validation"
+          {
+            echo "storeFile=$keystore_path"
+            echo "storePassword=$password"
+            echo "keyAlias=ci-validation"
+            echo "keyPassword=$password"
+          } > android/key.properties
+
+      - name: Android APK (split per ABI, temporary CI key)
+        env:
+          REQUIRE_ANDROID_RELEASE_SIGNING: "true"
         run: flutter build apk --release --split-per-abi
+
+      - name: Android App Bundle (temporary CI key)
+        env:
+          REQUIRE_ANDROID_RELEASE_SIGNING: "true"
+        run: flutter build appbundle --release
 
       - name: Upload Web
         uses: actions/upload-artifact@v4
@@ -87,12 +108,20 @@ jobs:
           path: build/web
           if-no-files-found: error
 
-      - name: Upload APKs
+      - name: Upload Android CI validation artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk
-          path: build/app/outputs/flutter-apk/*.apk
+          name: android-ci-validation-only
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/bundle/release/*.aab
           if-no-files-found: error
+          retention-days: 7
+
+      - name: Remove temporary signing material
+        if: always()
+        run: |
+          rm -f android/key.properties "$RUNNER_TEMP/android-ci-signing.jks"
 
   deploy-web:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

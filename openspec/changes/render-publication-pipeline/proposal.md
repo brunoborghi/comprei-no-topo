@@ -6,7 +6,7 @@ O aplicativo já possui builds Flutter para Web e Android e um Cloudflare Worker
 
 ## Resultado esperado
 
-Estabelecer GitHub Actions como orquestrador de validação e publicação, Render como hospedagem da versão Web estática e Cloudflare como runtime independente do Worker. A publicação Android será distribuída como artefato versionado de release, sem enviar dados da carteira.
+Estabelecer GitHub Actions como orquestrador de validação e publicação, Render como hospedagem da versão Web estática e Cloudflare como runtime independente do Worker. Android terá duas trilhas: distribuição inicial de APKs por GitHub Releases e preparação técnica/documental para futura publicação na Google Play.
 
 ## Decisões aprovadas
 
@@ -14,17 +14,22 @@ Estabelecer GitHub Actions como orquestrador de validação e publicação, Rend
 - **Domínio:** hostname aprovado: `compreinotopo.borghi.dev.br`. A configuração do DNS e a validação do provedor responsável ainda estão pendentes.
 - **Orquestração:** GitHub Actions valida os artefatos e controla os gatilhos de publicação.
 - **Worker:** Cloudflare permanece independente do Render.
+- **Android — distribuição inicial:** APKs assinados e versionados serão disponibilizados em GitHub Releases.
+- **Android — evolução Google Play:** desde já, preparar a aplicação e o pipeline para gerar Android App Bundles (AAB), configurar assinatura de release de forma segura, manter versionamento compatível e organizar metadados/documentação exigidos pela loja. A submissão e publicação na Google Play serão uma etapa posterior, dependente de confirmação de conta Play Console, cadastro do app, trilha de testes e aprovação explícita.
 - **Carteira nesta fase:** os dados da carteira permanecem locais no dispositivo/navegador. Não haverá backend de carteira, autenticação, analytics, sincronização ou armazenamento remoto de snapshots.
 - **Evolução futura:** a arquitetura da carteira local será revisitada posteriormente como mudança de produto/arquitetura própria, com requisitos de privacidade, persistência, migração e recuperação explicitamente discutidos no OpenSpec.
-- **Aprovação:** o usuário aprovou a proposta de publicação e hospedagem em 2026-12-13 e confirmou o hostname em 2026-12-13. A aprovação não autoriza merge de PRs nem deploy em produção; essas ações continuam sujeitas a autorização explícita.
+- **Aprovação:** o usuário aprovou a proposta de publicação e hospedagem em 2026-12-13, confirmou o hostname em 2026-12-13 e definiu a estratégia Android (GitHub Releases primeiro, preparação para Google Play) em 2026-12-13. A aprovação não autoriza merge de PRs nem deploy/publicação em produção ou lojas; essas ações continuam sujeitas a autorização explícita.
 
 ## Objetivos
 
-- Validar em Pull Requests: Flutter analyze, Flutter tests, build Web, build APK, testes do Worker e self-test do extrator CVM.
+- Validar em Pull Requests: Flutter analyze, Flutter tests, build Web, build APK, build AAB, testes do Worker e self-test do extrator CVM.
 - Publicar o site Flutter Web no Render somente após a validação da branch principal, usando um deploy hook guardado em GitHub Actions Secrets.
 - Manter o Render Static Site sem auto-deploy direto do Git, para que a publicação dependa do resultado do workflow.
 - Publicar o Cloudflare Worker somente após testes do Worker e validação do extrator; ausência de secrets deve falhar explicitamente.
-- Gerar APKs por ABI em releases versionadas, após confirmação da política de distribuição Android.
+- Gerar APKs assinados por ABI em GitHub Releases versionadas, com checksum e vínculo ao commit/tag.
+- Preparar assinatura Android de release sem armazenar keystore ou senhas no repositório; usar GitHub Actions Secrets/Environment e documentar rotação/recuperação.
+- Gerar AAB validado em CI e manter configuração compatível com futura adoção do Play App Signing.
+- Preparar inventário de metadados da Google Play (identidade do app, descrição, ícones, screenshots, classificação de conteúdo, política de privacidade e declarações de dados), sem enviar publicação à loja nesta fase.
 - Fixar e documentar a versão do Flutter usada nos builds locais e remotos.
 - Preservar a separação entre desenvolvimento e produção e registrar URLs, ambientes, critérios de rollback e responsáveis operacionais sem registrar segredos.
 
@@ -34,21 +39,24 @@ Estabelecer GitHub Actions como orquestrador de validação e publicação, Rend
 - Não enviar snapshots, posições, transações, saldos, CNPJs ou outros dados pessoais/financeiros para GitHub Actions, Render ou Cloudflare.
 - Não usar o serviço de produção do AIS nem compartilhar seu banco, variáveis, domínio ou runtime.
 - Não fazer deploy em produção durante a implementação ou validação sem autorização explícita.
-- Não automatizar publicação Android em lojas nesta etapa.
+- Não submeter ou publicar o aplicativo na Google Play nesta etapa.
 - Não adotar Vercel como destino final.
 
 ## Arquitetura e fluxo propostos
 
 1. **Web:** Render Static Site no workspace já utilizado pelo AIS, conectado ao repositório `brunoborghi/comprei-no-topo`, branch `main`, build `bash tool/build_web_release.sh`, publish path `build/web`, auto-deploy desabilitado e domínio `compreinotopo.borghi.dev.br`. GitHub Actions dispara o deploy via deploy hook após todos os checks passarem.
 2. **Worker:** Cloudflare permanece independente do Render. Deploy apenas no push em `main` ou acionamento manual, sempre depois de testes. Secrets ficam exclusivamente no GitHub Actions.
-3. **Android:** builds por ABI anexados a GitHub Releases criadas por tags `v*`, sujeito à confirmação da política de distribuição. PRs validam e disponibilizam artefatos de CI.
-4. **Ambientes:** validar primeiro em preview/ambiente de homologação, sem apontar `workerUrl` no snapshot demo nem habilitar integração automaticamente. Produção só após aprovação explícita.
+3. **Android / GitHub Releases:** tags versionadas geram APKs assinados por ABI, checksums e notas de release com commit de origem.
+4. **Android / Google Play readiness:** CI também gera AAB; signing config, versionamento, metadados e documentação de privacidade são preparados. Publicação na loja fica desabilitada até a conta, cadastro, trilha e autorização serem confirmados.
+5. **Ambientes:** validar primeiro em preview/ambiente de homologação, sem apontar `workerUrl` no snapshot demo nem habilitar integração automaticamente. Produção só após aprovação explícita.
 
 ## Critérios de sucesso
 
 - Um PR sem sucesso em qualquer check não publica Web nem Worker.
 - Um push aprovado em `main` pode disparar a publicação Web no Render sem intervenção manual, usando um segredo de deploy hook.
 - A publicação do Worker falha de forma visível se faltar qualquer segredo ou se os testes/extrator falharem.
-- Uma tag `vX.Y.Z` gera APKs por ABI e uma release com artefatos associados ao commit, depois de aprovada a política de distribuição.
+- Uma tag `vX.Y.Z` gera APKs assinados por ABI, checksums e uma GitHub Release rastreável.
+- CI gera um AAB válido e reproduzível sem expor material de assinatura.
+- A configuração e os materiais necessários para avançar à Google Play ficam documentados; nenhuma publicação na loja ocorre sem aprovação explícita.
 - A versão Web continua funcional offline e não exige conta nem transmite a carteira.
 - É possível identificar o commit que está publicado em cada destino e reverter para um commit/release anterior.

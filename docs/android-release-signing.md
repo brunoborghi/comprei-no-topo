@@ -15,7 +15,12 @@ O repositório ignora `android/key.properties`, arquivos `.jks` e `.keystore`. N
 
 ## Gerar a chave permanente localmente
 
-Em uma máquina confiável com JDK instalado, escolha um diretório protegido fora do clone do repositório. Execute o comando abaixo e informe as senhas nos prompts interativos do `keytool`:
+Em uma máquina confiável com JDK instalado, crie um diretório protegido fora do clone do repositório. Execute os comandos abaixo e informe as senhas nos prompts interativos do `keytool`:
+
+```bash
+mkdir -p "$HOME/secure"
+chmod 700 "$HOME/secure"
+```
 
 ```bash
 keytool -genkeypair -v \

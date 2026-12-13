@@ -161,8 +161,19 @@ test("sem bearer responde 401", async () => {
 
 test("entrypoint injeta o cache de borda e mantém o cache entre requests", async () => {
   const entries = new Map();
-  const previousCaches = globalThis.caches;
-  globalThis.caches = {
+  const previousCaches = Object.getOwnPropertyDescriptor(globalThis, "caches");
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    return new Response('{"chart":{"result":[]}}', {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  Object.defineProperty(globalThis, "caches", {
+    configurable: true,
+    writable: true,
+    value: {
     default: {
       async match(key) {
         return entries.get(key.url)?.clone() ?? null;
@@ -171,32 +182,26 @@ test("entrypoint injeta o cache de borda e mantém o cache entre requests", asyn
         entries.set(key.url, response.clone());
       },
     },
-  };
-  const calls = [];
+    },
+  });
   try {
-    const fetch = async (url) => {
-      calls.push(String(url));
-      return new Response('{"chart":{"result":[]}}', {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      });
-    };
     const first = await worker.fetch(
       request("/v1/quote?symbol=PETR4.SA", { headers: { "x-test-ip": "entrypoint-cache-test" } }),
-      { ...env, fetch },
+      env,
       {},
     );
     const second = await worker.fetch(
       request("/v1/quote?symbol=PETR4.SA", { headers: { "x-test-ip": "entrypoint-cache-test" } }),
-      { ...env, fetch },
+      env,
       {},
     );
     assert.equal(first.status, 200);
     assert.equal(second.status, 200);
     assert.equal(calls.length, 1);
   } finally {
+    globalThis.fetch = previousFetch;
     if (previousCaches === undefined) delete globalThis.caches;
-    else globalThis.caches = previousCaches;
+    else Object.defineProperty(globalThis, "caches", previousCaches);
   }
 });
 

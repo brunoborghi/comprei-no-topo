@@ -101,19 +101,8 @@ Registradas em 13/12/2026. A spec já está escrita neste caminho.
 1. **Canal.** WorkManager e notificação local. Sem FCM, sem token de aparelho e sem lista de tickers num servidor.
 2. **Horário da data com e do pagamento.** No próprio dia, na primeira janela depois das 08:00 em `America/Sao_Paulo`. Dia perdido não é recuperado.
 3. **Documentos.** Cada fato relevante é um aviso. Os outros documentos do dia viram um resumo, e o interruptor nasce desligado. Assembleia de FII (`AGO`, `EDITAL AGO`) entra nesse resumo, não no canal de fato relevante.
-4. **Demo.** Avisa, com o título começando em "Demonstração". As regras de "só hoje" e de deduplicação continuam valendo.
+4. **Demo.** Avisa, com o título começando em "Demonstração". As regras de "só hoje", de deduplicação e do teto de três continuam valendo.
 5. **Silêncio.** 21:00–07:00 em `America/Sao_Paulo`. O que cair na janela espera 07:00. Data com e pagamento continuam às 08:00, já fora do silêncio.
 6. **Toque.** Eventos. Datas abrem a Agenda. Fato relevante e resumo abrem Documentos.
 7. **Tela bloqueada.** Só "Evento da carteira". O ticker aparece com o aparelho desbloqueado. Valor em reais não aparece.
-
-## Perguntas abertas para o Bruno
-
-### 1. Vários pagamentos no mesmo dia viram uma pilha?
-
-A demo embarcada tem 16 proventos com pagamento em 15/12/2026, e outros meses repetem o mesmo padrão (10 ou 16 no mesmo dia). A decisão acima manda um aviso por data com e um por pagamento. Numa manhã dessas, a gaveta recebe uma notificação por ticker, cada uma com o prefixo "Demonstração". Uma carteira real com vários FIIs pagando no mesmo dia faz a mesma pilha, sem o prefixo.
-
-- **A — Recomendado.** Até três avisos individuais de data com e até três de pagamento. Do quarto em diante, o restante daquele tipo vira uma linha só ("Demonstração · mais 13 pagamentos hoje" na demo, "Mais 13 pagamentos hoje" na carteira real). O toque da linha abre a Agenda.
-- **B.** Um aviso por ticker, como a spec está agora. A manhã do dia 15 mostra os 16.
-- **C.** A demo resume tudo num aviso só; a carteira real continua um por ticker.
-
-**Recomendação:** A. Preserva o ticker nos primeiros avisos, que é o que a decisão de aviso individual queria, e impede que a demo (e um mês de FIIs) encha a gaveta. B é fiel ao texto já decidido e é barulhento no fixture. C trata a demo como caso especial e deixa a carteira real com a pilha.
+8. **Pilha no mesmo dia.** No máximo três data com e três pagamentos individuais, em ordem alfabética de ticker. O restante daquele tipo vira um aviso só, com "mais N" e "hoje". Na demo, o resumo também começa com "Demonstração". O toque abre a Agenda. Dezesseis pagamentos viram três avisos e um "mais 13".

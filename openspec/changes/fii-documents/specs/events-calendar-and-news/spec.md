@@ -160,7 +160,7 @@ O app SHALL NOT enviar a lista de CNPJs nem o snapshot para obter esses document
 
 No segmento Documentos, cada `informe_mensal` SHALL ser um card, não só uma linha. O card SHALL mostrar a competência, o patrimônio líquido em reais, o resultado e a vacância. Os números SHALL usar figuras tabulares. O card SHALL NOT abrir navegador. A notificação desse informe, quando o resumo de documentos estiver ligado, SHALL NOT incluir patrimônio, resultado, vacância nem qualquer valor em reais.
 
-Até a pergunta em aberto do desenho mudar a spec, os campos SHALL ser estes, medidos em 13/12/2026:
+Os campos SHALL ser estes, medidos em 13/12/2026:
 
 - Patrimônio: `Patrimonio_Liquido` de `inf_mensal_fii_complemento_AAAA.csv`, na competência do card.
 - Resultado: `Resultado_Trimestral_Liquido_Financeiro` de `inf_trimestral_fii_resultado_contabil_financeiro_AAAA.csv`, do trimestre que cobre a competência, com o rótulo do trimestre. Se o trimestral ainda não foi lido, o campo mostra "—".
@@ -183,7 +183,7 @@ O ZIP trimestral (cerca de 2 MB em 13/12/2026) SHALL seguir a mesma regra de red
 
 ### Requirement: Cadastro para achar o CNPJ
 
-Bruno decidiu que o app baixa o cadastro da CVM, em vez de depender só de um mapa gerado fora do aparelho. O arquivo nomeado, `cad_fi.csv`, em 13/12/2026 não tem coluna de ticker e tem 7 FIIs em funcionamento. A spec segue o caminho recomendado da pergunta em aberto, até outra resposta:
+Bruno confirmou o cadastro vivo, não o `cad_fi.csv`. Esse CSV, em 13/12/2026, não tem coluna de ticker e tem 7 FIIs em funcionamento. O app SHALL NOT baixá-lo para resolver ticker.
 
 O app SHALL baixar `registro_fundo_classe.zip` de `dados.cvm.gov.br` (o cadastro vivo) e SHALL usar `assets/issuer_map.json` como índice ticker → CNPJ, estendido aos FIIs listados pelo tool, sem quantidade e sem preço. O download SHALL atualizar a situação e o CNPJ dos tickers que o mapa já tem. O app SHALL NOT atribuir CNPJ por semelhança de nome quando houver mais de um fundo candidato. Ticker ausente no mapa SHALL ficar no status.
 

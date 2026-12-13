@@ -27,6 +27,7 @@ Se `fii-documents` ainda não estiver implementado, o trabalho avisa data com, p
 - [ ] Trabalho periódico `cnt-event-check`, 24 h, sem alarme exato e sem serviço em primeiro plano.
 - [ ] Data com e pagamento só se `occursOn` é hoje em São Paulo. Documento só na janela de 3 dias, e a primeira execução marca o passado como visto.
 - [ ] Fato relevante individual. Outros documentos num resumo, só com o interruptor ligado.
+- [ ] No máximo três data com e três pagamentos individuais por dia, em ordem alfabética de ticker. O restante vira um aviso "mais N … hoje". Na demo, esse aviso também leva "Demonstração". O toque abre a Agenda.
 - [ ] RSS de notícia não é chamado pelo trabalho.
 - [ ] Download de documento obedece à rede não medida para arquivo grande, como em `fii-documents`.
 - [ ] Chaves do que já foi avisado fora do snapshot. Importar ou restaurar a demo apaga as chaves e não apaga os interruptores.

@@ -15,10 +15,10 @@ Na agenda e em Documentos, o FII ativo passa a ter fato relevante, relatório ge
 ## Objetivos
 
 - Incluir, para FII ativo com CNPJ resolvido, `fato_relevante`, `relatorio_gerencial`, `assembleia` (`AGO` e `EDITAL AGO`) e `informe_mensal`.
-- O informe mensal vira um card com patrimônio, resultado e vacância. Não é fato relevante e não leva esses números para a notificação. Os campos públicos que existem para isso estão na pergunta em aberto do desenho: o ZIP mensal tem patrimônio e não tem vacância nem resultado líquido.
+- O informe mensal vira um card com patrimônio do ZIP mensal (`Patrimonio_Liquido`) e resultado e vacância do ZIP trimestral. Enquanto o trimestral não foi lido, resultado e vacância mostram "—". Sem imóvel, a vacância mostra "não se aplica". Esses números não entram na notificação.
 - Gerar um extrato público (todos os FIIs, só os tipos pedidos) fora do aparelho e fora do plano gratuito do Worker. O app filtra por CNPJ localmente.
 - No Android sem esse extrato, baixar o CSV com `If-None-Match`, só em rede não medida, parse em isolate, cache do resultado pequeno.
-- O app baixa o cadastro da CVM para achar o CNPJ, em Wi-Fi no Android e pelo Worker na Web, com cache e pedido condicional. O `cad_fi.csv` que foi nomeado não tem ticker e quase não tem FII em funcionamento; o desenho deixa isso como pergunta aberta e a spec segue o caminho recomendado dela.
+- O app baixa `registro_fundo_classe.zip` para atualizar CNPJ e situação. O ticker sai de `assets/issuer_map.json`. Nome ambíguo não escolhe CNPJ. O `cad_fi.csv` não é a fonte. No Android o ZIP grande do cadastro só vem em Wi-Fi, com cache de 7 dias. Na Web, o Worker repassa o ZIP; sem Worker, vale o mapa embarcado.
 - Tirar FII da frase "esta classe não tem protocolo CVM". Renda Fixa, Previdência, Tesouro e Cripto continuam nela.
 
 ## Fora de escopo

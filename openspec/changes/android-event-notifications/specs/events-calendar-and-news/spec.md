@@ -56,7 +56,7 @@ O app SHALL criar três canais: `carteira_datas` (importância default) para dat
 
 O título e o corpo SHALL NOT conter valor em reais, quantidade, preço nem percentual da carteira. A visibilidade SHALL ser privada: na tela bloqueada o texto público SHALL ser "Evento da carteira", sem ticker. O toque numa data com ou num pagamento SHALL abrir a Agenda. O toque num fato relevante ou no resumo SHALL abrir Documentos.
 
-Data com e pagamento SHALL ser avisados só quando `occursOn` é o dia corrente em `America/Sao_Paulo`. Documento SHALL ser avisado só se a data de entrega ou de recebimento está nos últimos 3 dias. A primeira execução com o aviso ligado SHALL marcar o histórico anterior como já visto e SHALL NOT despejar o ano inteiro. A mesma chave (ticker, tipo, data e URL ou título) SHALL NOT gerar um segundo aviso. Importar um snapshot ou restaurar a demo SHALL apagar essas chaves e SHALL NOT apagar os interruptores.
+Data com e pagamento SHALL ser avisados só quando `occursOn` é o dia corrente em `America/Sao_Paulo`. No máximo três data com e três pagamentos SHALL virar aviso individual nesse dia, na ordem alfabética do ticker. Do quarto em diante, o restante daquele tipo SHALL virar um único aviso cujo título contém "mais N" e "hoje", em que N é a quantidade que ficou de fora dos três. Na demo, esse resumo também SHALL começar com "Demonstração". O toque nesse resumo SHALL abrir a Agenda. Documento SHALL ser avisado só se a data de entrega ou de recebimento está nos últimos 3 dias. A primeira execução com o aviso ligado SHALL marcar o histórico anterior como já visto e SHALL NOT despejar o ano inteiro. A mesma chave (ticker, tipo, data e URL ou título) SHALL NOT gerar um segundo aviso. Importar um snapshot ou restaurar a demo SHALL apagar essas chaves e SHALL NOT apagar os interruptores.
 
 #### Scenario: Sem valor na notificação
 
@@ -69,6 +69,14 @@ Data com e pagamento SHALL ser avisados só quando `occursOn` é o dia corrente 
 - **GIVEN** um fato relevante já avisado
 - **WHEN** o trabalho roda de novo
 - **THEN** esse fato não gera outra notificação
+
+#### Scenario: Dezesseis pagamentos no mesmo dia
+
+- **GIVEN** a carteira demo com 16 pagamentos cuja data é hoje em São Paulo, e o aviso de pagamento ligado
+- **WHEN** o trabalho posta os avisos depois das 08:00
+- **THEN** existem três notificações individuais de pagamento, com prefixo "Demonstração"
+- **THEN** existe uma quarta notificação cujo título contém "Demonstração", "mais 13" e "hoje"
+- **THEN** não existem 16 notificações de pagamento
 
 #### Scenario: Outros documentos em resumo
 

@@ -50,5 +50,6 @@ O requisito que impede a abertura da interface de buscar sozinha continua valend
 - No dia de uma data com de posição ativa, com o app fechado e fora do horário silencioso, aparece uma notificação sem valor em reais. O toque abre a agenda.
 - Fato relevante novo, ainda não avisado, gera notificação no canal de fatos. O mesmo documento não avisa de novo.
 - Carteira demo posta notificação com o título começando em "Demonstração", no dia do evento, e não despeja o ano inteiro na primeira execução.
+- No máximo três data com e três pagamentos individuais por dia. O restante daquele tipo vira um aviso com "mais N" e "hoje". Dezesseis pagamentos no mesmo dia viram três avisos e um "mais 13".
 - RSS de notícia não roda dentro do trabalho agendado.
 - Exportar o snapshot não inclui preferência de aviso nem a lista do que já foi mostrado.

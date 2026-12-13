@@ -32,7 +32,7 @@ O informe mensal **não está** nesse CSV. É outro conjunto, o que o discovery 
 
 `https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS/inf_mensal_fii_2026.zip`
 
-1.449.165 bytes em 13/12/2026, `Last-Modified` em 12/12. Dentro, três CSV de indicador (geral, ativo/passivo, complemento), na casa de vários MB descompactados, com `CNPJ_Fundo_Classe`, `Data_Referencia` e `Versao`. Isso não é fato relevante e não tem link de PDF. Vira um card `informe_mensal` no segmento Documentos, impacto `info`, origem `cvm-fii-informe`, sem `documentUrl`. A data é a competência (`Data_Referencia`). Se houver mais de uma `Versao` para o mesmo CNPJ e a mesma competência, fica a maior. O ZIP mensal tem `Patrimonio_Liquido` no complemento e não tem coluna de resultado líquido nem de vacância. Resultado e vacância estão no informe trimestral (`Resultado_Trimestral_Liquido_Financeiro` e, por imóvel, `Percentual_Vacancia`). O card usa esses campos, como a spec descreve, até a pergunta em aberto mudar a fonte. O ZIP trimestral de 2026 tinha 2.206.360 bytes em 13/12/2026 e segue a mesma regra de rede do mensal. Os números do card não entram na notificação.
+1.449.165 bytes em 13/12/2026, `Last-Modified` em 12/12. Dentro, três CSV de indicador (geral, ativo/passivo, complemento), na casa de vários MB descompactados, com `CNPJ_Fundo_Classe`, `Data_Referencia` e `Versao`. Isso não é fato relevante e não tem link de PDF. Vira um card `informe_mensal` no segmento Documentos, impacto `info`, origem `cvm-fii-informe`, sem `documentUrl`. A data é a competência (`Data_Referencia`). Se houver mais de uma `Versao` para o mesmo CNPJ e a mesma competência, fica a maior. O ZIP mensal tem `Patrimonio_Liquido` no complemento e não tem coluna de resultado líquido nem de vacância. Resultado e vacância estão no informe trimestral (`Resultado_Trimestral_Liquido_Financeiro` e, por imóvel, `Percentual_Vacancia`). O card usa esses campos. Bruno confirmou essa fonte. O ZIP trimestral de 2026 tinha 2.206.360 bytes em 13/12/2026 e segue a mesma regra de rede do mensal. Os números do card não entram na notificação.
 
 ## Por que o Worker gratuito não filtra os 39 MB
 
@@ -51,9 +51,7 @@ Se o Bruno preferir o plano pago para filtrar por CNPJ dentro do pedido, a spec 
 
 ## Mapa ticker → CNPJ
 
-Bruno pediu que o app baixe `cad_fi.csv` (~18 MB, 46.799 linhas em 13/12/2026) para resolver ticker → CNPJ. Esse arquivo não tem coluna de ticker. A classe FII em "EM FUNCIONAMENTO NORMAL" tem 7 fundos. Os FIIs da demo não se resolvem por lá. O cadastro vivo é `registro_fundo_classe.zip` (~7 MB), com `CNPJ_Classe` e `Denominacao_Social`, também sem ticker. "Renda urbana" aparece em vários fundos ao mesmo tempo, então casar o nome da posição com a denominação cola o CNPJ errado.
-
-Até a pergunta em aberto mudar isto, a spec faz as duas metades:
+O `cad_fi.csv` (~18 MB, 46.799 linhas em 13/12/2026) não tem coluna de ticker. A classe FII em "EM FUNCIONAMENTO NORMAL" tem 7 fundos. Bruno confirmou que o app não usa esse arquivo. O cadastro vivo é `registro_fundo_classe.zip` (~7 MB), com `CNPJ_Classe` e `Denominacao_Social`, também sem ticker. "Renda urbana" aparece em vários fundos ao mesmo tempo, então casar o nome da posição com a denominação cola o CNPJ errado. A spec faz as duas metades:
 
 - O tool estende `assets/issuer_map.json` com ticker de FII, CNPJ e nome curto, a partir do catálogo público da B3 e do registro da CVM. Sem quantidade e sem preço. É o índice. Ticker ausente fica no status.
 - O app baixa `registro_fundo_classe.zip` para atualizar situação e CNPJ dos tickers que o mapa já tem. Não adivinha. Android: só Wi-Fi no gesto padrão, condicional, no máximo a cada 7 dias fora do botão, com "Baixar agora nos dados móveis". Web com Worker: `GET /v1/registro-fundo` repassa o ZIP, sem CNPJ na query e sem parse no Worker. Web sem Worker: usa o mapa embarcado e não baixa o cadastro. Parse fora da isolate de UI. Depois do parse, guarda o mapa pequeno.
@@ -112,28 +110,6 @@ Registradas em 13/12/2026.
 
 1. **Onde os 39 MB são filtrados.** Tool gera o extrato público. O app filtra os CNPJs. Sem Worker, o Android baixa o CSV só em Wi-Fi, com pedido condicional.
 2. **Tipos.** `FATO RELEV`, `RELAT GERENCIAL`, informe mensal, `AGO` e `EDITAL AGO`. Regulamento, aviso, `AGE` e demonstração anual ficam de fora. Edital usa `DT_COMPTC`. Ata usa `DT_RECEB`. Os dois viram `assembleia`.
-3. **Informe.** Card em Documentos com patrimônio, resultado e vacância. A fonte de cada número está na pergunta 2, porque o ZIP mensal não tem os três.
+3. **Informe.** Card em Documentos. Patrimônio é `Patrimonio_Liquido` do ZIP mensal. Resultado é `Resultado_Trimestral_Liquido_Financeiro` e vacância é a média de `Percentual_Vacancia` do ZIP trimestral. Sem o trimestral lido, resultado e vacância mostram "—". Sem imóvel, a vacância mostra "não se aplica".
 4. **Rede.** Os 39 MB só em Wi-Fi. O informe mensal (1,4 MB) e o trimestral (2,2 MB) podem ir em qualquer rede. Existe "Baixar agora nos dados móveis" para o arquivo grande, fora do gesto padrão e fora do aviso.
-5. **CNPJ.** O app baixa um cadastro da CVM. O arquivo nomeado não resolve ticker; a pergunta 1 trava o ajuste. Wi-Fi, cache de 7 dias, pedido condicional e repasse pelo Worker já estão na spec do caminho recomendado.
-
-## Perguntas abertas para o Bruno
-
-### 1. O `cad_fi.csv` não tem ticker. Qual arquivo o app baixa?
-
-Medido em 13/12/2026. `cad_fi.csv` tem 46.799 linhas, sem coluna de ticker, e só 7 FIIs em "EM FUNCIONAMENTO NORMAL". Os tickers da demo não saem desse arquivo. O cadastro vivo é `registro_fundo_classe.zip` (~7 MB), também sem ticker, com `CNPJ_Classe` e `Denominacao_Social`. Vários fundos compartilham "renda urbana". Casar o nome da posição com a denominação gruda o CNPJ errado.
-
-- **A — Recomendado.** O app baixa `registro_fundo_classe.zip`, não o `cad_fi.csv`. O ticker vem de `assets/issuer_map.json`, gerado pelo tool (B3 × CVM), sem quantidade e sem preço. O download só atualiza CNPJ e situação dos tickers que o mapa já tem. Nome ambíguo não vira CNPJ. Na Web, o Worker repassa o ZIP; sem Worker, vale o mapa embarcado.
-- **B.** O app baixa o `cad_fi.csv`, como o pedido literal, e casa o nome. A demo fica quase toda sem documento de FII.
-- **C.** O app baixa o registro vivo e casa o nome, sem mapa embarcado. "Renda urbana" ambígua fica de fora; o resto depende de o nome da posição ser único.
-
-**Recomendação:** A. É o único jeito de o telefone baixar dado da CVM, como você pediu, e ainda assim saber que HGRU11 é um CNPJ só. B obedece o nome do arquivo e não resolve a carteira. C evita o mapa e erra quando dois fundos têm o mesmo apelido.
-
-### 2. De qual arquivo saem resultado e vacância?
-
-O card que você pediu tem três números. No ZIP mensal só existe o patrimônio (`Patrimonio_Liquido`, no complemento). Não há coluna de resultado líquido nem de vacância. O trimestral tem `Resultado_Trimestral_Liquido_Financeiro` e, por imóvel, `Percentual_Vacancia`. Fundo de papel, sem imóvel, não tem vacância.
-
-- **A — Recomendado.** Patrimônio do mensal. Resultado e vacância do trimestral (ZIP de cerca de 2 MB, mesma rede do mensal). Vacância é a média dos imóveis; sem imóvel, "não se aplica". Sem o trimestral ainda lido, resultado e vacância mostram "—". O rótulo do resultado diz que é do trimestre.
-- **B.** Só o mensal: patrimônio, rentabilidade efetiva do mês e dividend yield. Sem vacância e sem resultado contábil.
-- **C.** Os três rótulos no card, e resultado e vacância ficam "—" até um change futuro escolher a fonte.
-
-**Recomendação:** A. Entrega os três números que você nomeou, com o rótulo honesto de onde cada um veio. B cabe num arquivo só e troca "resultado" e "vacância" por outras colunas. C deixa o card vazio em dois terços.
+5. **CNPJ.** O app baixa `registro_fundo_classe.zip`, não o `cad_fi.csv`. O ticker vem de `assets/issuer_map.json`. O download só atualiza CNPJ e situação dos tickers que o mapa já tem. Nome ambíguo não escolhe CNPJ. Na Web o Worker repassa o ZIP; sem Worker, vale o mapa embarcado. Wi-Fi no gesto padrão, cache de 7 dias, pedido condicional.

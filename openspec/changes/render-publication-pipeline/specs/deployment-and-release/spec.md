@@ -71,6 +71,18 @@ The repository MUST be prepared for a future Google Play release while keeping s
 - WHEN CI or a release workflow runs
 - THEN no upload or rollout to a Google Play track MUST occur.
 
+## ADDED Requirement: Google Play individual developer account prerequisites
+
+The future Google Play onboarding plan MUST assume an individual/personal developer account, because the user does not currently have a Play Console account and selected the individual route.
+
+### Scenario: Play Console account has not yet been created
+
+- GIVEN the user has no Google Play Console account
+- AND the intended account type is individual/personal
+- WHEN Google Play readiness work is planned
+- THEN account creation and identity verification prerequisites MUST be documented as pending
+- AND no Play Console registration, app listing, or store submission MUST be initiated without explicit user authorization.
+
 ## ADDED Requirement: Portfolio privacy during publication
 
 Build and publication workflows MUST NOT transmit or persist a user's real portfolio snapshot or other personal financial data.

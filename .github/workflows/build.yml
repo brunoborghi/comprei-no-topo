@@ -9,8 +9,21 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # This repo stores SHA-256 commits. actions/checkout fetches the raw
+      # commit id, and GitHub does not advertise those ids as refs, so the
+      # fetch fails before Flutter starts. Fetch the branch by name instead.
       - name: Checkout
-        uses: actions/checkout@v4
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic ${auth}"
+          ref="${{ github.head_ref || github.ref_name }}"
+          git fetch --depth=1 origin "+refs/heads/${ref}:refs/remotes/origin/${ref}"
+          git checkout --detach "refs/remotes/origin/${ref}"
 
       - name: Java
         uses: actions/setup-java@v4

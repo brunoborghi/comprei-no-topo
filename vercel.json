@@ -1,0 +1,5 @@
+{
+  "framework": null,
+  "buildCommand": "bash tool/build_web_release.sh",
+  "outputDirectory": "build/web"
+}

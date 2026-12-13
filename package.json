@@ -1,0 +1,7 @@
+{
+  "name": "comprei-no-topo",
+  "private": true,
+  "scripts": {
+    "build": "bash tool/build_web_release.sh"
+  }
+}

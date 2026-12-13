@@ -10,7 +10,7 @@ Data com e pagamento já nascem do snapshot, sem rede. Fato relevante chega quan
 
 ## Resultado para o usuário
 
-No Android, Bruno liga os avisos em Config. O sistema pede a permissão uma vez (Android 13+). No dia da data com ou do pagamento, e quando entra documento novo da CVM, o aparelho mostra uma notificação local mesmo com o app fechado. O toque abre Eventos. A Web não ganha push. A carteira demo não dispara aviso.
+No Android, Bruno liga os avisos em Config. O sistema pede a permissão uma vez (Android 13+). No dia da data com ou do pagamento, na primeira janela depois das 8h, e quando entra documento novo da CVM, o aparelho mostra uma notificação local mesmo com o app fechado. O toque abre Eventos. A Web não ganha push. A carteira demo também avisa, com o prefixo "Demonstração".
 
 ## Objetivos
 
@@ -19,13 +19,14 @@ No Android, Bruno liga os avisos em Config. O sistema pede a permissão uma vez 
 - Permissão `POST_NOTIFICATIONS` só no momento de ligar o aviso, com texto de explicação antes do diálogo do sistema.
 - Três canais, interruptores por tipo, horário silencioso e deduplicação.
 - Nada de valor, quantidade ou preço no texto da notificação.
+- Horário silencioso 21:00–07:00 em `America/Sao_Paulo`. Data com e pagamento continuam esperando as 8h, que já está fora dessa janela.
 
 ## Fora de escopo
 
 - Push na Web, e-mail e digest por mensagem.
 - FCM, Firebase e qualquer remetente remoto.
 - Aviso de manchete de notícia. O RSS continua no botão de atualizar.
-- Aviso na carteira demo.
+- Esconder o aviso na carteira demo. A demo avisa, com o prefixo "Demonstração", nas mesmas regras de dia e de deduplicação.
 - `SCHEDULE_EXACT_ALARM` e serviço em primeiro plano só para furar o Doze.
 - Mandar a carteira a um Worker para ele decidir o push. O change `web-live-proxy` não vira backend de notificação.
 - Reescrever a frase de cotação bloqueada nem os diálogos de importação e de restauração.
@@ -48,6 +49,6 @@ O requisito que impede a abertura da interface de buscar sozinha continua valend
 - Ligar o aviso no Android 13+ explica o motivo e só então pede `POST_NOTIFICATIONS`. Negar deixa o interruptor desligado e uma frase literal.
 - No dia de uma data com de posição ativa, com o app fechado e fora do horário silencioso, aparece uma notificação sem valor em reais. O toque abre a agenda.
 - Fato relevante novo, ainda não avisado, gera notificação no canal de fatos. O mesmo documento não avisa de novo.
-- Carteira demo não posta notificação, mesmo com o interruptor ligado.
+- Carteira demo posta notificação com o título começando em "Demonstração", no dia do evento, e não despeja o ano inteiro na primeira execução.
 - RSS de notícia não roda dentro do trabalho agendado.
 - Exportar o snapshot não inclui preferência de aviso nem a lista do que já foi mostrado.

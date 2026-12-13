@@ -98,7 +98,7 @@ Na atualização ao vivo de ações, o app SHALL ler o ZIP anual do IPE de compa
 
 ### Requirement: Documentos CVM de FII
 
-Para cada posição ativa em `fiis` cujo CNPJ está no mapa público de emissores, a atualização SHALL incluir evento `fato_relevante` e `relatorio_gerencial` a partir das linhas do CSV de documentos eventuais de fundos em que `TP_FUNDO_CLASSE` é `FII` e `TP_DOC` é `FATO RELEV` ou `RELAT GERENCIAL`, e evento `informe_mensal` a partir do ZIP de informe mensal de FII. `occursOn` de fato relevante e de relatório SHALL ser `DT_RECEB`, ou `DT_COMPTC` se o recebimento vier vazio. `occursOn` do informe SHALL ser a data de competência. O título do informe e do relatório SHALL citar a competência. O app SHALL guardar só a maior versão do informe para o mesmo ticker e a mesma competência. Fato relevante e relatório SHALL gravar `documentUrl` com `LINK_ARQ`. Informe SHALL ter URL vazia. Origem SHALL ser `cvm-fii` ou `cvm-fii-informe`. O app SHALL NOT criar evento para os demais `TP_DOC`, inclusive regulamento, aviso ao mercado, assembleia e demonstração anual, enquanto a spec não os incluir. Ticker de FII ausente no mapa SHALL ser omitido, com menção no status, sem falhar o lote.
+Para cada posição ativa em `fiis` cujo CNPJ está no mapa público de emissores, a atualização SHALL incluir evento `fato_relevante` e `relatorio_gerencial` a partir das linhas do CSV de documentos eventuais de fundos em que `TP_FUNDO_CLASSE` é `FII` e `TP_DOC` é `FATO RELEV` ou `RELAT GERENCIAL`, e evento `informe_mensal` a partir do ZIP de informe mensal de FII. `occursOn` de fato relevante e de relatório SHALL ser `DT_RECEB`, ou `DT_COMPTC` se o recebimento vier vazio. `occursOn` do informe SHALL ser a data de competência. O título do informe e do relatório SHALL citar a competência. O app SHALL guardar só a maior versão do informe para o mesmo ticker e a mesma competência. Fato relevante e relatório SHALL gravar `documentUrl` com `LINK_ARQ`. Informe SHALL ter URL vazia. Origem SHALL ser `cvm-fii` ou `cvm-fii-informe`. `AGO` SHALL virar `assembleia` com `occursOn` em `DT_RECEB` (ou `DT_COMPTC` se o recebimento vier vazio). `EDITAL AGO` SHALL virar `assembleia` com `occursOn` em `DT_COMPTC`. O impacto de `assembleia` permanece `alto`. O app SHALL NOT criar evento para os demais `TP_DOC`, inclusive regulamento, aviso ao mercado, `AGE` e demonstração anual. Ticker de FII sem CNPJ resolvido SHALL ser omitido, com menção no status, sem falhar o lote.
 
 O app SHALL NOT enviar a lista de CNPJs nem o snapshot para obter esses documentos. Com a URL do Worker preenchida, o app SHALL baixar um extrato público já restrito aos tipos acima e SHALL filtrar os CNPJs no aparelho. Com a URL vazia, a build Web SHALL NOT baixar o CSV de eventuais de fundos nem o ZIP do informe. No Android, com a URL vazia, o CSV de eventuais SHALL ser pedido só em rede não medida, com validação condicional (`ETag` ou `Last-Modified`); resposta 304 SHALL manter o lote já salvo. Rede móvel SHALL NOT baixar esse CSV no gesto padrão, e o app SHALL oferecer um controle explícito para baixar mesmo assim. Enquanto o informe mensal não estiver incluído no extrato, o Android com a URL vazia SHALL pedir o ZIP do informe também em rede móvel. Abrir a interface SHALL NOT disparar nenhum desses pedidos. Parse de CSV SHALL ocorrer fora da isolate de UI. Falha de parse ou de rede SHALL preservar o cache anterior e os eventos de origem `snapshot`.
 
@@ -119,6 +119,18 @@ O app SHALL NOT enviar a lista de CNPJs nem o snapshot para obter esses document
 - **GIVEN** duas versões de informe mensal do mesmo FII na mesma competência
 - **WHEN** a atualização grava o informe
 - **THEN** existe uma linha `informe_mensal`, sem URL, da versão maior, e nenhuma das duas é `fato_relevante`
+
+#### Scenario: Edital de assembleia
+
+- **GIVEN** uma linha `EDITAL AGO` com `DT_COMPTC` futura e `DT_RECEB` anterior, do CNPJ de um FII ativo
+- **WHEN** a atualização mapeia a data
+- **THEN** o evento é `assembleia` de impacto alto, na data de `DT_COMPTC`, e não é `fato_relevante`
+
+#### Scenario: Ata de assembleia
+
+- **GIVEN** uma linha `AGO` do mesmo fundo com `DT_RECEB` preenchido
+- **WHEN** a atualização mapeia a data
+- **THEN** o evento é `assembleia` na data de recebimento
 
 #### Scenario: Regulamento no mesmo CSV
 
@@ -143,3 +155,48 @@ O app SHALL NOT enviar a lista de CNPJs nem o snapshot para obter esses document
 - **GIVEN** a URL do Worker preenchida e dois FIIs ativos
 - **WHEN** o app pede o extrato
 - **THEN** a URL do pedido não contém CNPJ, ticker nem `positions`
+
+### Requirement: Card do informe
+
+No segmento Documentos, cada `informe_mensal` SHALL ser um card, não só uma linha. O card SHALL mostrar a competência, o patrimônio líquido em reais, o resultado e a vacância. Os números SHALL usar figuras tabulares. O card SHALL NOT abrir navegador. A notificação desse informe, quando o resumo de documentos estiver ligado, SHALL NOT incluir patrimônio, resultado, vacância nem qualquer valor em reais.
+
+Até a pergunta em aberto do desenho mudar a spec, os campos SHALL ser estes, medidos em 13/12/2026:
+
+- Patrimônio: `Patrimonio_Liquido` de `inf_mensal_fii_complemento_AAAA.csv`, na competência do card.
+- Resultado: `Resultado_Trimestral_Liquido_Financeiro` de `inf_trimestral_fii_resultado_contabil_financeiro_AAAA.csv`, do trimestre que cobre a competência, com o rótulo do trimestre. Se o trimestral ainda não foi lido, o campo mostra "—".
+- Vacância: média de `Percentual_Vacancia` em `inf_trimestral_fii_imovel_AAAA.csv` para o mesmo CNPJ e trimestre. Se não houver imóvel, o campo mostra "não se aplica".
+
+O ZIP trimestral (cerca de 2 MB em 13/12/2026) SHALL seguir a mesma regra de rede do ZIP mensal de 1,4 MB: pode ir em rede móvel. O CSV de 39 MB continua só em Wi-Fi no gesto padrão.
+
+#### Scenario: Card com patrimônio
+
+- **GIVEN** um informe mensal de um FII ativo com `Patrimonio_Liquido` conhecido
+- **WHEN** o segmento Documentos é desenhado
+- **THEN** o card mostra esse patrimônio em reais e a competência
+- **THEN** o toque não abre navegador
+
+#### Scenario: Notificação sem os números
+
+- **GIVEN** o mesmo informe e o interruptor de outros documentos ligado
+- **WHEN** o trabalho de aviso compõe o resumo
+- **THEN** o texto do aviso não contém o patrimônio nem a vacância
+
+### Requirement: Cadastro para achar o CNPJ
+
+Bruno decidiu que o app baixa o cadastro da CVM, em vez de depender só de um mapa gerado fora do aparelho. O arquivo nomeado, `cad_fi.csv`, em 13/12/2026 não tem coluna de ticker e tem 7 FIIs em funcionamento. A spec segue o caminho recomendado da pergunta em aberto, até outra resposta:
+
+O app SHALL baixar `registro_fundo_classe.zip` de `dados.cvm.gov.br` (o cadastro vivo) e SHALL usar `assets/issuer_map.json` como índice ticker → CNPJ, estendido aos FIIs listados pelo tool, sem quantidade e sem preço. O download SHALL atualizar a situação e o CNPJ dos tickers que o mapa já tem. O app SHALL NOT atribuir CNPJ por semelhança de nome quando houver mais de um fundo candidato. Ticker ausente no mapa SHALL ficar no status.
+
+No Android, com rede móvel, o gesto padrão SHALL NOT baixar esse ZIP, e SHALL haver um controle explícito para baixar mesmo assim. Em Wi-Fi, o pedido SHALL ser condicional. 304 SHALL manter o mapa já salvo. O app SHALL NOT baixar o cadastro ao abrir a interface, e SHALL NOT repetir o download condicional mais de uma vez a cada 7 dias, salvo o botão de atualizar. Na Web, com URL e token do Worker, o app SHALL receber o ZIP por repasse (`GET /v1/registro-fundo`), sem CNPJ na query e sem parse no Worker. Na Web sem Worker, o app SHALL NOT baixar o cadastro e SHALL usar o mapa embarcado. O parse SHALL ocorrer fora da isolate de UI. O app SHALL guardar o mapa pequeno derivado, não precisa manter o ZIP para sempre depois do parse.
+
+#### Scenario: Nome parecido não cola CNPJ
+
+- **GIVEN** dois fundos no cadastro cuja denominação contém "renda urbana" e um ticker que o mapa não tem
+- **WHEN** a atualização tenta resolver o CNPJ
+- **THEN** nenhum dos dois CNPJs é gravado nesse ticker, e o status menciona a ausência
+
+#### Scenario: Web sem Worker usa o mapa embarcado
+
+- **GIVEN** a build Web, URL do Worker vazia, e um FII da demo presente no `issuer_map`
+- **WHEN** o usuário atualiza
+- **THEN** o app não pede `cad_fi.csv` nem o ZIP de registro, e o CNPJ do mapa embarcado pode filtrar o extrato se o extrato estiver em cache

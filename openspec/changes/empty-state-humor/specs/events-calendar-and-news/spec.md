@@ -8,7 +8,7 @@ Os filtros e os segmentos não mudam. Este delta só fixa o texto do estado vazi
 
 ### Requirement: Textos de estado vazio da agenda
 
-Quando a Agenda, Documentos ou Notícias não têm linha para mostrar, o app SHALL usar o texto da tabela de estado vazio em `design-system-and-branding`, no id correspondente. O app SHALL NOT substituir a segunda linha literal de `docs-cache`, `noticias-vazia` ou `classe-sem-protocolo` por humor. A frase de que a classe não tem documento CVM SHALL ser o id `classe-sem-protocolo`, para Renda Fixa, Previdência, Tesouro Direto e Cripto. FII SHALL NOT usar esse id quando houver documento de FII para mostrar; na ausência de documento, FII SHALL usar `docs-cache` ou `docs-demo`, conforme a carteira.
+Quando a Agenda, Documentos ou Notícias não têm linha para mostrar, o app SHALL usar o texto e o botão da tabela de estado vazio em `design-system-and-branding`, no id correspondente. A frase de que a classe não tem documento CVM SHALL ser o id `classe-sem-protocolo`, para Renda Fixa, Previdência, Tesouro Direto e Cripto. O botão "Ver outras classes" SHALL limpar o filtro de classe. FII SHALL NOT usar esse id quando houver documento de FII para mostrar; na ausência de documento, FII SHALL usar `docs-cache` ou `docs-demo`, conforme a carteira. O botão "Atualizar documentos" e o botão "Buscar notícias" SHALL disparar a atualização já existente. A falha dessa atualização SHALL permanecer no status literal, fora do texto do vazio.
 
 #### Scenario: Filtro da agenda
 
@@ -22,15 +22,16 @@ Quando a Agenda, Documentos ou Notícias não têm linha para mostrar, o app SHA
 - **GIVEN** uma carteira que não é demo e nenhum documento CVM em cache
 - **WHEN** o segmento Documentos é desenhado
 - **THEN** o título é "Nenhum documento CVM em cache."
-- **THEN** a segunda linha pede atualizar no Android e explica que, na Web, sem o endereço do Worker, o navegador não alcança a CVM
-- **THEN** a segunda linha não faz piada
+- **THEN** a segunda linha é "A CVM ainda não passou por aqui. O topo espera sentado."
+- **THEN** o botão "Atualizar documentos" está visível
 
 #### Scenario: Classe sem protocolo
 
 - **GIVEN** a carteira com Cripto
 - **WHEN** o usuário filtra a agenda em Cripto
 - **THEN** o título diz que Cripto não protocola documento CVM nesta agenda
-- **THEN** a segunda linha contém "Não é falha de rede."
+- **THEN** a segunda linha é "O topo não insiste. Essa classe fica de fora da CVM."
+- **THEN** o botão "Ver outras classes" limpa o filtro de classe
 
 #### Scenario: Manchete que não é do ticker
 

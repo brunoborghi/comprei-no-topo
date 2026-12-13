@@ -22,7 +22,9 @@ Contagem de `TP_FUNDO_CLASSE` nesse arquivo: FII 13.219, CLASSES - FII 773, CLAS
 | --- | --- | --- |
 | `FATO RELEV` | 1.304 | `fato_relevante`, impacto alto |
 | `RELAT GERENCIAL` | 3.855 | `relatorio_gerencial`, impacto médio |
-| `REGUL FDO`, `AVISO MERCADO`, `AGO`, `EDITAL AGO`, `DF ANUAL FII` e o resto | milhares | ficam de fora nesta versão |
+| `EDITAL AGO` | 364 | `assembleia`, impacto alto, data em `DT_COMPTC` |
+| `AGO` | 754 | `assembleia`, impacto alto, data em `DT_RECEB` |
+| `REGUL FDO`, `AVISO MERCADO`, `AGE`, `DF ANUAL FII` e o resto | milhares | ficam de fora |
 
 `LINK_ARQ` desses dois tipos aponta para `https://fnet.bmfbovespa.com.br/fnet/publico/downloadDocumento?id=…`. O app abre essa URL no toque, como já abre o RAD. O Worker não entra na allowlist da FNET e não baixa PDF.
 
@@ -30,7 +32,7 @@ O informe mensal **não está** nesse CSV. É outro conjunto, o que o discovery 
 
 `https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS/inf_mensal_fii_2026.zip`
 
-1.449.165 bytes em 13/12/2026, `Last-Modified` em 12/12. Dentro, três CSV de indicador (geral, ativo/passivo, complemento), na casa de vários MB descompactados, com `CNPJ_Fundo_Classe`, `Data_Referencia` e `Versao`. Isso não é fato relevante e não tem link de PDF. Vira uma linha `informe_mensal`, impacto `info`, origem `cvm-fii-informe`, sem `documentUrl`. A data da linha é a competência (`Data_Referencia`). O título leva o mês. Se houver mais de uma `Versao` para o mesmo CNPJ e a mesma competência, fica a maior. Informe trimestral e anual ficam de fora.
+1.449.165 bytes em 13/12/2026, `Last-Modified` em 12/12. Dentro, três CSV de indicador (geral, ativo/passivo, complemento), na casa de vários MB descompactados, com `CNPJ_Fundo_Classe`, `Data_Referencia` e `Versao`. Isso não é fato relevante e não tem link de PDF. Vira um card `informe_mensal` no segmento Documentos, impacto `info`, origem `cvm-fii-informe`, sem `documentUrl`. A data é a competência (`Data_Referencia`). Se houver mais de uma `Versao` para o mesmo CNPJ e a mesma competência, fica a maior. O ZIP mensal tem `Patrimonio_Liquido` no complemento e não tem coluna de resultado líquido nem de vacância. Resultado e vacância estão no informe trimestral (`Resultado_Trimestral_Liquido_Financeiro` e, por imóvel, `Percentual_Vacancia`). O card usa esses campos, como a spec descreve, até a pergunta em aberto mudar a fonte. O ZIP trimestral de 2026 tinha 2.206.360 bytes em 13/12/2026 e segue a mesma regra de rede do mensal. Os números do card não entram na notificação.
 
 ## Por que o Worker gratuito não filtra os 39 MB
 
@@ -49,13 +51,19 @@ Se o Bruno preferir o plano pago para filtrar por CNPJ dentro do pedido, a spec 
 
 ## Mapa ticker → CNPJ
 
-`assets/issuer_map.json` hoje cobre ações BR da demo, a partir de `cad_cia_aberta.csv` e da B3. FII não está nesse cadastro de companhia. O gerador, ainda em `tool/`, passa a resolver FII listado: catálogo público da B3 (ticker e nome) com o cadastro de fundos `cad_fi.csv` (~18 MB) ou `registro_fundo_classe.zip` (~7 MB), **no tool, não no app**. O JSON versionado continua pequeno: ticker, raiz, CNPJ em 14 dígitos, nome curto. Sem quantidade e sem preço. Ticker de FII ausente no mapa entra na frase de status, e o resto da agenda segue. O mesmo critério que a ação BR sem código CVM já usa.
+Bruno pediu que o app baixe `cad_fi.csv` (~18 MB, 46.799 linhas em 13/12/2026) para resolver ticker → CNPJ. Esse arquivo não tem coluna de ticker. A classe FII em "EM FUNCIONAMENTO NORMAL" tem 7 fundos. Os FIIs da demo não se resolvem por lá. O cadastro vivo é `registro_fundo_classe.zip` (~7 MB), com `CNPJ_Classe` e `Denominacao_Social`, também sem ticker. "Renda urbana" aparece em vários fundos ao mesmo tempo, então casar o nome da posição com a denominação cola o CNPJ errado.
+
+Até a pergunta em aberto mudar isto, a spec faz as duas metades:
+
+- O tool estende `assets/issuer_map.json` com ticker de FII, CNPJ e nome curto, a partir do catálogo público da B3 e do registro da CVM. Sem quantidade e sem preço. É o índice. Ticker ausente fica no status.
+- O app baixa `registro_fundo_classe.zip` para atualizar situação e CNPJ dos tickers que o mapa já tem. Não adivinha. Android: só Wi-Fi no gesto padrão, condicional, no máximo a cada 7 dias fora do botão, com "Baixar agora nos dados móveis". Web com Worker: `GET /v1/registro-fundo` repassa o ZIP, sem CNPJ na query e sem parse no Worker. Web sem Worker: usa o mapa embarcado e não baixa o cadastro. Parse fora da isolate de UI. Depois do parse, guarda o mapa pequeno.
 
 ## Datas, dedup e tela
 
 | Campo no CSV | No evento |
 | --- | --- |
-| `DT_RECEB` | `occursOn` de fato relevante e de relatório. É o dia em que o mercado pôde ler |
+| `DT_RECEB` | `occursOn` de fato relevante, de relatório e de `AGO`. É o dia em que o mercado pôde ler |
+| `DT_COMPTC` de `EDITAL AGO` | `occursOn` do edital. No arquivo medido, essa data é a da reunião e pode ser posterior ao recebimento |
 | `DT_COMPTC` | Vai no título ("competência MM/AAAA"). Se `DT_RECEB` vier vazio, também serve de data |
 | `Data_Referencia` do informe | `occursOn` do informe, competência, não "chegou hoje" |
 | `LINK_ARQ` | `documentUrl` de fato e de relatório. Informe fica com URL vazia |
@@ -63,7 +71,7 @@ Se o Bruno preferir o plano pago para filtrar por CNPJ dentro do pedido, a spec 
 
 Origem `cvm-fii` para fato e relatório, `cvm-fii-informe` para o informe. Dedup igual ao resto da agenda: ticker, tipo, data e URL (ou título, se a URL for vazia).
 
-O segmento Documentos, que hoje só lista `cvm-ipe` e documento de demo, passa a listar também `cvm-fii` e `cvm-fii-informe`. Na Agenda, o informe e o relatório obedecem a Próximos e Recentes como qualquer outro evento. Competência no dia 1º cai em Recentes enquanto estiver nos 14 dias; não é evento futuro. Fato com recebimento futuro, se um dia aparecer, entra em Próximos.
+O segmento Documentos lista `cvm-ipe`, `cvm-fii`, `cvm-fii-informe` e documento de demo. O informe é card (patrimônio, resultado, vacância). Fato, relatório e assembleia continuam linha. Na Agenda, o informe aparece como linha compacta, sem os três números, para a agenda não virar planilha. Competência no dia 1º cai em Recentes enquanto estiver nos 14 dias; não é evento futuro. Fato com recebimento futuro, se um dia aparecer, entra em Próximos.
 
 FII sai de `noCvmProtocolClasses`. Renda Fixa, Previdência, Tesouro e Cripto permanecem, com o texto do change `empty-state-humor` quando os dois forem implementados. Até lá, a frase atual de "não é falha de rede" continua para essas quatro.
 
@@ -96,60 +104,36 @@ Coluna obrigatória ausente no extrato ou no CSV: falha de parse, cache anterior
 
 - `web-live-proxy` é quem cria o Worker. Este change só acrescenta `GET /v1/fii-extract` estático, sem alargar a allowlist de origem para a FNET. Sem o Worker, a Web fica no cache.
 - `android-event-notifications` não baixa os 39 MB em rede móvel. Usa o extrato quando a URL existe.
-- `empty-state-humor` escreve o tom do vazio. O subtítulo de "nenhum documento em cache" continua literal e passa a mencionar o extrato na Web quando a URL falta. Os dois textos se somam: título e humor naquele change, instrução de como obter o arquivo neste, se os dois tocarem a mesma frase. Na implementação, a instrução literal vence a segunda linha.
+- `empty-state-humor` põe humor no vazio de documento e a instrução num botão "Atualizar documentos". A falha desse botão continua com status literal.
+
+## Decisões do Bruno
+
+Registradas em 13/12/2026.
+
+1. **Onde os 39 MB são filtrados.** Tool gera o extrato público. O app filtra os CNPJs. Sem Worker, o Android baixa o CSV só em Wi-Fi, com pedido condicional.
+2. **Tipos.** `FATO RELEV`, `RELAT GERENCIAL`, informe mensal, `AGO` e `EDITAL AGO`. Regulamento, aviso, `AGE` e demonstração anual ficam de fora. Edital usa `DT_COMPTC`. Ata usa `DT_RECEB`. Os dois viram `assembleia`.
+3. **Informe.** Card em Documentos com patrimônio, resultado e vacância. A fonte de cada número está na pergunta 2, porque o ZIP mensal não tem os três.
+4. **Rede.** Os 39 MB só em Wi-Fi. O informe mensal (1,4 MB) e o trimestral (2,2 MB) podem ir em qualquer rede. Existe "Baixar agora nos dados móveis" para o arquivo grande, fora do gesto padrão e fora do aviso.
+5. **CNPJ.** O app baixa um cadastro da CVM. O arquivo nomeado não resolve ticker; a pergunta 1 trava o ajuste. Wi-Fi, cache de 7 dias, pedido condicional e repasse pelo Worker já estão na spec do caminho recomendado.
 
 ## Perguntas abertas para o Bruno
 
-### 1. Onde os 39 MB são filtrados?
+### 1. O `cad_fi.csv` não tem ticker. Qual arquivo o app baixa?
 
-O plano gratuito do Worker não parseia esse arquivo. A escolha muda se o seu CNPJ sai do aparelho e se a Web funciona sem você pagar a Cloudflare.
+Medido em 13/12/2026. `cad_fi.csv` tem 46.799 linhas, sem coluna de ticker, e só 7 FIIs em "EM FUNCIONAMENTO NORMAL". Os tickers da demo não saem desse arquivo. O cadastro vivo é `registro_fundo_classe.zip` (~7 MB), também sem ticker, com `CNPJ_Classe` e `Denominacao_Social`. Vários fundos compartilham "renda urbana". Casar o nome da posição com a denominação gruda o CNPJ errado.
 
-- **A — Recomendado.** Um tool (e, se você quiser depois, um workflow) gera um extrato público só com fato relevante, relatório gerencial e informe, de todos os FIIs. O Worker entrega esse arquivo com CORS. O app filtra os CNPJs localmente. O pedido não leva a carteira. No Android, sem Worker, o fallback é o CSV condicional só em Wi-Fi.
-- **B.** Plano pago da Cloudflare (a partir de US$ 5 por mês). O Worker baixa o CSV e filtra pelos CNPJs que o app enviar. O Worker passa a ver quais FIIs você tem.
-- **C.** Só o Android baixa os 39 MB em Wi-Fi. A Web não mostra documento de FII enquanto não existir extrato.
-- **D.** Os 39 MB descem em qualquer rede, na Web e no Android, em toda atualização.
+- **A — Recomendado.** O app baixa `registro_fundo_classe.zip`, não o `cad_fi.csv`. O ticker vem de `assets/issuer_map.json`, gerado pelo tool (B3 × CVM), sem quantidade e sem preço. O download só atualiza CNPJ e situação dos tickers que o mapa já tem. Nome ambíguo não vira CNPJ. Na Web, o Worker repassa o ZIP; sem Worker, vale o mapa embarcado.
+- **B.** O app baixa o `cad_fi.csv`, como o pedido literal, e casa o nome. A demo fica quase toda sem documento de FII.
+- **C.** O app baixa o registro vivo e casa o nome, sem mapa embarcado. "Renda urbana" ambígua fica de fora; o resto depende de o nome da posição ser único.
 
-**Recomendação:** A. É de graça, o CNPJ não sai do aparelho, e a Web deixa de depender de um CSV de 39 MB. D é o caminho que o discovery anterior já tinha descartado. B só faz sentido se você quiser filtro no servidor e aceitar que o Worker veja a lista de FIIs.
+**Recomendação:** A. É o único jeito de o telefone baixar dado da CVM, como você pediu, e ainda assim saber que HGRU11 é um CNPJ só. B obedece o nome do arquivo e não resolve a carteira. C evita o mapa e erra quando dois fundos têm o mesmo apelido.
 
-### 2. Quais tipos entram na primeira versão?
+### 2. De qual arquivo saem resultado e vacância?
 
-O CSV tem mais do que os três que você nomeou. Assembleia e regulamento também estão lá.
+O card que você pediu tem três números. No ZIP mensal só existe o patrimônio (`Patrimonio_Liquido`, no complemento). Não há coluna de resultado líquido nem de vacância. O trimestral tem `Resultado_Trimestral_Liquido_Financeiro` e, por imóvel, `Percentual_Vacancia`. Fundo de papel, sem imóvel, não tem vacância.
 
-- **A — Recomendado.** `FATO RELEV`, `RELAT GERENCIAL` e o informe mensal do ZIP próprio. Regulamento, aviso ao mercado, ata, edital e demonstração anual ficam de fora.
-- **B.** Os três, mais `AGO` e `EDITAL AGO`, mapeados para `assembleia`.
-- **C.** Todo `TP_DOC` de fundo do tipo FII, inclusive regulamento.
-- **D.** Só fato relevante. Relatório e informe ficam para outro change.
+- **A — Recomendado.** Patrimônio do mensal. Resultado e vacância do trimestral (ZIP de cerca de 2 MB, mesma rede do mensal). Vacância é a média dos imóveis; sem imóvel, "não se aplica". Sem o trimestral ainda lido, resultado e vacância mostram "—". O rótulo do resultado diz que é do trimestre.
+- **B.** Só o mensal: patrimônio, rentabilidade efetiva do mês e dividend yield. Sem vacância e sem resultado contábil.
+- **C.** Os três rótulos no card, e resultado e vacância ficam "—" até um change futuro escolher a fonte.
 
-**Recomendação:** A. É o conjunto que você pediu. C enche a agenda de regulamento (quase 3 mil linhas de FII no arquivo medido). B é um acréscimo pequeno se a assembleia do fundo for tão importante quanto a da ação; dá para somar antes do código se você disser que sim.
-
-### 3. O informe mensal aparece como o quê?
-
-O ZIP é tabela de indicador (caixa, imóvel, passivo), não um PDF de relatório.
-
-- **A — Recomendado.** Uma linha "Informe mensal · competência MM/AAAA", sem URL, sem vacância e sem patrimônio. Impacto `info`. Não é fato relevante.
-- **B.** Um cartão com alguns indicadores (patrimônio, resultado, vacância) por FII.
-- **C.** Nenhuma linha na agenda. Só uma frase de status "informe de MM/AAAA disponível".
-- **D.** Tratar o informe como `fato_relevante`.
-
-**Recomendação:** A. Marca que o informe existe, que era o buraco, sem transformar o app num terminal de indicadores. D contradiz o discovery anterior e mistura rotina mensal com fato relevante. B é outra tela.
-
-### 4. Quando o Android pode baixar o arquivo grande?
-
-Vale para o fallback sem extrato. Com extrato, o aparelho baixa só o JSON pequeno e esta pergunta não aperta.
-
-- **A — Recomendado.** Os 39 MB só em Wi-Fi, com pedido condicional. O informe de 1,4 MB, se ainda vier solto, pode ir em qualquer rede. Um controle explícito "Baixar agora nos dados móveis" existe e não é o padrão do botão Atualizar nem do aviso.
-- **B.** CSV e informe só em Wi-Fi. Sem exceção.
-- **C.** Qualquer rede, inclusive a do trabalho de aviso de madrugada.
-- **D.** Nunca baixar os 39 MB no aparelho. Sem extrato, o Android também fica sem documento de FII.
-
-**Recomendação:** A. Um arquivo de 39 MB em 4G, repetido, é o custo que este change existe para evitar. O controle explícito cobre o dia em que você está fora de casa e quer o fato mesmo assim. D deixa o telefone dependente do Worker para uma coisa que o Android já consegue fazer direto na CVM.
-
-### 5. De onde sai o CNPJ do FII?
-
-O mapa atual não tem FII. Sem CNPJ o filtro não acha a linha.
-
-- **A — Recomendado.** O tool junta o catálogo público da B3 com o cadastro de fundos da CVM e versiona ticker, CNPJ e nome curto. O app não baixa o cadastro de 18 MB. Ticker sem linha vira status, não falha geral.
-- **B.** Você cola o CNPJ de cada FII em Config.
-- **C.** O app baixa `cad_fi.csv` no telefone na primeira atualização.
-
-**Recomendação:** A. É o mesmo desenho do mapa de ação, dado público, sem quantidade. B pede um cadastro manual a cada FII novo. C leva outros 18 MB para o aparelho à toa.
+**Recomendação:** A. Entrega os três números que você nomeou, com o rótulo honesto de onde cada um veio. B cabe num arquivo só e troca "resultado" e "vacância" por outras colunas. C deixa o card vazio em dois terços.

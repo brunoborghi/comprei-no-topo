@@ -15,7 +15,8 @@ O `GET /v1/fii-extract` pressupõe o Worker do change `web-live-proxy`. O fallba
 ## 2. Mapa e extrato
 
 - [ ] Estender `tool/fetch_issuer_map.py` (ou tool irmão) para FII listado: ticker, CNPJ em 14 dígitos, nome curto. Sem quantidade e sem preço.
-- [ ] `tool/fetch_fii_extract.py` lê `eventual_fi_AAAA.csv` e o ZIP do informe mensal e grava o extrato público só com os tipos da spec.
+- [ ] `tool/fetch_fii_extract.py` lê `eventual_fi_AAAA.csv` (fato, relatório, `AGO`, `EDITAL AGO`), o ZIP mensal e o ZIP trimestral, e grava o extrato público.
+- [ ] Estender o mapa de emissores com FII. O app baixa `registro_fundo_classe.zip` (não adivinha CNPJ por nome): Wi-Fi, condicional, no máximo a cada 7 dias fora do botão, e `GET /v1/registro-fundo` na Web. Sem Worker, a Web usa o mapa embarcado.
 - [ ] Fixture de teste com cabeçalho real e linhas sintéticas. Mudança de coluna falha o teste em vez de zerar a agenda.
 - [ ] Fixture de demo, se houver, só com ticker de FII que a demo já tem e título fictício. Nenhuma linha real de carteira.
 
@@ -32,8 +33,10 @@ O `GET /v1/fii-extract` pressupõe o Worker do change `web-live-proxy`. O fallba
 
 ## 4. Tela
 
-- [ ] Fato relevante, relatório e informe aparecem em Documentos, mais novos primeiro.
-- [ ] Informe não abre navegador. Relatório e fato abrem `LINK_ARQ`.
+- [ ] Fato relevante, relatório, assembleia e o card de informe aparecem em Documentos, mais novos primeiro.
+- [ ] O card mostra patrimônio, resultado e vacância com os campos da spec. A notificação não mostra esses números.
+- [ ] Informe não abre navegador. Relatório, fato e assembleia abrem `LINK_ARQ`.
+- [ ] Edital usa `DT_COMPTC`. `AGO` usa `DT_RECEB`.
 - [ ] Filtrar a classe FII não mostra a frase de classe sem protocolo.
 - [ ] Teste de widget: FII com documento de fixture lista a linha; Renda Fixa continua na frase de protocolo.
 

@@ -14,15 +14,15 @@ Se o Bruno trocar uma linha na aprovação, a tabela da spec muda antes do códi
 
 - [ ] Aplicar a tabela da spec em Carteira, Lançamentos, folha do ativo, Proventos, aporte, card de próximos eventos e nos três segmentos de Eventos.
 - [ ] Separar filtro vazio de lista vazia em Carteira, Lançamentos e Proventos.
-- [ ] Manter literal a segunda linha de `docs-cache`, `noticias-vazia` e `classe-sem-protocolo`.
-- [ ] Manter a frase "Selecione ao menos uma série".
+- [ ] `docs-cache`, `noticias-vazia`, `classe-sem-protocolo` e `serie-grafico` usam a segunda linha de humor e o botão da tabela. O botão dispara a atualização, limpa o filtro ou religa as séries.
+- [ ] Falha do botão de atualizar continua no status literal de CORS. Não repetir essa frase dentro do vazio.
 - [ ] Não editar a frase de CORS do Yahoo, a frase de CORS do feed, o diálogo de restaurar a demo, a falha de importação nem a validação do formulário de lançamento.
 
 ## 3. Testes
 
 - [ ] Widget da Carteira: busca sem resultado mostra a segunda linha de `carteira-busca`.
 - [ ] Widget de Lançamentos e de Proventos: com filtro e sem filtro, as frases não se cruzam.
-- [ ] `eventos_page_test`: títulos "Nenhum evento futuro na carteira" e "Nenhum evento com esse filtro." permanecem; assert da segunda linha nova; classe sem protocolo asserta "Não é falha de rede".
+- [ ] `eventos_page_test`: títulos "Nenhum evento futuro na carteira" e "Nenhum evento com esse filtro." permanecem; assert da segunda linha nova; classe sem protocolo asserta "O topo não insiste." e o botão "Ver outras classes".
 - [ ] Um teste de importação sem `positions` continua exigindo a frase literal do snapshot.
 - [ ] Um teste ou assert existente da frase de CORS do Yahoo permanece igual.
 

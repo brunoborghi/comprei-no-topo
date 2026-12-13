@@ -34,9 +34,9 @@ O trabalho SHALL rodar no máximo uma vez a cada 24 horas, sem alarme exato e se
 
 O interruptor-mestre SHALL nascer desligado. A primeira abertura do app SHALL NOT pedir `POST_NOTIFICATIONS`. Ao ligar o mestre no Android 13 ou mais novo, o app SHALL explicar o motivo e só então pedir a permissão. Se o usuário negar, o mestre SHALL permanecer desligado e o app SHALL mostrar uma frase literal, sem pedir de novo naquele gesto. Se a permissão for revogada depois, ao voltar ao primeiro plano o app SHALL desligar o mestre e SHALL cancelar o trabalho.
 
-Com o mestre ligado pela primeira vez, os interruptores de data com, pagamento e fatos relevantes SHALL nascer ligados, e o de outros documentos SHALL nascer desligado. As preferências SHALL ficar nas configurações locais e SHALL NOT entrar em `Snapshot.toJson()`. Enquanto `source.kind` é `demo`, o app SHALL NOT postar notificação, e Config SHALL dizer que a carteira demo não dispara aviso.
+Com o mestre ligado pela primeira vez, os interruptores de data com, pagamento e fatos relevantes SHALL nascer ligados, e o de outros documentos SHALL nascer desligado. As preferências SHALL ficar nas configurações locais e SHALL NOT entrar em `Snapshot.toJson()`. Enquanto `source.kind` é `demo`, o título de cada notificação SHALL começar com "Demonstração". Config SHALL dizer que a carteira demo avisa com esse prefixo. As regras de "só hoje", de deduplicação e de não despejar o histórico SHALL valer também para a demo.
 
-O horário silencioso padrão SHALL ser 22:00–08:00 em `America/Sao_Paulo`. Notificação que cair nessa janela SHALL esperar o fim dela. O app SHALL NOT postar uma notificação por hora de atraso.
+O horário silencioso padrão SHALL ser 21:00–07:00 em `America/Sao_Paulo`. Notificação que cair nessa janela SHALL esperar 07:00. Data com e pagamento SHALL continuar esperando a primeira janela depois das 08:00, que já é depois do fim do silêncio. O app SHALL NOT postar uma notificação por hora de atraso.
 
 #### Scenario: Permissão negada
 
@@ -46,9 +46,9 @@ O horário silencioso padrão SHALL ser 22:00–08:00 em `America/Sao_Paulo`. No
 
 #### Scenario: Demo
 
-- **GIVEN** a carteira demo e o mestre ligado, com permissão concedida
-- **WHEN** o trabalho roda num dia que o fixture tem data com
-- **THEN** nenhuma notificação é postada
+- **GIVEN** a carteira demo, o mestre ligado, permissão concedida, e uma data com hoje em São Paulo
+- **WHEN** o trabalho roda depois das 08:00
+- **THEN** a notificação é postada e o título começa com "Demonstração"
 
 ### Requirement: Canais, texto e deduplicação
 

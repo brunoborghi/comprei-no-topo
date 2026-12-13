@@ -34,6 +34,7 @@ Todo GET manda `Authorization: Bearer <token>`. O token não vai na query. Sem o
 | --- | --- | --- |
 | `GET /v1/ipe?year=2026` | Busca o ZIP em `dados.cvm.gov.br`, guarda na Cache API pela URL de origem (até 12 h) e devolve os bytes com `Content-Type: application/zip` e ACAO | `cnpj`, `ticker`, corpo, outro host |
 | `GET /v1/news?ticker=PETR4&name=Petrobras` | Monta a busca do Google já usada hoje (`hl=pt-BR&gl=BR&ceid=BR:pt-419`), faz o parse do XML e devolve `{ "items": [{ "title", "summary", "url", "publishedAt", "source" }] }`. Se o Google vier vazio, tenta o RSS do Yahoo uma vez. 403 do Yahoo devolve a lista do Google, mesmo vazia | mais de um ticker, corpo JSON, snapshot |
+| `GET /v1/quote?symbol=PETR4.SA` | Busca `https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=1d&interval=15m` e, se não for 200, o mesmo caminho em `query2`. Devolve o JSON do Yahoo, sem exigir parse no Worker. Um símbolo por pedido. O símbolo aceito é um token (`PETR4.SA`, `BRK-B`, `BTC-BRL`, `BRL=X`), sem vírgula, barra ou espaço | lista de símbolos, URL livre, corpo |
 | `OPTIONS` nos dois caminhos | 204 com os headers de CORS | |
 
 POST, PUT e qualquer outro caminho: 405, sem ida à origem. Query com `cnpj` em `/v1/ipe`: 400. Redirect que saia da allowlist: o Worker não segue.
@@ -43,109 +44,112 @@ Allowlist de origem:
 - `dados.cvm.gov.br`
 - `news.google.com`
 - `feeds.finance.yahoo.com`
+- `query1.finance.yahoo.com`
+- `query2.finance.yahoo.com`
 
-Fora dela, nada. Em especial: `query1.finance.yahoo.com`, `rad.cvm.gov.br`, `fnet.bmfbovespa.com.br`, allorigins, e qualquer host que o cliente tente passar num parâmetro. PDF continua sendo navegação do usuário, não subrequest do Worker.
+Fora dela, nada. Em especial: `rad.cvm.gov.br`, `fnet.bmfbovespa.com.br`, allorigins, e qualquer host que o cliente tente passar num parâmetro. PDF continua sendo navegação do usuário, não subrequest do Worker.
 
 CORS da resposta: `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Headers: Authorization`, `Access-Control-Allow-Methods: GET, OPTIONS`. Sem cookie e sem `Allow-Credentials`.
 
 Cache:
 
 - ZIP do IPE: chave = URL de origem. TTL 12 h, alinhado ao TTL que o app já usa. A resposta filtrada não existe, então não há cache por carteira.
-- RSS: chave = URL de origem do Google (um ticker). TTL 60 min. `Cache-Control: private` não é obrigatório nesse caso porque a consulta é um ticker público, igual ao Android já faz direto. Um pedido com vários tickers nem chega a existir.
+- RSS: chave = URL de origem do Google (um ticker). TTL 60 min.
+- Cotação: chave = símbolo. TTL 15 min, o mesmo atraso que Config já mostra ("Yahoo Finance (atraso ~15 min)"). Resposta de erro não entra no cache.
 - O app guarda o `ETag` do ZIP e manda `If-None-Match`. 304 mantém o lote `cvm-ipe` e o status diz que o IPE não mudou. O botão de atualizar continua ignorando o TTL de 12 h do app; o condicional só evita baixar o mesmo ZIP de novo.
 
-Limite, por IP, no Worker: 30 pedidos a cada 10 minutos; no máximo 8 ZIP de IPE por hora. 429 com `{ "error": "rate_limit" }`. O app mostra status literal e mantém o cache. Não tenta de novo sozinho.
+Limite, por IP, separado para uma atualização inteira caber. A demo pede cerca de 33 cotações (ações BR, FIIs, BDRs, stocks, a cripto que o app já manda como `BTC-BRL`, e `BRL=X`). Renda Fixa, Previdência e Tesouro continuam de fora, como a spec de benchmarks já manda.
 
-Segredo: `wrangler secret` com o bearer. Não entra no Git. A URL também não entra no Git nem no snapshot de exemplo.
+| Balde | Teto |
+| --- | --- |
+| Cotação | 60 a cada 10 minutos |
+| Notícia | 30 a cada 10 minutos |
+| ZIP do IPE | 8 por hora |
+
+429 com `{ "error": "rate_limit" }`. O app mostra status literal e mantém o cache ou o preço do snapshot. Não tenta de novo sozinho.
+
+O bearer é o segredo `WORKER_AUTH_TOKEN`. Não entra no Git, não entra no snapshot e não entra no log do workflow. A URL do Worker também não entra no Git. Ela entra no snapshot do usuário, no campo `workerUrl`, quando ele a salva em Config. O `assets/initial_snapshot.json` continua sem essa URL.
+
+## Deploy pelo GitHub Actions
+
+Bruno escolheu o workflow, não o `wrangler deploy` manual. O código mora em `worker/`. O nome do script fica fixo no `wrangler.toml`, para a URL `workers.dev` não mudar a cada publicação. Este PR de discovery não adiciona o yaml. O PR de código cria `.github/workflows/worker.yml`, disparado em push na `main` quando `worker/**` muda e também por `workflow_dispatch`.
+
+O workflow roda `npx wrangler deploy` e grava o bearer com `wrangler secret put`, lendo os segredos do GitHub. O log não imprime token, account id nem header `Authorization`.
+
+Segredos do repositório:
+
+| Segredo | Para que serve |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | API token com permissão de editar Workers Scripts |
+| `CLOUDFLARE_ACCOUNT_ID` | Conta em que o script é publicado |
+| `WORKER_AUTH_TOKEN` | Bearer que o Worker exige e que o app manda no header |
+
+Setup único, antes do primeiro deploy:
+
+1. Abrir a conta Cloudflare no plano gratuito de Workers.
+2. Criar um API token com permissão de editar Workers Scripts nessa conta.
+3. Copiar o Account ID da conta.
+4. No GitHub, em Settings → Secrets and variables → Actions, criar os três segredos. `WORKER_AUTH_TOKEN` é uma string gerada na máquina (`openssl rand -hex 32` serve). Ela não é commitada.
+5. Rodar o workflow uma vez à mão (Actions → Run workflow).
+6. Copiar a URL `https://<nome>.workers.dev` que o wrangler imprime e colar em Config. Salvar grava `workerUrl` no snapshot.
+7. Colar o mesmo `WORKER_AUTH_TOKEN` no campo de token, neste aparelho. Esse campo não entra no backup.
+
+Um aparelho que importa o backup recebe a URL e não recebe o token. Até o token ser colado de novo, o status é literal: falta o token neste aparelho. Os preços e o cache ficam.
 
 ## O que o app faz
 
 Config ganha um card "Dados ao vivo na Web":
 
-- Endereço do Worker (vazio = desligado).
-- Token.
-- Uma linha literal do estado: desligado, ou a hora da última resposta boa, ou o erro (401, 429, rede, parse).
+- Endereço do Worker (vazio = desligado). Gravado em `workerUrl` no snapshot.
+- Token. Gravado só nas configurações locais do aparelho.
+- Uma linha literal do estado: desligado, falta o token, ou a hora da última resposta boa, ou o erro (401, 429, rede, parse).
 
-Salvar valida `https` e recusa URL com credencial embutida. Os dois campos ficam em `settings` do blob local. `exportJson()` não os vê. Importar um snapshot não os limpa: são do aparelho, não da carteira.
+Salvar valida `https` e recusa URL com credencial embutida. `exportJson()` inclui `workerUrl` e não inclui o token. Importar um snapshot aplica a URL do arquivo e não apaga o token local. Restaurar a demo troca o snapshot pelo arquivo embarcado, que não tem `workerUrl`, então a URL some; o token local continua.
 
 Atualizar Eventos:
 
 - URL vazia na Web: o comportamento de hoje, frase literal de CORS, sem pedido a intermediário.
-- URL preenchida: IPE via `/v1/ipe`, notícias via `/v1/news`, uma por ticker, oito maiores por valor em reais na primeira leva, concorrência 3, botão para o resto. As classes elegíveis continuam `acoes_br`, `fiis`, `bdrs`, `stocks_eua`.
+- URL preenchida sem token: nenhum pedido sai, status literal.
+- URL e token: IPE via `/v1/ipe`, notícias via `/v1/news`, uma por ticker, oito maiores por valor em reais na primeira leva, concorrência 3, botão para o resto. As classes elegíveis continuam `acoes_br`, `fiis`, `bdrs`, `stocks_eua`.
 - Android com URL vazia: direto na CVM e no RSS, como hoje.
 - Android com URL preenchida: tenta o Worker. Se a rede do Worker falhar, cai no caminho direto. A Web não tem esse caminho direto.
-- Abrir a interface não dispara busca. O change `android-event-notifications` pode acrescentar um trabalho agendado; esse trabalho não é "abrir o app". Os dois textos se somam na hora de arquivar.
+- Abrir a interface não dispara busca.
 
-Cripto: posição em `cripto` não entra na lista, nem no modo direto nem no Worker. É a confirmação do que a spec já manda. BTC no topo do patrimônio continua de fora.
+Cotações na Web:
 
-Falha no meio do lote: cache anterior fica, eventos `snapshot` ficam, status literal ("N tickers ficaram de fora" ou a falha do Worker). Demo sem cache continua no fixture.
+- URL vazia: a frase literal de CORS do Yahoo, preços do snapshot.
+- URL e token: `GET /v1/quote` para cada símbolo que `yahooSymbol` já monta, inclusive `BTC-BRL` e `BRL=X`, concorrência 6 como o laço atual. Renda Fixa, Previdência e Tesouro não são enviados.
+- Android continua falando direto com o Yahoo. O proxy existe para o navegador.
+
+Cripto no feed de notícias: fora, no direto e no Worker. Cripto na cotação: continua, porque a spec de benchmarks já manda pedir `BTC-BRL`. São fluxos diferentes.
+
+Falha no meio do lote: cache anterior fica, eventos `snapshot` ficam, preço anterior fica, status literal. Demo sem cache continua no fixture.
 
 ## Código que a implementação cria
 
-- `worker/` com o script, `wrangler.toml` sem o token, e um README curto de deploy (`npx wrangler deploy` na conta do Bruno). Sem domínio obrigatório: a `workers.dev` que a Cloudflare entrega basta.
-- Cliente em `lib/` que só entra no PR de código. Dependência nova: nenhuma, o `http` já está no app.
-- Teste do cliente com servidor falso: URL vazia não chama; `/v1/ipe` não leva `cnpj`; ticker de cripto não é pedido; 401 e 429 mantêm a lista.
+- `worker/` com o script, `wrangler.toml` sem token e sem account id, e `.github/workflows/worker.yml`.
+- Cliente em `lib/` no PR de código. Dependência nova: nenhuma, o `http` já está no app.
+- Campo opcional `workerUrl` em `Snapshot.fromJson` / `toJson`. Ausente não quebra o parse.
+- Teste do cliente com servidor falso: URL vazia não chama; `/v1/ipe` não leva `cnpj`; ticker de cripto não é pedido no RSS e pode ser pedido na cotação; export traz a URL e não traz o token; 401 e 429 mantêm a lista e o preço.
 
-O extrato de FII do change `fii-documents` pode ser um asset estático do mesmo Worker (`GET /v1/fii-extract`, sem ticker e sem CNPJ). Este change não implementa esse arquivo. Só não ocupa o caminho.
+O extrato de FII do change `fii-documents` pode ser um asset estático do mesmo Worker (`GET /v1/fii-extract`, sem ticker e sem CNPJ). O cadastro de fundos, se aquele change confirmar o arquivo, entra como repasse do ZIP ou do CSV, no mesmo espírito do IPE: sem parse no Worker e sem CNPJ no pedido.
 
 ## Privacidade
 
-O Worker vê: o ano do IPE, e um ticker (mais o nome curto, se houver) por pedido de notícia. Já é o que o Android mostra ao Google hoje, num gesto explícito. O Worker não vê quantidade, preço, meta, provento, lançamento nem o JSON do snapshot. Logpush e trace que gravem query ou header ficam desligados. O token no header ainda apareceria num log de header; por isso o log fica desligado, não "mascarado no olho".
+O Worker vê: o ano do IPE, um ticker por notícia, e um símbolo por cotação. Já é o que o Android mostra ao Google ou ao Yahoo hoje, num gesto explícito. O Worker não vê quantidade, preço de carteira, meta, provento, lançamento nem o JSON do snapshot. A URL no backup não autentica ninguém: sem o token, o Worker responde 401. Logpush e trace que gravem query ou header ficam desligados.
 
 ## Convívio com os changes irmãos
 
-- `fii-documents` acrescenta documento de FII e o extrato público. Não muda o allowlist de RSS nem o fluxo de cotação.
+- `fii-documents` acrescenta documento de FII, o extrato público e o download do cadastro. O repasse do cadastro usa esta allowlist de `dados.cvm.gov.br`.
 - `android-event-notifications` pode buscar documento com o app fechado. Não usa este Worker como remetente de push.
-- `empty-state-humor` não reescreve a frase de CORS nem o status de 401/429.
+- `empty-state-humor` não reescreve a frase de CORS nem o status de 401/429. O botão de atualizar daquele change é o que dispara o pedido; a falha continua literal.
 
-## Perguntas abertas para o Bruno
+## Decisões do Bruno
 
-### 1. Onde mora o Worker e quem publica?
+Registradas em 13/12/2026. A spec já está escrita neste caminho.
 
-O app só funciona ao vivo na Web depois que existe uma URL https na sua conta. A escolha muda o lugar do código e quem roda o deploy.
-
-- **A — Recomendado.** O código entra em `worker/` neste repositório. Você roda `npx wrangler deploy` na sua conta Cloudflare (plano gratuito) e cola a URL `workers.dev` em Config.
-- **B.** O repositório só documenta o contrato HTTP. O script vive fora do Git.
-- **C.** Um workflow de GitHub Actions faz o deploy a cada merge, com um token da Cloudflare guardado no repositório.
-
-**Recomendação:** A. O contrato e o script ficam revisáveis no mesmo PR de código, e a conta continua sendo a sua. C coloca um segredo de deploy no GitHub antes de você ter decidido a conta.
-
-### 2. Como o Worker sabe que o pedido é seu?
-
-Sem uma trava, qualquer pessoa que descubra a URL usa a sua cota gratuita e o Worker vira um proxy aberto da allowlist.
-
-- **A — Recomendado.** Bearer token. Você grava o segredo no Worker (`wrangler secret`) e o mesmo valor no campo de Config, no aparelho. Os dois ficam fora do Git e fora do JSON exportado.
-- **B.** A URL longa e secreta basta. Quem tem a URL usa o Worker.
-- **C.** Sem segredo. O Worker só responde à origem do site publicado, e qualquer visitante dessa origem usa a sua cota.
-
-**Recomendação:** A. O token não é dado financeiro, e impede que a URL sozinha vire proxy público. B depende de a URL nunca aparecer num log ou num print. C entrega a cota a quem abrir o site.
-
-### 3. O ZIP do IPE é filtrado onde, no plano gratuito?
-
-O Workers Free corta a invocação em 10 ms de CPU. Ler o CSV de ~18 MB não cabe. O plano pago (a partir de US$ 5 por mês) cabe.
-
-- **A — Recomendado.** O Worker só repassa o ZIP, com CORS, cache e ETag. O app filtra pelo `issuer_map`, como o Android já faz. O pedido não leva CNPJ.
-- **B.** Você assina o plano pago e o Worker devolve JSON já filtrado por uma lista de CNPJ.
-- **C.** A Web não baixa o IPE. Continua na demo e no cache, e o Worker só serve notícia.
-
-**Recomendação:** A. Mantém o plano gratuito e ainda tira o CNPJ do pedido. B só vale se o parse no celular ou no navegador for inaceitável; o ZIP tem 2 MB, o mesmo tamanho que o Android já baixa.
-
-### 4. O mesmo Worker também libera cotação na Web?
-
-Hoje a cotação bloqueada na Web explica o CORS do Yahoo e mantém o preço do snapshot.
-
-- **A — Recomendado.** Não. Allowlist sem `query1.finance.yahoo.com`. A frase de cotação bloqueada permanece literal.
-- **B.** Sim. O Worker também repassa a cotação do Yahoo, um símbolo por pedido, sem enviar a carteira inteira.
-- **C.** Sim, mas só o câmbio `BRL=X`, não os tickers.
-
-**Recomendação:** A. Este change é IPE e RSS. Cotação é outro fluxo, outro host, e a spec de benchmarks já cobre o bloqueio. Misturar agora aumenta a allowlist sem um sim específico para preço ao vivo no navegador.
-
-### 5. URL e token acompanham o backup da carteira?
-
-Eles identificam o seu Worker. Não são posição nem preço.
-
-- **A — Recomendado.** Ficam nas configurações locais do aparelho, ao lado do tema. Exportar, importar ou restaurar a demo não os copia e não os apaga.
-- **B.** Entram no snapshot exportado, para o outro aparelho já abrir com o Worker configurado.
-- **C.** Entram no snapshot, mas o token fica de fora e só a URL viaja.
-
-**Recomendação:** A. O backup é a carteira. Levar o token no JSON facilita vazar o segredo num arquivo `comprei-no-topo-*.json`. Configurar de novo no segundo aparelho é um campo a mais.
+1. **Hospedagem.** GitHub Actions publica o Worker. Código em `worker/`. Segredos `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` e `WORKER_AUTH_TOKEN`. O setup único está na seção de deploy.
+2. **Autenticação.** Bearer token no header. Sem token na query, no Git e no snapshot.
+3. **IPE.** O Worker repassa o ZIP. O app filtra. O pedido não leva CNPJ.
+4. **Cotações.** O Worker também repassa a cotação do Yahoo na Web, um símbolo por pedido, com os dois hosts que o app já usa, cache de 15 min e teto de 60 pedidos a cada 10 min. Sem URL, a frase de CORS permanece.
+5. **Backup.** `workerUrl` entra no snapshot e no arquivo exportado. O token fica só nas configurações do aparelho. Restaurar a demo apaga a URL, porque o snapshot embarcado não tem uma, e não apaga o token.

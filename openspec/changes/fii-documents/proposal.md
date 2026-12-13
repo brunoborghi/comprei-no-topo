@@ -10,23 +10,23 @@ FIIs da carteira já mostram data com e pagamento, porque isso sai do snapshot, 
 
 ## Resultado para o usuário
 
-Na agenda e em Documentos, o FII ativo passa a ter fato relevante, relatório gerencial e uma linha de informe mensal da competência. Na Web isso chega pelo extrato público pequeno, via Worker quando a URL existe, e o aparelho filtra os próprios CNPJs. No Android, sem Worker, o CSV grande só desce em Wi-Fi, com pedido condicional, no máximo quando o arquivo da CVM mudou. Sem rede e sem cache, ficam as datas do snapshot e o vazio honesto.
+Na agenda e em Documentos, o FII ativo passa a ter fato relevante, relatório gerencial, assembleia (edital e ata) e um card de informe com patrimônio, resultado e vacância. Na Web isso chega pelo extrato público pequeno, via Worker quando a URL existe, e o aparelho filtra os próprios CNPJs. No Android, sem Worker, o CSV grande só desce em Wi-Fi, com pedido condicional, no máximo quando o arquivo da CVM mudou. Sem rede e sem cache, ficam as datas do snapshot e o vazio honesto.
 
 ## Objetivos
 
-- Incluir, para FII ativo com CNPJ no mapa, `fato_relevante`, `relatorio_gerencial` e `informe_mensal`.
-- Não tratar o informe como fato relevante. Ele é outro tipo, de competência, sem PDF e sem painel de indicadores.
+- Incluir, para FII ativo com CNPJ resolvido, `fato_relevante`, `relatorio_gerencial`, `assembleia` (`AGO` e `EDITAL AGO`) e `informe_mensal`.
+- O informe mensal vira um card com patrimônio, resultado e vacância. Não é fato relevante e não leva esses números para a notificação. Os campos públicos que existem para isso estão na pergunta em aberto do desenho: o ZIP mensal tem patrimônio e não tem vacância nem resultado líquido.
 - Gerar um extrato público (todos os FIIs, só os tipos pedidos) fora do aparelho e fora do plano gratuito do Worker. O app filtra por CNPJ localmente.
 - No Android sem esse extrato, baixar o CSV com `If-None-Match`, só em rede não medida, parse em isolate, cache do resultado pequeno.
-- Estender o mapa público de emissores com ticker de FII, CNPJ e nome curto. Sem quantidade e sem preço.
+- O app baixa o cadastro da CVM para achar o CNPJ, em Wi-Fi no Android e pelo Worker na Web, com cache e pedido condicional. O `cad_fi.csv` que foi nomeado não tem ticker e quase não tem FII em funcionamento; o desenho deixa isso como pergunta aberta e a spec segue o caminho recomendado dela.
 - Tirar FII da frase "esta classe não tem protocolo CVM". Renda Fixa, Previdência, Tesouro e Cripto continuam nela.
 
 ## Fora de escopo
 
-- Regulamento, aviso ao mercado, edital e ata de assembleia de FII, demonstração financeira anual. Podem entrar se a pergunta em aberto mudar o conjunto.
-- Painel de vacância, patrimônio ou resultado do informe mensal. A linha só diz que o informe da competência existe.
+- Regulamento, aviso ao mercado, `AGE` e demonstração financeira anual. Entram `AGO` e `EDITAL AGO`, mapeados para `assembleia`.
+- Tratar o informe como fato relevante. O card mostra os três números na tela de Documentos; a notificação continua sem valor.
 - Baixar o PDF. O link, quando existe, abre no navegador. Relatório e fato relevante apontam para `fnet.bmfbovespa.com.br`; o Worker não busca esse host.
-- Informe trimestral e informe anual.
+- Informe anual como documento próprio. O trimestral entra só para preencher resultado e vacância do card, porque o mensal não tem essas colunas.
 - Cripto no feed de notícias. Continua de fora, como o change `web-live-proxy` confirma.
 - Proxy de terceiros e plano pago da Cloudflare como caminho padrão.
 
@@ -44,7 +44,8 @@ Na agenda e em Documentos, o FII ativo passa a ter fato relevante, relatório ge
 
 - Um fato relevante de FII ativo vira `fato_relevante` de impacto alto, origem `cvm-fii`, com o link do CSV, na data de recebimento.
 - Um relatório gerencial do mesmo fundo vira `relatorio_gerencial`, impacto médio, e não vira fato relevante.
-- Informe mensal vira `informe_mensal`, impacto `info`, sem URL, uma linha por CNPJ e competência (a versão maior).
+- Informe mensal vira um card `informe_mensal`, impacto `info`, sem URL, uma competência por CNPJ (a versão maior), com patrimônio e, quando o trimestral estiver lido, resultado e vacância.
+- `EDITAL AGO` vira `assembleia` na data de competência. `AGO` vira `assembleia` na data de recebimento. Regulamento não vira evento.
 - Regulamento no mesmo CSV não vira evento.
 - A Web sem URL de Worker não baixa os 39 MB. A Web com URL baixa o extrato, não o CSV, e não manda a lista de CNPJs.
 - O Android em rede móvel não baixa os 39 MB no gesto padrão. Em Wi-Fi, um 304 não reprocessa o arquivo.

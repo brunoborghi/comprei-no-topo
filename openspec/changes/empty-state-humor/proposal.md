@@ -10,14 +10,14 @@ A lista vazia hoje repete "Nenhum lançamento." e "Nada encontrado com esse filt
 
 ## Resultado para o usuário
 
-Onde a lista, o filtro ou o card não têm linha, o título continua dizendo o que está vazio, e a segunda linha é humor autodepreciativo, curto, sem zombar de prejuízo, de meta perdida ou de dado que faltou por falha. Onde a segunda linha é o único aviso de como obter o dado, ou de que não é erro de rede, ela permanece literal. Cotação bloqueada, importação, restauração da demo e validação de formulário não mudam de frase.
+Onde a lista, o filtro ou o card não têm linha, o título continua dizendo o que está vazio, e a segunda linha é humor autodepreciativo, curto, sem zombar de prejuízo, de perda, de meta não atingida ou de valor em reais. Isso inclui o vazio que antes explicava uma falha: a explicação sai da frase e vai para um botão. Cotação bloqueada, importação, restauração da demo e validação de formulário não mudam de frase. Se o botão de atualizar falhar, o status continua literal.
 
 ## Objetivos
 
 - Trocar a regra do `CntEmptyState`: a segunda linha dos vazios de lista pode ter humor leve.
 - Fixar o texto de cada vazio que o app já desenha, para a implementação não inventar piada na hora.
 - Separar "filtro não achou" de "a lista inteira está vazia", onde hoje a mesma frase fala em filtro mesmo sem filtro.
-- Manter literais: CORS de cotação, CORS do feed, falha de importação, diálogo de restaurar a demo, erro de formulário, status de parse e a frase "Selecione ao menos uma série".
+- Manter literais: CORS de cotação, CORS do feed, falha de importação, diálogo de restaurar a demo, erro de formulário e status de parse. O gráfico sem série ganha humor, e o botão "Mostrar todas as séries" faz o que a frase antiga pedia.
 
 ## Fora de escopo
 
@@ -45,4 +45,5 @@ Onde a lista, o filtro ou o card não têm linha, o título continua dizendo o q
 - Importar um JSON sem `positions` continua com a frase de que o arquivo não é um snapshot. Sem piada.
 - Atualizar cotações na Web bloqueada continua com "Navegador bloqueou o Yahoo Finance (CORS) — no app Android funciona".
 - O diálogo de restaurar a demo continua descrevendo a perda dos lançamentos, sem trocadilho.
-- "Selecione ao menos uma série" permanece essa frase.
+- O gráfico sem série mostra o humor da tabela e o botão "Mostrar todas as séries".
+- Documento sem cache e notícia sem busca mostram humor e um botão que dispara a atualização. Classe sem protocolo mostra humor e o botão "Ver outras classes".

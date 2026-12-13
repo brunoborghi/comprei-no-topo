@@ -1,6 +1,6 @@
 # Proxy opt-in para IPE e notícias na Web
 
-Discovery only. Este change não altera `lib/`, `web/`, `android/`, `pubspec.yaml` nem workflows. A implementação começa depois de um sim do maintainer, como manda `openspec/AGENTS.md`.
+Discovery only. Este PR não altera `lib/`, `web/`, `android/`, `pubspec.yaml` nem o workflow. O workflow do Worker entra no PR de código, como a spec descreve. A implementação começa depois de um sim do maintainer, como manda `openspec/AGENTS.md`.
 
 O change `add-events-calendar-and-news` deixou o Worker de fora e a Web honesta sobre CORS. Bruno confirmou que a Web precisa dos dados ao vivo. Este change escreve esse caminho. Os changes irmãos `fii-documents`, `android-event-notifications` e `empty-state-humor` saem no mesmo PR e não se implementam aqui.
 
@@ -10,19 +10,20 @@ No Android, atualizar Eventos baixa o ZIP do IPE e o RSS. Na Web, `dados.cvm.gov
 
 ## Resultado para o usuário
 
-Bruno publica, na conta Cloudflare dele, um Worker gratuito. Em Config ele cola o endereço https e um token. A Web passa a atualizar o IPE e as notícias por esse endereço. Sem o endereço, o app se comporta como hoje: demo, cache e a frase literal de CORS. O pedido não leva o snapshot. Cotações continuam no fluxo do Yahoo, com a frase de bloqueio que já existe.
+Um workflow de GitHub Actions publica o Worker na conta Cloudflare do Bruno. Em Config ele cola o endereço https, que passa a viajar no backup da carteira, e um token, que fica só no aparelho. A Web passa a atualizar o IPE, as notícias e as cotações por esse endereço, um símbolo ou um ticker por pedido. Sem o endereço, o app se comporta como hoje: demo, cache e a frase literal de CORS. O pedido não leva o snapshot.
 
 ## Objetivos
 
-- Campo de URL e de token em Config, vazios por padrão, gravados nas configurações locais e fora de `Snapshot.toJson()`.
-- Worker com allowlist, cache na borda do arquivo público, limite de taxa e recusa de qualquer corpo que pareça snapshot.
-- Na Web, com URL preenchida, o botão de atualizar obtém o ZIP do IPE e o RSS. Com URL vazia, ou se o Worker falhar, demo e cache permanecem.
-- Confirmar na spec que Cripto continua fora do feed, com ou sem Worker.
-- Plano gratuito: o Worker não faz o parse do CSV do IPE (o limite de CPU é 10 ms). Ele entrega o ZIP com CORS; o app filtra no aparelho, como o Android já filtra.
+- Código em `worker/` e deploy por GitHub Actions, com os segredos `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` e `WORKER_AUTH_TOKEN`.
+- URL opcional `workerUrl` no snapshot exportado. Token só nas configurações locais, fora do snapshot, do export e do Git.
+- Worker com allowlist, cache na borda, limite de taxa por tipo de pedido e recusa de qualquer corpo que pareça snapshot.
+- Na Web, com URL e token, o botão de Eventos obtém o ZIP do IPE e o RSS, e o botão de cotações obtém um símbolo por pedido. Com URL vazia, ou se o Worker falhar, demo, cache e preços do snapshot permanecem.
+- Confirmar na spec que Cripto continua fora do feed de notícias. A cotação de cripto que o app já faz (`BTC-BRL`) continua, também pelo Worker.
+- Plano gratuito: o Worker não interpreta o CSV do IPE. Ele entrega o ZIP; o app filtra. A cotação é JSON pequeno e também segue sem parse obrigatório no Worker.
 
 ## Fora de escopo
 
-- Cotações do Yahoo (`query1.finance.yahoo.com`). A frase de CORS das cotações permanece.
+- Mandar a carteira inteira num único pedido de cotação. É um símbolo por request.
 - Documentos de FII e o CSV de ~39 MB. Isso é o change `fii-documents`. O contrato do Worker deixa um gancho de extrato estático para esse change.
 - Notificação, FCM e busca com o app fechado. Isso é o change `android-event-notifications`.
 - Proxy de terceiros (allorigins e afins).
@@ -38,15 +39,15 @@ Bruno publica, na conta Cloudflare dele, um Worker gratuito. Em Config ele cola 
 
 ## Capacidades
 
-- `events-calendar-and-news` — a atualização explícita ganha o Worker opt-in, e o feed de notícias ganha o cenário que trava Cripto fora. Delta em `specs/events-calendar-and-news/spec.md`.
-
-`benchmarks-and-charts` não muda. A frase "Navegador bloqueou o Yahoo Finance (CORS) — no app Android funciona" continua sendo o status de cotação bloqueada.
+- `events-calendar-and-news` — Worker opt-in para IPE e RSS, e o cenário que trava Cripto fora do feed. Delta em `specs/events-calendar-and-news/spec.md`.
+- `benchmarks-and-charts` — a Web com URL e token pede cada cotação ao Worker. Sem URL, a frase de CORS permanece. Delta em `specs/benchmarks-and-charts/spec.md`.
+- `transactions-and-import` — `workerUrl` entra no snapshot; o token não entra. Delta em `specs/transactions-and-import/spec.md`.
 
 ## Critérios de sucesso
 
 - URL vazia: a Web mostra a frase literal de CORS do feed, a demo ou o cache ficam, e nenhum pedido sai para um proxy.
-- URL e token válidos: a atualização da Web recebe o ZIP do ano corrente e manchetes dos tickers elegíveis, no máximo oito na primeira leva, três em paralelo.
-- O pedido do IPE não contém lista de CNPJ nem o snapshot. O pedido de notícia leva um ticker por vez, nunca a carteira.
-- Posição em Cripto, mesmo sendo a maior da carteira, não gera consulta.
-- Falha, 401, 429 ou JSON inválido preservam o cache e o status é literal.
-- Exportar o snapshot não inclui URL, token, eventos nem notícias.
+- URL e token válidos: a atualização da Web recebe o ZIP do ano corrente, manchetes dos tickers elegíveis (no máximo oito na primeira leva, três em paralelo) e a cotação, um símbolo por pedido.
+- O pedido do IPE não contém lista de CNPJ nem o snapshot. Notícia e cotação levam um identificador por vez.
+- Posição em Cripto não gera pedido de notícia. Pode gerar pedido de cotação, como o app já faz hoje.
+- Falha, 401, 429 ou JSON inválido preservam o cache e o preço do snapshot, com status literal.
+- Exportar o snapshot inclui `workerUrl` quando estiver preenchida e não inclui o token, eventos nem notícias.

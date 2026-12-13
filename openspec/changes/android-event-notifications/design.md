@@ -24,7 +24,7 @@ Um trabalho periódico único, nome estável `cnt-event-check`, a cada 24 horas,
 
 O callback não abre a UI. Ele lê o mesmo arquivo de estado que `lib/storage.dart` já grava e o cache do feed.
 
-1. Se `source.kind` é `demo`, ou o interruptor-mestre está desligado, ou a permissão foi revogada: não posta nada. Se o mestre está desligado, o trabalho nem fica agendado.
+1. Se o interruptor-mestre está desligado ou a permissão foi revogada: não posta nada. O mestre desligado também cancela o trabalho. A demo posta, com o prefixo "Demonstração" no título. As regras de "só hoje" e de deduplicação valem para ela.
 2. Calcula data com e pagamento do snapshot, como a agenda já faz, no fuso `America/Sao_Paulo`.
 3. Se o interruptor de documentos está ligado, e a rede é não medida (Wi-Fi), atualiza o lote de documentos com as mesmas regras do botão: IPE do ano, e o arquivo de FII só como o change `fii-documents` permitir (extrato pequeno ou CSV condicional; nunca os 39 MB em rede móvel). Se a URL do Worker existir, o JSON pequeno pode vir por ela em qualquer rede. O RSS de notícia não entra neste passo.
 4. Compara com o conjunto do que já foi avisado. Posta o que for novo e grava a chave.
@@ -64,10 +64,10 @@ Config, no Android, seção "Avisos":
 - Mestre "Avisos da carteira", desligado por padrão.
 - "Data com", "Pagamento" e "Fatos relevantes", ligados quando o mestre liga pela primeira vez.
 - "Outros documentos", desligado quando o mestre liga pela primeira vez. Cobre relatório, informe, comunicado e o que mais a agenda classificar abaixo de fato relevante. Quando ligado, vira **um** aviso no dia ("3 documentos novos"), não um aviso por arquivo.
-- Horário silencioso, padrão 22:00–08:00, interpretado em `America/Sao_Paulo`, não no fuso do aparelho. Trabalho que cair dentro da janela segura a notificação até o fim dela. Não acumula uma notificação por hora.
+- Horário silencioso, padrão 21:00–07:00, interpretado em `America/Sao_Paulo`, não no fuso do aparelho. Trabalho que cair dentro da janela segura a notificação até as 07:00. Não acumula uma notificação por hora. Data com e pagamento continuam na primeira janela depois das 08:00, que já está fora do silêncio.
 - Na Web, a seção explica que o aviso é do app Android. Sem interruptor que finja funcionar no navegador.
 
-Carteira demo: interruptores podem ficar ligados, e o texto diz "A carteira demo não dispara aviso." Nenhum post.
+Carteira demo: interruptores podem ficar ligados. Config diz que a demo avisa com o prefixo "Demonstração". O título fica "Demonstração · Data com · PETR4", e o mesmo prefixo vale para pagamento, fato relevante e resumo. Valor em reais continua de fora.
 
 ## Texto da notificação
 
@@ -94,75 +94,26 @@ A frase de CORS das cotações, a frase de CORS do feed quando não há Worker, 
 - `fii-documents`: fato relevante de FII usa o canal `cvm_fatos`. Relatório e informe só entram no resumo, e só se "Outros documentos" estiver ligado. O download grande obedece à regra de Wi-Fi daquele change.
 - `empty-state-humor`: Config de aviso é instrução e erro de permissão, não estado vazio. Texto literal.
 
+## Decisões do Bruno
+
+Registradas em 13/12/2026. A spec já está escrita neste caminho.
+
+1. **Canal.** WorkManager e notificação local. Sem FCM, sem token de aparelho e sem lista de tickers num servidor.
+2. **Horário da data com e do pagamento.** No próprio dia, na primeira janela depois das 08:00 em `America/Sao_Paulo`. Dia perdido não é recuperado.
+3. **Documentos.** Cada fato relevante é um aviso. Os outros documentos do dia viram um resumo, e o interruptor nasce desligado. Assembleia de FII (`AGO`, `EDITAL AGO`) entra nesse resumo, não no canal de fato relevante.
+4. **Demo.** Avisa, com o título começando em "Demonstração". As regras de "só hoje" e de deduplicação continuam valendo.
+5. **Silêncio.** 21:00–07:00 em `America/Sao_Paulo`. O que cair na janela espera 07:00. Data com e pagamento continuam às 08:00, já fora do silêncio.
+6. **Toque.** Eventos. Datas abrem a Agenda. Fato relevante e resumo abrem Documentos.
+7. **Tela bloqueada.** Só "Evento da carteira". O ticker aparece com o aparelho desbloqueado. Valor em reais não aparece.
+
 ## Perguntas abertas para o Bruno
 
-### 1. WorkManager ou FCM?
+### 1. Vários pagamentos no mesmo dia viram uma pilha?
 
-Isso decide se a lista de tickers sai do aparelho.
+A demo embarcada tem 16 proventos com pagamento em 15/12/2026, e outros meses repetem o mesmo padrão (10 ou 16 no mesmo dia). A decisão acima manda um aviso por data com e um por pagamento. Numa manhã dessas, a gaveta recebe uma notificação por ticker, cada uma com o prefixo "Demonstração". Uma carteira real com vários FIIs pagando no mesmo dia faz a mesma pilha, sem o prefixo.
 
-- **A — Recomendado.** WorkManager e notificação local. Sem Firebase, sem token, sem servidor. O Android pode atrasar, e a tela diz isso.
-- **B.** FCM. O Worker guarda um token do aparelho e a lista de tickers, e manda o push quando vê documento novo.
-- **C.** Os dois: local para data com, FCM para fato relevante.
-- **D.** Nenhum aviso com o app fechado. Só o card do Resumo, que é o que está no ar.
+- **A — Recomendado.** Até três avisos individuais de data com e até três de pagamento. Do quarto em diante, o restante daquele tipo vira uma linha só ("Demonstração · mais 13 pagamentos hoje" na demo, "Mais 13 pagamentos hoje" na carteira real). O toque da linha abre a Agenda.
+- **B.** Um aviso por ticker, como a spec está agora. A manhã do dia 15 mostra os 16.
+- **C.** A demo resume tudo num aviso só; a carteira real continua um por ticker.
 
-**Recomendação:** A. Data com já está no snapshot, e documento é arquivo público que o aparelho pode puxar. B e C fazem o Worker conhecer a carteira, que é a fronteira que o app inteiro evita. D ignora o sim que você já deu para ter aviso.
-
-### 2. A que horas a data com e o pagamento avisam?
-
-O trabalho é diário e inexacto. O horário abaixo é o alvo, não um alarme no minuto.
-
-- **A — Recomendado.** No próprio dia, na primeira janela depois das 8h em `America/Sao_Paulo`, já fora do horário silencioso. Se o trabalho só rodar no dia seguinte, aquele evento não é recuperado.
-- **B.** Na véspera, por volta das 18h.
-- **C.** Véspera e dia, dois avisos.
-- **D.** Assim que o app for aberto, sem trabalho em segundo plano.
-
-**Recomendação:** A. De manhã ainda dá para estar posicionado na data com. C duplica o aviso. D não cobre o app fechado. B avisa cedo, e quem quiser a véspera pode pedir para trocar a spec antes do código.
-
-### 3. Um aviso por documento, ou um resumo?
-
-Relatório gerencial de vários FIIs no mesmo dia enche a gaveta se cada arquivo vibrar.
-
-- **A — Recomendado.** Cada fato relevante é um aviso no canal de importância alta. Os outros documentos do dia viram um único resumo no canal default, e só se o interruptor "Outros documentos" estiver ligado (ele nasce desligado).
-- **B.** Um aviso por documento, de qualquer tipo.
-- **C.** Tudo num resumo diário, inclusive fato relevante.
-
-**Recomendação:** A. Fato relevante é o item que muda decisão. Relatório e informe são rotina mensal. C esconde o fato no meio do resumo.
-
-### 4. A carteira demo avisa?
-
-Os eventos de exemplo são fictícios. Um aviso deles parece evento real da Petrobras ou de um FII da demo.
-
-- **A — Recomendado.** Não posta. O interruptor pode ficar ligado, e Config diz que a demo não dispara aviso. Vale a partir do snapshot importado.
-- **B.** Avisa, com o prefixo "Demonstração" no título.
-- **C.** Esconde a seção inteira enquanto `source.kind` é `demo`.
-
-**Recomendação:** A. Dá para configurar antes de importar a carteira real, sem receber aviso de fixture. C também serve; A deixa a seção visível para você ver as opções.
-
-### 5. Qual é o horário silencioso padrão?
-
-O fuso da agenda já é `America/Sao_Paulo`. O silêncio usaria o mesmo fuso, mesmo com o telefone em outro.
-
-- **A — Recomendado.** 22:00–08:00 em `America/Sao_Paulo`. O que cair dentro da janela espera o fim dela.
-- **B.** 21:00–07:00, no mesmo fuso.
-- **C.** Sem horário no app. Só o que o Android deixar o usuário fazer no canal.
-- **D.** O fuso do aparelho, não o de São Paulo, no intervalo 22:00–08:00.
-
-**Recomendação:** A. Combina com o aviso das 8h do dia do evento e com o fuso em que a data com já é calculada. C deixa o app postar de madrugada se o trabalho acordar nesse horário.
-
-### 6. O toque abre qual tela?
-
-- **A — Recomendado.** Eventos. Data com e pagamento abrem a Agenda; fato relevante e o resumo abrem Documentos.
-- **B.** Sempre o Resumo, no card de próximos eventos.
-- **C.** Sempre a Agenda, mesmo para documento.
-
-**Recomendação:** A. O documento está no segmento Documentos. O Resumo só mostra três linhas e não substitui a lista.
-
-### 7. A tela bloqueada mostra o ticker?
-
-Ticker não é quantidade nem preço, mas revela uma posição.
-
-- **A — Recomendado.** Visibilidade privada. Na tela bloqueada, só "Evento da carteira". O ticker aparece com o aparelho desbloqueado. Valor em reais não aparece nem desbloqueado.
-- **B.** Ticker visível na tela bloqueada. Valor continua de fora.
-- **C.** Na tela bloqueada, só o ícone do app, sem texto público.
-
-**Recomendação:** A. Quem está do lado não lê o ticker, e você lê ao desbloquear, sem abrir o app. C é mais fechado e também é aceitável se você preferir zero texto na capa.
+**Recomendação:** A. Preserva o ticker nos primeiros avisos, que é o que a decisão de aviso individual queria, e impede que a demo (e um mês de FIIs) encha a gaveta. B é fiel ao texto já decidido e é barulhento no fixture. C trata a demo como caso especial e deixa a carteira real com a pilha.

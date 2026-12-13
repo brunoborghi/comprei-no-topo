@@ -6,7 +6,7 @@ Se `fii-documents` ainda não estiver implementado, o trabalho avisa data com, p
 
 ## 1. Preferências e permissão
 
-- [ ] Seção "Avisos" em Config, mestre desligado, subinterruptores no padrão da spec, horário silencioso 22:00–08:00 em `America/Sao_Paulo`.
+- [ ] Seção "Avisos" em Config, mestre desligado, subinterruptores no padrão da spec, horário silencioso 21:00–07:00 em `America/Sao_Paulo`. Data com e pagamento só depois das 08:00.
 - [ ] Preferências no blob local, fora de `Snapshot.toJson()`.
 - [ ] Android 13+: explicação do app e só então `POST_NOTIFICATIONS`. Negativa desliga o mestre e mostra frase literal.
 - [ ] Ao voltar ao primeiro plano, permissão revogada desliga o mestre e cancela o trabalho.
@@ -19,7 +19,7 @@ Se `fii-documents` ainda não estiver implementado, o trabalho avisa data com, p
 - [ ] Título e corpo sem `R$`, quantidade, preço ou percentual. Valor líquido que a projeção local tenha no título é removido.
 - [ ] Visibilidade privada e versão pública "Evento da carteira".
 - [ ] Toque abre Eventos no segmento certo.
-- [ ] Demo não posta, com a frase em Config.
+- [ ] Demo posta com o prefixo "Demonstração" e a frase em Config diz isso. A primeira execução não despeja o histórico.
 - [ ] Teste: uma data com de JCP não leva o valor líquido no texto da notificação.
 
 ## 3. Trabalho em segundo plano

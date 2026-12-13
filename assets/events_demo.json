@@ -1,0 +1,87 @@
+{
+  "label": "Demonstração fictícia — não é export de terminal",
+  "events": [
+    {
+      "ticker": "PETR4",
+      "assetClass": "acoes_br",
+      "eventType": "fato_relevante",
+      "title": "Fato relevante fictício da plataforma Petrobras (demonstração)",
+      "occursOn": "2027-03-15",
+      "source": "demo",
+      "documentUrl": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?demo=petr4",
+      "impactTag": "info"
+    },
+    {
+      "ticker": "VALE3",
+      "assetClass": "acoes_br",
+      "eventType": "assembleia",
+      "title": "Edital fictício de assembleia da Vale (demonstração)",
+      "occursOn": "2027-04-02",
+      "source": "demo",
+      "documentUrl": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?demo=vale3"
+    },
+    {
+      "ticker": "ITSA4",
+      "assetClass": "acoes_br",
+      "eventType": "comunicado",
+      "title": "Comunicado fictício da Itaúsa (demonstração)",
+      "occursOn": "2027-05-10",
+      "source": "demo",
+      "documentUrl": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?demo=itsa4"
+    },
+    {
+      "ticker": "KLBN11",
+      "assetClass": "acoes_br",
+      "eventType": "resultado",
+      "title": "Resultado fictício da Klabin (demonstração)",
+      "occursOn": "2027-02-18",
+      "source": "demo",
+      "documentUrl": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?demo=klbn11"
+    },
+    {
+      "ticker": "KLBN4",
+      "assetClass": "acoes_br",
+      "eventType": "resultado",
+      "title": "Resultado fictício da Klabin (demonstração)",
+      "occursOn": "2027-02-18",
+      "source": "demo",
+      "documentUrl": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?demo=klbn4"
+    },
+    {
+      "ticker": "HGRU11",
+      "assetClass": "fiis",
+      "eventType": "comunicado",
+      "title": "Comunicado fictício do fundo HGRU11 (demonstração)",
+      "occursOn": "2027-01-20",
+      "source": "demo",
+      "documentUrl": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?demo=hgru11"
+    },
+    {
+      "ticker": "NVDA",
+      "assetClass": "stocks_eua",
+      "eventType": "resultado",
+      "title": "Resultado fictício da NVDA (demonstração)",
+      "occursOn": "2027-06-01",
+      "source": "demo",
+      "documentUrl": ""
+    },
+    {
+      "ticker": "BBAS3",
+      "assetClass": "acoes_br",
+      "eventType": "comunicado",
+      "title": "Comunicado fictício recente do Banco do Brasil (demonstração)",
+      "occursOn": "2026-12-10",
+      "source": "demo",
+      "documentUrl": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?demo=bbas3"
+    },
+    {
+      "ticker": "VALE3",
+      "assetClass": "acoes_br",
+      "eventType": "outro",
+      "title": "Nota fictícia antiga da Vale (demonstração)",
+      "occursOn": "2026-11-01",
+      "source": "demo",
+      "documentUrl": ""
+    }
+  ]
+}

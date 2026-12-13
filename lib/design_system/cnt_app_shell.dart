@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../format.dart';
 import '../pages/carteira.dart';
 import '../pages/config.dart';
+import '../pages/eventos.dart';
 import '../pages/lancamentos.dart';
 import '../pages/proventos.dart';
 import '../pages/resumo.dart';
 import '../state.dart';
 import '../theme.dart';
 import 'brand_mark.dart';
+import 'cnt_navigation.dart';
 import 'layout.dart';
 
 const cntNav = [
@@ -23,20 +25,103 @@ const cntNav = [
   ('Config', Icons.tune_outlined, Icons.tune_rounded),
 ];
 
+class _SideItem {
+  final int? tab;
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+  const _SideItem(this.tab, this.label, this.icon, this.selectedIcon);
+}
+
+const _sideNav = <_SideItem>[
+  _SideItem(
+    0,
+    'Resumo',
+    Icons.space_dashboard_outlined,
+    Icons.space_dashboard_rounded,
+  ),
+  _SideItem(
+    1,
+    'Carteira',
+    Icons.account_balance_wallet_outlined,
+    Icons.account_balance_wallet_rounded,
+  ),
+  _SideItem(2, 'Proventos', Icons.payments_outlined, Icons.payments_rounded),
+  _SideItem(
+    null,
+    'Eventos',
+    Icons.calendar_month_outlined,
+    Icons.calendar_month_rounded,
+  ),
+  _SideItem(
+    3,
+    'Lançamentos',
+    Icons.receipt_long_outlined,
+    Icons.receipt_long_rounded,
+  ),
+  _SideItem(4, 'Config', Icons.tune_outlined, Icons.tune_rounded),
+];
+
 class CntAppShell extends StatefulWidget {
-  const CntAppShell({super.key});
+  final Uri? initialUri;
+  const CntAppShell({super.key, this.initialUri});
   @override
   State<CntAppShell> createState() => _CntAppShellState();
 }
 
 class _CntAppShellState extends State<CntAppShell> {
-  int idx = 0;
+  int tab = 0;
+  bool eventos = false;
+  bool _deepLinkHandled = false;
+
+  Uri get _uri => widget.initialUri ?? Uri.base;
 
   @override
   void initState() {
     super.initState();
-    final t = int.tryParse(Uri.base.queryParameters['tab'] ?? '');
-    if (t != null && t >= 0 && t < 5) idx = t;
+    final parsed = int.tryParse(_uri.queryParameters['tab'] ?? '');
+    if (parsed != null && parsed >= 0 && parsed < cntNav.length) tab = parsed;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_deepLinkHandled) return;
+    if (_uri.queryParameters['view'] != 'eventos') {
+      _deepLinkHandled = true;
+      return;
+    }
+    _deepLinkHandled = true;
+    if (cntWide(context)) {
+      setState(() => eventos = true);
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const EventosScaffold()),
+        );
+      });
+    }
+  }
+
+  void _openEventos() {
+    if (cntWide(context)) {
+      setState(() => eventos = true);
+      return;
+    }
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const EventosScaffold()));
+  }
+
+  void _select(_SideItem item) {
+    setState(() {
+      if (item.tab == null) {
+        eventos = true;
+      } else {
+        eventos = false;
+        tab = item.tab!;
+      }
+    });
   }
 
   @override
@@ -58,39 +143,55 @@ class _CntAppShellState extends State<CntAppShell> {
       LancamentosPage(),
       ConfigPage(),
     ];
-    if (cntWide(context)) {
-      return Scaffold(
-        body: Row(
-          children: [
-            _Sidebar(idx: idx, onSelect: (i) => setState(() => idx = i)),
-            Expanded(
-              child: IndexedStack(index: idx, children: pages),
-            ),
-          ],
+    final wide = cntWide(context);
+    final showEventos = wide && eventos;
+    final stack = Stack(
+      fit: StackFit.expand,
+      children: [
+        Offstage(
+          offstage: showEventos,
+          child: IndexedStack(index: tab, children: pages),
+        ),
+        Offstage(offstage: !showEventos, child: const EventosPage()),
+      ],
+    );
+    if (wide) {
+      return CntShellScope(
+        openEventos: _openEventos,
+        child: Scaffold(
+          body: Row(
+            children: [
+              _Sidebar(tab: tab, eventos: eventos, onSelect: _select),
+              Expanded(child: stack),
+            ],
+          ),
         ),
       );
     }
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: IndexedStack(index: idx, children: pages),
-      ),
-      bottomNavigationBar: Container(
-        key: const Key('cnt-bottom-nav'),
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: context.cnt.borderSubtle)),
-        ),
-        child: NavigationBar(
-          selectedIndex: idx,
-          onDestinationSelected: (i) => setState(() => idx = i),
-          destinations: [
-            for (final n in cntNav)
-              NavigationDestination(
-                icon: Icon(n.$2),
-                selectedIcon: Icon(n.$3),
-                label: n.$1,
-              ),
-          ],
+    return CntShellScope(
+      openEventos: _openEventos,
+      child: Scaffold(
+        body: SafeArea(bottom: false, child: stack),
+        bottomNavigationBar: Container(
+          key: const Key('cnt-bottom-nav'),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: context.cnt.borderSubtle)),
+          ),
+          child: NavigationBar(
+            selectedIndex: tab,
+            onDestinationSelected: (i) => setState(() {
+              tab = i;
+              eventos = false;
+            }),
+            destinations: [
+              for (final n in cntNav)
+                NavigationDestination(
+                  icon: Icon(n.$2),
+                  selectedIcon: Icon(n.$3),
+                  label: n.$1,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -98,9 +199,17 @@ class _CntAppShellState extends State<CntAppShell> {
 }
 
 class _Sidebar extends StatelessWidget {
-  final int idx;
-  final ValueChanged<int> onSelect;
-  const _Sidebar({required this.idx, required this.onSelect});
+  final int tab;
+  final bool eventos;
+  final ValueChanged<_SideItem> onSelect;
+  const _Sidebar({
+    required this.tab,
+    required this.eventos,
+    required this.onSelect,
+  });
+
+  bool _selected(_SideItem item) =>
+      item.tab == null ? eventos : !eventos && item.tab == tab;
 
   @override
   Widget build(BuildContext context) {
@@ -238,25 +347,32 @@ class _Sidebar extends StatelessWidget {
               ),
             ),
           ),
-          for (var i = 0; i < cntNav.length; i++)
+          for (final item in _sideNav)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
+                  key: Key(
+                    item.tab == null
+                        ? 'cnt-nav-eventos'
+                        : 'cnt-nav-${item.label}',
+                  ),
                   borderRadius: BorderRadius.circular(12),
-                  onTap: () => onSelect(i),
+                  onTap: () => onSelect(item),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
-                      vertical: 12,
+                      vertical: 10,
                     ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
-                      color: i == idx ? kEmerald.withValues(alpha: .14) : null,
+                      color: _selected(item)
+                          ? kEmerald.withValues(alpha: .14)
+                          : null,
                       border: Border.all(
-                        color: i == idx
+                        color: _selected(item)
                             ? kEmerald.withValues(alpha: .40)
                             : Colors.transparent,
                       ),
@@ -264,29 +380,34 @@ class _Sidebar extends StatelessWidget {
                     child: Row(
                       children: [
                         Icon(
-                          i == idx ? cntNav[i].$3 : cntNav[i].$2,
+                          _selected(item) ? item.selectedIcon : item.icon,
                           size: 20,
-                          color: i == idx ? kEmerald : CntTheme.navyMuted,
+                          color: _selected(item)
+                              ? kEmerald
+                              : CntTheme.navyMuted,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            cntNav[i].$1,
+                            item.label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: i == idx
+                              color: _selected(item)
                                   ? Colors.white
                                   : CntTheme.sidebarItem,
                               fontSize: 13.5,
-                              fontWeight: i == idx
+                              fontWeight: _selected(item)
                                   ? FontWeight.w800
                                   : FontWeight.w600,
                             ),
                           ),
                         ),
-                        if (i == idx)
+                        if (_selected(item))
                           Container(
+                            key: item.tab == null
+                                ? const Key('cnt-nav-eventos-active')
+                                : null,
                             width: 6,
                             height: 6,
                             decoration: const BoxDecoration(

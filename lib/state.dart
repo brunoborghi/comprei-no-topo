@@ -8,7 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'bench.dart';
+import 'feed.dart';
 import 'format.dart';
+import 'issuer_map.dart';
 import 'models.dart';
 import 'storage.dart';
 
@@ -26,15 +28,29 @@ class AppState extends ChangeNotifier {
   Snapshot get s => _snap!;
   bool loading = true;
   final bool _persist;
+  late final FeedController feed;
 
   // O nome público do parâmetro fica `persist`; o campo é privado.
   // ignore: prefer_initializing_formals
-  AppState({bool persist = true}) : _persist = persist;
+  AppState({bool persist = true}) : _persist = persist {
+    feed = FeedController(persist: persist);
+    feed.onChanged = notifyListeners;
+  }
 
   /// Estado já hidratado, sem gravar no disco. Usado pelos testes de widget.
   @visibleForTesting
-  AppState.preview(Snapshot snapshot, {ThemeMode mode = ThemeMode.dark})
-    : _persist = false {
+  AppState.preview(
+    Snapshot snapshot, {
+    ThemeMode mode = ThemeMode.dark,
+    DateTime Function()? now,
+    FeedRuntime? feedRuntime,
+    FeedGet? feedHttp,
+    FeedStore? feedStore,
+    bool useFeedIsolate = false,
+    List<CorporateEvent>? demoEvents,
+    List<PortfolioNewsItem>? demoNews,
+    List<Issuer>? issuers,
+  }) : _persist = false {
     _snap = snapshot;
     loading = false;
     themeMode = mode;
@@ -42,6 +58,21 @@ class AppState extends ChangeNotifier {
     quoteMsg = snapshot.source['kind'] == 'demo'
         ? 'Cotações do snapshot demo'
         : 'Cotações da carteira local';
+    feed = FeedController(
+      persist: false,
+      store: feedStore,
+      runtime: feedRuntime,
+      httpGet: feedHttp,
+      now: now,
+      useIsolate: useFeedIsolate,
+    );
+    feed.onChanged = notifyListeners;
+    feed.bindPreview(
+      snapshot,
+      demoEvents: demoEvents ?? const [],
+      demoNews: demoNews ?? const [],
+      issuers: issuers ?? const [],
+    );
   }
   String? error;
   ThemeMode themeMode = ThemeMode.dark;
@@ -116,6 +147,11 @@ class AppState extends ChangeNotifier {
       _snap = await _initial();
       fx = _fxFromSource(_snap!);
       await save();
+    }
+    try {
+      await feed.attach(_snap!);
+    } catch (_) {
+      // Cache de eventos ilegível não pode impedir a abertura da carteira.
     }
     loading = false;
     _memo.clear();
@@ -527,6 +563,7 @@ class AppState extends ChangeNotifier {
     quotesAt = null;
     quoteMsg = 'Cotações do snapshot importado';
     origin = 'JSON importado em ${hhmm(DateTime.now())}';
+    feed.dropAndReload(sn);
     _changed();
     return '${sn.positions.length} posições · ${sn.transactions.length} lançamentos · ${sn.dividends.length} proventos';
   }
@@ -538,7 +575,21 @@ class AppState extends ChangeNotifier {
     fxAt = null;
     quoteMsg = 'Cotações do snapshot demo';
     origin = 'Snapshot demo · Comprei no Topo (restaurado)';
+    await feed.onPortfolioReplaced(_snap!);
     _changed();
+  }
+
+  Future<void> refreshFeed({bool rest = false, bool previousYear = false}) {
+    final clock = feed.clock;
+    return feed.refresh(
+      snapshot: s,
+      isActive: isActive,
+      valueBrl: value,
+      manual: true,
+      rest: rest,
+      documentsOnly: previousYear,
+      year: previousYear ? saoPauloWall(clock).year - 1 : null,
+    );
   }
 
   void setTheme(ThemeMode m) {

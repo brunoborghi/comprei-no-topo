@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design_system/cnt_navigation.dart';
 import '../events_projection.dart';
+import '../empty_copy.dart';
 import '../format.dart';
 import '../models.dart';
 import '../state.dart';
@@ -1226,9 +1227,10 @@ class _AporteCardState extends State<_AporteCard> {
           ),
           const SizedBox(height: 14),
           if (items.isEmpty)
-            Text(
-              'Nenhum ativo abaixo do % ideal no momento.',
-              style: TextStyle(color: p.muted),
+            CntEmptyState(
+              title: emptyAporte.title,
+              subtitle: emptyAporte.subtitle,
+              icon: Icons.auto_awesome_outlined,
             )
           else
             for (final i in items)
@@ -1348,13 +1350,10 @@ class ProximosEventosCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           if (rows.isEmpty)
-            Text(
-              'Nenhum evento futuro na carteira',
-              style: TextStyle(
-                color: theme.textSecondary,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
+            CntEmptyState(
+              title: emptyResumoEventos.title,
+              subtitle: emptyResumoEventos.subtitle,
+              icon: Icons.event_busy_outlined,
             )
           else
             for (var i = 0; i < rows.length; i++)

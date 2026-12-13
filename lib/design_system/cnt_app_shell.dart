@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
+import '../notice_router.dart';
+import '../notices.dart';
 import '../pages/carteira.dart';
+import '../pages/config_live.dart';
 import '../pages/config.dart';
 import '../pages/eventos.dart';
 import '../pages/lancamentos.dart';
@@ -69,7 +72,7 @@ class CntAppShell extends StatefulWidget {
   State<CntAppShell> createState() => _CntAppShellState();
 }
 
-class _CntAppShellState extends State<CntAppShell> {
+class _CntAppShellState extends State<CntAppShell> with WidgetsBindingObserver {
   int tab = 0;
   bool eventos = false;
   bool _deepLinkHandled = false;
@@ -79,8 +82,41 @@ class _CntAppShellState extends State<CntAppShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    NoticeRouter.events.addListener(_openFromNotice);
     final parsed = int.tryParse(_uri.queryParameters['tab'] ?? '');
     if (parsed != null && parsed >= 0 && parsed < cntNav.length) tab = parsed;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    NoticeRouter.events.removeListener(_openFromNotice);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _syncNoticePermission();
+    }
+  }
+
+  Future<void> _syncNoticePermission() async {
+    if (!NoticeHooks.android) return;
+    final st = AppScope.of(context);
+    if (!st.noticePrefs.master) return;
+    final enabled = await NoticeHooks.enabled();
+    if (!mounted || enabled) return;
+    st.noticeHint = noticeRevokedText;
+    st.setNoticePrefs(st.noticePrefs.copyWith(master: false));
+    await NoticeHooks.cancel();
+  }
+
+  void _openFromNotice() {
+    final segment = NoticeRouter.segment;
+    if (segment == null || !mounted) return;
+    _openEventos(segment);
   }
 
   @override
@@ -104,13 +140,16 @@ class _CntAppShellState extends State<CntAppShell> {
     }
   }
 
-  void _openEventos() {
+  void _openEventos([int segment = 0]) {
     if (cntWide(context)) {
       setState(() => eventos = true);
       return;
     }
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const EventosScaffold()));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EventosScaffold(initialSegment: segment),
+      ),
+    );
   }
 
   void _select(_SideItem item) {

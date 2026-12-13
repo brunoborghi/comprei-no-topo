@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../empty_copy.dart';
 import '../format.dart';
 import '../models.dart';
 import '../state.dart';
@@ -94,8 +95,13 @@ class _CarteiraPageState extends State<CarteiraPage> {
         ),
         const SizedBox(height: 12),
         if (sections.isEmpty)
-          const CntEmptyState(
-            title: 'Nenhum ativo encontrado.',
+          CntEmptyState(
+            title: (query.isEmpty && filter == null && st.active.isEmpty)
+                ? emptyCarteiraVazia.title
+                : emptyCarteiraBusca.title,
+            subtitle: (query.isEmpty && filter == null && st.active.isEmpty)
+                ? emptyCarteiraVazia.subtitle
+                : emptyCarteiraBusca.subtitle,
             icon: Icons.search_off_rounded,
           ),
         ...sections,

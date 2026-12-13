@@ -4,7 +4,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'bench.dart';
@@ -12,7 +11,10 @@ import 'feed.dart';
 import 'format.dart';
 import 'issuer_map.dart';
 import 'models.dart';
+import 'notices.dart';
+import 'quotes.dart';
 import 'storage.dart';
+import 'worker_config.dart';
 
 class AporteItem {
   final Position p;
@@ -82,6 +84,11 @@ class AppState extends ChangeNotifier {
   int quotesOk = 0, quotesFail = 0;
   String quoteMsg = 'Cotações do snapshot demo';
   String origin = 'Snapshot demo · Comprei no Topo';
+  String workerToken = '';
+  String liveStatus = '';
+  String noticeHint = '';
+  NoticePrefs noticePrefs = const NoticePrefs();
+  Set<String> seenNoticeKeys = {};
   final Map<String, Object> _memo = {};
 
   T _m<T extends Object>(String k, T Function() f) =>
@@ -135,6 +142,8 @@ class AppState extends ChangeNotifier {
         quotesAt = _dt(st['quotesAt']);
         savedAt = _dt(st['savedAt']);
         origin = (st['origin'] ?? origin).toString();
+        workerToken = (st['workerToken'] ?? '').toString();
+        noticePrefs = NoticePrefs.fromJson(st['notices']);
         if (quotesAt != null) {
           quoteMsg = 'Última atualização ao vivo em ${hhmm(quotesAt!)}';
         }
@@ -147,6 +156,21 @@ class AppState extends ChangeNotifier {
       _snap = await _initial();
       fx = _fxFromSource(_snap!);
       await save();
+    }
+    if (_persist) {
+      try {
+        final rawNotices = await readNotices();
+        if (rawNotices != null && rawNotices.trim().isNotEmpty) {
+          final decoded = jsonDecode(rawNotices);
+          if (decoded is Map && decoded['keys'] is List) {
+            seenNoticeKeys = {
+              for (final key in decoded['keys'] as List) '$key',
+            };
+          }
+        }
+      } catch (_) {
+        seenNoticeKeys = {};
+      }
     }
     try {
       await feed.attach(_snap!);
@@ -170,6 +194,8 @@ class AppState extends ChangeNotifier {
         'quotesAt': quotesAt?.toIso8601String(),
         'savedAt': savedAt!.toIso8601String(),
         'origin': origin,
+        if (workerToken.isNotEmpty) 'workerToken': workerToken,
+        'notices': noticePrefs.toJson(),
       },
       'snapshot': s.toJson(),
     });
@@ -459,94 +485,29 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------- Cotações ao vivo (Yahoo Finance) ----------
-  static String? yahooSymbol(Position p) {
-    switch (p.assetClass) {
-      case 'acoes_br':
-      case 'fiis':
-      case 'bdrs':
-        return '${p.ticker}.SA';
-      case 'stocks_eua':
-        return p.ticker.replaceAll('.', '-');
-      case 'cripto':
-        return '${p.ticker}-BRL';
-    }
-    return null;
-  }
-
-  Future<(double, double?)?> _quote(String sym) async {
-    for (final host in ['query1', 'query2']) {
-      try {
-        final uri = Uri.parse(
-          'https://$host.finance.yahoo.com/v8/finance/chart/${Uri.encodeComponent(sym)}?range=1d&interval=15m',
-        );
-        final r = await http
-            .get(
-              uri,
-              headers: {
-                if (!kIsWeb)
-                  'User-Agent':
-                      'Mozilla/5.0 (Linux; Android 14) CompreiNoTopo/1.0',
-                'Accept': 'application/json',
-              },
-            )
-            .timeout(const Duration(seconds: 12));
-        if (r.statusCode != 200) continue;
-        final meta =
-            ((jsonDecode(r.body)['chart']['result']) as List).first['meta']
-                as Map;
-        final price = toD(meta['regularMarketPrice']);
-        final prev =
-            toD(meta['chartPreviousClose']) ?? toD(meta['previousClose']);
-        final chg =
-            toD(meta['regularMarketChangePercent']) ??
-            ((price != null && prev != null && prev > 0)
-                ? (price / prev - 1) * 100
-                : null);
-        if (price != null && price > 0) return (price, chg);
-      } catch (_) {}
-    }
-    return null;
-  }
+  static String? yahooSymbol(Position p) => AppStateSymbol.yahoo(p);
 
   Future<void> refreshQuotes() async {
     if (refreshing) return;
     refreshing = true;
     quoteMsg = 'Atualizando cotações (Yahoo Finance)…';
     notifyListeners();
-    var ok = 0, fail = 0;
-    final fxq = await _quote('BRL=X');
-    if (fxq != null) {
-      fx = fxq.$1;
+    final result = await refreshQuoteBatch(
+      positions: s.positions,
+      isWeb: kIsWeb,
+      workerUrl: s.workerUrl,
+      workerToken: workerToken,
+      transport: httpQuoteTransport,
+    );
+    if (result.fx != null) {
+      fx = result.fx!;
       fxAt = DateTime.now();
     }
-    final targets = s.positions
-        .where((p) => yahooSymbol(p) != null && (p.quantity ?? 0) > 0)
-        .toList();
-    for (var i = 0; i < targets.length; i += 6) {
-      await Future.wait(
-        targets.skip(i).take(6).map((p) async {
-          final q = await _quote(yahooSymbol(p)!);
-          if (q == null) {
-            fail++;
-            return;
-          }
-          p.currentPrice = q.$1;
-          p.dayChangePct = q.$2;
-          ok++;
-        }),
-      );
-    }
-    quotesOk = ok;
-    quotesFail = fail;
-    if (ok > 0) {
-      quotesAt = DateTime.now();
-      quoteMsg =
-          '$ok ativos atualizados às ${hhmm(quotesAt!)}${fail > 0 ? ' · $fail sem cotação' : ''}';
-    } else {
-      quoteMsg = kIsWeb
-          ? 'Navegador bloqueou o Yahoo Finance (CORS) — no app Android funciona'
-          : 'Não foi possível obter cotações agora (verifique a conexão)';
-    }
+    quotesOk = result.ok;
+    quotesFail = result.fail;
+    quoteMsg = result.message;
+    if (result.ok > 0) quotesAt = DateTime.now();
+    if (workerBase(s.workerUrl).isNotEmpty) liveStatus = result.message;
     refreshing = false;
     _changed();
   }
@@ -564,6 +525,7 @@ class AppState extends ChangeNotifier {
     quoteMsg = 'Cotações do snapshot importado';
     origin = 'JSON importado em ${hhmm(DateTime.now())}';
     feed.dropAndReload(sn);
+    clearNoticeKeys();
     _changed();
     return '${sn.positions.length} posições · ${sn.transactions.length} lançamentos · ${sn.dividends.length} proventos';
   }
@@ -576,20 +538,70 @@ class AppState extends ChangeNotifier {
     quoteMsg = 'Cotações do snapshot demo';
     origin = 'Snapshot demo · Comprei no Topo (restaurado)';
     await feed.onPortfolioReplaced(_snap!);
+    clearNoticeKeys();
     _changed();
   }
 
-  Future<void> refreshFeed({bool rest = false, bool previousYear = false}) {
+  Future<void> refreshFeed({
+    bool rest = false,
+    bool previousYear = false,
+    bool allowMeteredLarge = false,
+    bool scheduled = false,
+  }) async {
     final clock = feed.clock;
-    return feed.refresh(
+    final message = await feed.refresh(
       snapshot: s,
       isActive: isActive,
       valueBrl: value,
-      manual: true,
+      manual: !scheduled,
       rest: rest,
       documentsOnly: previousYear,
+      allowMeteredLarge: allowMeteredLarge,
+      scheduled: scheduled,
+      workerToken: workerToken,
       year: previousYear ? saoPauloWall(clock).year - 1 : null,
     );
+    if (workerBase(s.workerUrl).isNotEmpty) liveStatus = message;
+    if (!scheduled && noticePrefs.master) {
+      for (final event in feed.cachedEvents) {
+        if (event.isDocument()) seenNoticeKeys.add(eventIdentity(event));
+      }
+      await persistNoticeKeys();
+    }
+  }
+
+  void clearNoticeKeys() {
+    seenNoticeKeys.clear();
+    if (_persist) unawaited(clearNotices());
+  }
+
+  Future<void> persistNoticeKeys() async {
+    if (!_persist) return;
+    await writeNotices(
+      jsonEncode({
+        'keys': seenNoticeKeys.toList(),
+      }),
+    );
+  }
+
+  void setWorker({required String url, required String token}) {
+    final accepted = acceptedWorkerUrl(url);
+    if (accepted == null) {
+      liveStatus = 'O endereço precisa ser https, sem usuário e senha na URL.';
+      notifyListeners();
+      return;
+    }
+    s.workerUrl = accepted;
+    workerToken = token.trim();
+    liveStatus = accepted.isEmpty
+        ? workerOffMessage
+        : (workerToken.isEmpty ? missingWorkerTokenMessage : liveStatus);
+    _changed();
+  }
+
+  void setNoticePrefs(NoticePrefs prefs) {
+    noticePrefs = prefs;
+    _changed();
   }
 
   void setTheme(ThemeMode m) {

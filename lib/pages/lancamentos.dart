@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../empty_copy.dart';
 import '../format.dart';
 import '../models.dart';
 import '../state.dart';
@@ -16,6 +17,9 @@ class _LancamentosPageState extends State<LancamentosPage> {
   String q = '';
   String? cls;
   String type = 'todos';
+
+  bool get _filtered =>
+      q.trim().isNotEmpty || cls != null || type != 'todos';
 
   @override
   Widget build(BuildContext context) {
@@ -139,10 +143,14 @@ class _LancamentosPageState extends State<LancamentosPage> {
           ),
           Expanded(
             child: list.isEmpty
-                ? const Center(
+                ? Center(
                     child: CntEmptyState(
-                      title: 'Nenhum lançamento.',
-                      subtitle: 'Nada encontrado com esse filtro.',
+                      title: _filtered
+                          ? emptyLancamentosFiltro.title
+                          : emptyLancamentosVazio.title,
+                      subtitle: _filtered
+                          ? emptyLancamentosFiltro.subtitle
+                          : emptyLancamentosVazio.subtitle,
                       icon: Icons.receipt_long_outlined,
                     ),
                   )

@@ -359,6 +359,9 @@ class Snapshot {
   List<MonthTotal> monthly;
   Map<String, dynamic> source;
 
+  /// Endereço https do Worker. O token não mora aqui.
+  String workerUrl;
+
   Snapshot({
     required this.portfolio,
     required this.classTargets,
@@ -367,6 +370,7 @@ class Snapshot {
     required this.dividends,
     required this.monthly,
     required this.source,
+    this.workerUrl = '',
   });
 
   static List<Map<String, dynamic>> _list(dynamic v) => v is List
@@ -413,7 +417,22 @@ class Snapshot {
       source: (j['source'] is Map)
           ? Map<String, dynamic>.from(j['source'])
           : {},
+      workerUrl: _workerUrl(j['workerUrl']),
     );
+  }
+
+  static String _workerUrl(dynamic raw) {
+    if (raw == null) return '';
+    final text = raw.toString().trim();
+    if (text.isEmpty) return '';
+    final uri = Uri.tryParse(text);
+    if (uri == null || uri.scheme != 'https' || uri.userInfo.isNotEmpty) {
+      return '';
+    }
+    if (uri.host.isEmpty) return '';
+    if (RegExp(r'^\d{1,3}(?:\.\d{1,3}){3}$').hasMatch(uri.host)) return '';
+    if (uri.host.startsWith('[') || uri.host.contains(':')) return '';
+    return text;
   }
 
   Map<String, dynamic> toJson() => {
@@ -440,6 +459,7 @@ class Snapshot {
         .map((m) => {'year': m.year, 'month': m.month, 'total': m.total})
         .toList(),
     'source': source,
+    if (workerUrl.isNotEmpty) 'workerUrl': workerUrl,
   };
 }
 
@@ -454,6 +474,8 @@ const eventTypes = <String>{
   'grupamento',
   'data_com',
   'pagamento',
+  'relatorio_gerencial',
+  'informe_mensal',
   'outro',
 };
 
@@ -485,6 +507,8 @@ const eventTypeLabels = <String, String>{
   'grupamento': 'Grupamento',
   'data_com': 'Data com',
   'pagamento': 'Pagamento',
+  'relatorio_gerencial': 'Relatório gerencial',
+  'informe_mensal': 'Informe mensal',
   'outro': 'Outro',
 };
 
@@ -521,8 +545,11 @@ String impactTagFor(String eventType) {
     case 'desdobramento':
     case 'grupamento':
       return 'alto';
+    case 'relatorio_gerencial':
+      return 'medio';
     case 'data_com':
     case 'pagamento':
+    case 'informe_mensal':
       return 'info';
     default:
       return 'medio';
@@ -586,6 +613,15 @@ class CorporateEvent {
   /// Lote de origem no cache (`cvm-2026`). Não vem do snapshot.
   final String batch;
 
+  /// Números do card de informe. Ficam no cache do feed, nunca no snapshot.
+  final double? patrimonioLiquido;
+  final double? resultadoTrimestral;
+  final String resultadoRotulo;
+  final double? vacanciaPercent;
+
+  /// `numero`, `traco` ou `nao_aplica`.
+  final String vacanciaEstado;
+
   const CorporateEvent({
     required this.ticker,
     this.assetClass = '',
@@ -596,6 +632,11 @@ class CorporateEvent {
     this.source = '',
     this.documentUrl = '',
     this.batch = '',
+    this.patrimonioLiquido,
+    this.resultadoTrimestral,
+    this.resultadoRotulo = '',
+    this.vacanciaPercent,
+    this.vacanciaEstado = '',
   });
 
   String get impactTag => impactTagFor(eventType);
@@ -604,6 +645,8 @@ class CorporateEvent {
 
   bool isDocument() =>
       source == 'cvm-ipe' ||
+      source == 'cvm-fii' ||
+      source == 'cvm-fii-informe' ||
       (source == 'demo' && eventType != 'data_com' && eventType != 'pagamento');
 
   factory CorporateEvent.fromJson(Map<String, dynamic> json) {
@@ -624,6 +667,11 @@ class CorporateEvent {
       source: (json['source'] ?? '').toString(),
       documentUrl: (json['documentUrl'] ?? '').toString(),
       batch: (json['batch'] ?? '').toString(),
+      patrimonioLiquido: toD(json['patrimonioLiquido']),
+      resultadoTrimestral: toD(json['resultadoTrimestral']),
+      resultadoRotulo: (json['resultadoRotulo'] ?? '').toString(),
+      vacanciaPercent: toD(json['vacanciaPercent']),
+      vacanciaEstado: (json['vacanciaEstado'] ?? '').toString(),
     );
   }
 
@@ -637,6 +685,11 @@ class CorporateEvent {
     'source': source,
     'documentUrl': documentUrl,
     if (batch.isNotEmpty) 'batch': batch,
+    if (patrimonioLiquido != null) 'patrimonioLiquido': patrimonioLiquido,
+    if (resultadoTrimestral != null) 'resultadoTrimestral': resultadoTrimestral,
+    if (resultadoRotulo.isNotEmpty) 'resultadoRotulo': resultadoRotulo,
+    if (vacanciaPercent != null) 'vacanciaPercent': vacanciaPercent,
+    if (vacanciaEstado.isNotEmpty) 'vacanciaEstado': vacanciaEstado,
   };
 }
 

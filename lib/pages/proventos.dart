@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../empty_copy.dart';
 import '../format.dart';
 import '../models.dart';
 import '../state.dart';
@@ -243,9 +244,13 @@ class _ProventosPageState extends State<ProventosPage> {
                 ),
               ),
               if (divs.isEmpty)
-                const CntEmptyState(
-                  title: 'Nenhum provento.',
-                  subtitle: 'Nada encontrado com esse filtro.',
+                CntEmptyState(
+                  title: (q.trim().isNotEmpty || status != 'todos')
+                      ? emptyProventosFiltro.title
+                      : emptyProventosVazio.title,
+                  subtitle: (q.trim().isNotEmpty || status != 'todos')
+                      ? emptyProventosFiltro.subtitle
+                      : emptyProventosVazio.subtitle,
                   icon: Icons.payments_outlined,
                 )
               else

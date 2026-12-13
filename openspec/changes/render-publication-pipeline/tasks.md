@@ -6,7 +6,9 @@
 - [x] Confirmar o hostname do subdomínio: `compreinotopo.borghi.dev.br` (confirmado em 2026-12-13).
 - [x] Definir distribuição Android: GitHub Releases como canal inicial e preparação paralela para Google Play (confirmado em 2026-12-13).
 - [ ] Confirmar o provedor DNS e obter acesso/instruções necessárias antes de configurar o registro do domínio.
-- [ ] Confirmar se já existe conta Google Play Console e se o aplicativo já possui cadastro/identidade de pacote reservada.
+- [x] Confirmar situação da conta Google Play Console: usuário ainda não possui conta (informado em 2026-12-13).
+- [ ] Planejar criação da conta Google Play Console e verificar requisitos/custos vigentes antes de iniciar cadastro.
+- [ ] Confirmar identidade do app (applicationId/package name) e se já existe cadastro reservado; não criar cadastro na loja nesta fase.
 
 ## Implementação
 

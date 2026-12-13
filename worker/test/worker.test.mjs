@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import worker from "../src/index.js";
 import { createLimiter, handle, parseRssItems } from "../src/logic.js";
 
 const token = "test-token";
@@ -156,4 +157,58 @@ test("sem bearer responde 401", async () => {
     { limiter: createLimiter() },
   );
   assert.equal(response.status, 401);
+});
+
+test("entrypoint injeta o cache de borda e mantém o cache entre requests", async () => {
+  const entries = new Map();
+  const previousCaches = globalThis.caches;
+  globalThis.caches = {
+    default: {
+      async match(key) {
+        return entries.get(key.url)?.clone() ?? null;
+      },
+      async put(key, response) {
+        entries.set(key.url, response.clone());
+      },
+    },
+  };
+  const calls = [];
+  try {
+    const fetch = async (url) => {
+      calls.push(String(url));
+      return new Response('{"chart":{"result":[]}}', {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    };
+    const first = await worker.fetch(
+      request("/v1/quote?symbol=PETR4.SA", { headers: { "x-test-ip": "entrypoint-cache-test" } }),
+      { ...env, fetch },
+      {},
+    );
+    const second = await worker.fetch(
+      request("/v1/quote?symbol=PETR4.SA", { headers: { "x-test-ip": "entrypoint-cache-test" } }),
+      { ...env, fetch },
+      {},
+    );
+    assert.equal(first.status, 200);
+    assert.equal(second.status, 200);
+    assert.equal(calls.length, 1);
+  } finally {
+    if (previousCaches === undefined) delete globalThis.caches;
+    else globalThis.caches = previousCaches;
+  }
+});
+
+test("entrypoint preserva o rate limit entre requests no mesmo isolate", async () => {
+  const ip = "entrypoint-rate-limit-test";
+  let last;
+  for (let i = 0; i < 31; i += 1) {
+    last = await worker.fetch(
+      request("/v1/fii-extract", { headers: { "x-test-ip": ip } }),
+      env,
+      {},
+    );
+  }
+  assert.equal(last.status, 429);
 });

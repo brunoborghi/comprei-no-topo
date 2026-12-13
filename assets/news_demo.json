@@ -1,0 +1,65 @@
+{
+  "label": "Demonstração fictícia — não é export de terminal",
+  "items": [
+    {
+      "ticker": "NVDA",
+      "title": "NVDA publica earnings fictícios da carteira demo",
+      "summary": "Texto fictício sobre NVDA para demonstração.",
+      "source": "Demonstração",
+      "publishedAt": "2026-12-12T15:00:00-03:00",
+      "url": "https://news.google.com/rss/articles/demo-nvda",
+      "category": "resultado",
+      "sentiment": ""
+    },
+    {
+      "ticker": "PETR4",
+      "title": "PETR4 anuncia plataforma fictícia em demonstração",
+      "summary": "Manchete fictícia que cita PETR4.",
+      "source": "Demonstração",
+      "publishedAt": "2026-12-11T10:00:00-03:00",
+      "url": "https://news.google.com/rss/articles/demo-petr4",
+      "category": "mercado",
+      "sentiment": ""
+    },
+    {
+      "ticker": "VALE3",
+      "title": "VALE3 publica balanço fictício do trimestre (demonstração)",
+      "summary": "Resultado fictício de VALE3.",
+      "source": "Demonstração",
+      "publishedAt": "2026-12-10T09:00:00-03:00",
+      "url": "https://news.google.com/rss/articles/demo-vale3",
+      "category": "resultado",
+      "sentiment": ""
+    },
+    {
+      "ticker": "HGRU11",
+      "title": "HGRU11 distribui rendimento fictício na demonstração",
+      "summary": "Provento fictício de HGRU11.",
+      "source": "Demonstração",
+      "publishedAt": "2026-12-09T09:00:00-03:00",
+      "url": "https://news.google.com/rss/articles/demo-hgru11",
+      "category": "provento",
+      "sentiment": ""
+    },
+    {
+      "ticker": "ITSA4",
+      "title": "ITSA4 convoca assembleia fictícia de demonstração",
+      "summary": "Evento societário fictício de ITSA4.",
+      "source": "Demonstração",
+      "publishedAt": "2026-12-08T09:00:00-03:00",
+      "url": "https://news.google.com/rss/articles/demo-itsa4",
+      "category": "societario",
+      "sentiment": ""
+    },
+    {
+      "ticker": "KLBN11",
+      "title": "KLBN11 aparece em nota fictícia de mercado (demonstração)",
+      "summary": "A Klabin só entra porque a manchete cita KLBN11.",
+      "source": "Demonstração",
+      "publishedAt": "2026-12-07T09:00:00-03:00",
+      "url": "https://news.google.com/rss/articles/demo-klbn11",
+      "category": "mercado",
+      "sentiment": ""
+    }
+  ]
+}

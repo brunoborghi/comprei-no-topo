@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:path_provider/path_provider.dart';
 
 const storageLabel = 'Arquivo JSON local no aparelho (path_provider)';
@@ -24,4 +25,27 @@ Future<void> writeState(String data) async {
 Future<void> clearState() async {
   final f = await _file();
   if (await f.exists()) await f.delete();
+}
+
+Future<File> _feedFile() async {
+  final dir = await getApplicationDocumentsDirectory();
+  return File('${dir.path}/comprei_no_topo_feed.json');
+}
+
+Future<String?> readFeed() async {
+  final file = await _feedFile();
+  if (!await file.exists()) return null;
+  return file.readAsString();
+}
+
+Future<void> writeFeed(String data) async {
+  final file = await _feedFile();
+  final tmp = File('${file.path}.tmp');
+  await tmp.writeAsString(data, flush: true);
+  await tmp.rename(file.path);
+}
+
+Future<void> clearFeed() async {
+  final file = await _feedFile();
+  if (await file.exists()) await file.delete();
 }

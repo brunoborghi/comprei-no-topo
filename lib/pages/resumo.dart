@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../design_system/cnt_navigation.dart';
+import '../events_projection.dart';
 import '../format.dart';
 import '../models.dart';
 import '../state.dart';
@@ -36,6 +38,8 @@ class ResumoPage extends StatelessWidget {
                   const SizedBox(height: 16),
                   const _KpiGrid(),
                   const SizedBox(height: 16),
+                  const ProximosEventosCard(),
+                  const SizedBox(height: 16),
                   row(const [RentabCard(), _Top5Card()], const [3, 2]),
                   const SizedBox(height: 16),
                   row(const [_EvolucaoCard(), _AlocacaoCard()]),
@@ -46,6 +50,8 @@ class ResumoPage extends StatelessWidget {
                   _Hero(),
                   SizedBox(height: 16),
                   _KpiGrid(),
+                  SizedBox(height: 16),
+                  ProximosEventosCard(),
                   SizedBox(height: 16),
                   RentabCard(),
                   SizedBox(height: 16),
@@ -529,25 +535,38 @@ class _MetasCard extends StatelessWidget {
           const SizedBox(height: 7),
           Row(
             children: [
-              Text(
-                curTxt,
-                style: numStyle(context, size: 12.5, w: FontWeight.w700),
-              ),
-              Text(
-                ' de $targetTxt',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: p.muted,
-                  fontFeatures: tnum,
+              Flexible(
+                child: Text(
+                  curTxt,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: numStyle(context, size: 12.5, w: FontWeight.w700),
                 ),
               ),
-              const Spacer(),
-              Text(
-                foot,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: p.muted,
-                  fontFeatures: tnum,
+              Flexible(
+                child: Text(
+                  ' de $targetTxt',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: p.muted,
+                    fontFeatures: tnum,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  foot,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: p.muted,
+                    fontFeatures: tnum,
+                  ),
                 ),
               ),
             ],
@@ -1282,22 +1301,99 @@ class _AporteCardState extends State<_AporteCard> {
                   'Distribuído',
                   style: TextStyle(color: p.muted, fontSize: 12.5),
                 ),
-                const Spacer(),
-                Text(
-                  brl(used),
-                  style: numStyle(context, size: 13.5, w: FontWeight.w800),
-                ),
-                Text(
-                  '  ·  sobra ${brl(math.max(0, amount - used))}',
-                  style: TextStyle(
-                    color: p.muted,
-                    fontSize: 12,
-                    fontFeatures: tnum,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${brl(used)}  ·  sobra ${brl(math.max(0, amount - used))}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: numStyle(context, size: 13, w: FontWeight.w800),
                   ),
                 ),
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class ProximosEventosCard extends StatelessWidget {
+  const ProximosEventosCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final st = AppScope.of(context);
+    final theme = context.cnt;
+    final active = st.active.map((position) => position.ticker).toSet();
+    final rows = upcomingPreview(st.feed.agendaFor(active), st.feed.clock);
+    final demo = st.s.source['kind'] == 'demo';
+    return CntSectionCard(
+      key: const Key('proximos-eventos'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(
+            'Próximos eventos',
+            subtitle: demo ? 'Demonstração' : 'Agenda da carteira',
+            icon: Icons.calendar_month_rounded,
+            color: kCobalt,
+            trailing: TextButton(
+              key: const Key('ver-agenda'),
+              onPressed: () => openEventosScreen(context),
+              child: const Text('Ver agenda'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (rows.isEmpty)
+            Text(
+              'Nenhum evento futuro na carteira',
+              style: TextStyle(
+                color: theme.textSecondary,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            )
+          else
+            for (var i = 0; i < rows.length; i++)
+              Padding(
+                key: ValueKey('proximos-eventos-row-$i'),
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 52,
+                      child: Text(
+                        formatCalendarDate(rows[i].occursOn).substring(0, 5),
+                        style: numStyle(context, size: 13, w: FontWeight.w700),
+                      ),
+                    ),
+                    Text(
+                      rows[i].ticker,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: theme.textPrimary,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        rows[i].title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: theme.textSecondary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
         ],
       ),
     );

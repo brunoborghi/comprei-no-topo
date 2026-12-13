@@ -1,0 +1,86 @@
+{
+  "note": "Mapa público de emissores. Sem quantidade, preço ou meta.",
+  "sources": [
+    "cad_cia_aberta.csv",
+    "b3-listed-companies"
+  ],
+  "issuers": [
+    {
+      "ticker": "PETR4",
+      "root": "PETR",
+      "cnpj": "33000167000101",
+      "cvmCode": "9512",
+      "shortName": "Petrobras"
+    },
+    {
+      "ticker": "VALE3",
+      "root": "VALE",
+      "cnpj": "33592510000154",
+      "cvmCode": "4170",
+      "shortName": "Vale"
+    },
+    {
+      "ticker": "ITSA4",
+      "root": "ITSA",
+      "cnpj": "61532644000115",
+      "cvmCode": "7617",
+      "shortName": "Itaúsa"
+    },
+    {
+      "ticker": "BBAS3",
+      "root": "BBAS",
+      "cnpj": "00000000000191",
+      "cvmCode": "1023",
+      "shortName": "Banco do Brasil"
+    },
+    {
+      "ticker": "BBSE3",
+      "root": "BBSE",
+      "cnpj": "17344597000194",
+      "cvmCode": "23159",
+      "shortName": "BB Seguridade"
+    },
+    {
+      "ticker": "B3SA3",
+      "root": "B3SA",
+      "cnpj": "09346601000125",
+      "cvmCode": "21610",
+      "shortName": "B3"
+    },
+    {
+      "ticker": "KLBN4",
+      "root": "KLBN",
+      "cnpj": "89637490000145",
+      "cvmCode": "12653",
+      "shortName": "Klabin"
+    },
+    {
+      "ticker": "KLBN11",
+      "root": "KLBN",
+      "cnpj": "89637490000145",
+      "cvmCode": "12653",
+      "shortName": "Klabin"
+    },
+    {
+      "ticker": "UNIP6",
+      "root": "UNIP",
+      "cnpj": "33958695000178",
+      "cvmCode": "11592",
+      "shortName": "Unipar"
+    },
+    {
+      "ticker": "VAMO3",
+      "root": "VAMO",
+      "cnpj": "23373000000132",
+      "cvmCode": "24716",
+      "shortName": "Vamos"
+    },
+    {
+      "ticker": "AURE3",
+      "root": "AURE",
+      "cnpj": "28594234000123",
+      "cvmCode": "26620",
+      "shortName": "Auren"
+    }
+  ]
+}

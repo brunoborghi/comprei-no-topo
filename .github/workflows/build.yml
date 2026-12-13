@@ -46,8 +46,8 @@ jobs:
       - name: Test
         run: flutter test
 
-      - name: Web release
-        run: flutter build web --release
+      - name: Web release (host script)
+        run: bash tool/build_web_release.sh
 
       - name: Android APK (split per ABI)
         run: flutter build apk --release --split-per-abi

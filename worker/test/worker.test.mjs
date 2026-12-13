@@ -161,6 +161,7 @@ test("sem bearer responde 401", async () => {
 
 test("entrypoint injeta o cache de borda e mantém o cache entre requests", async () => {
   const entries = new Map();
+  const calls = [];
   const previousCaches = Object.getOwnPropertyDescriptor(globalThis, "caches");
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {

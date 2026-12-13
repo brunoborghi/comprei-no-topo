@@ -138,4 +138,5 @@ jobs:
 
       - name: Report deployment gate
         if: env.RENDER_DEPLOY_HOOK_URL == ''
-        run: echo "Render deploy not activated: configure RENDER_DEPLOY_HOOK_URL after the Render service and production domain are approved."
+        run: |
+          echo "Render deploy not activated: configure RENDER_DEPLOY_HOOK_URL after the Render service and production domain are approved."

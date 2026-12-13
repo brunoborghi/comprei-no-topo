@@ -1,6 +1,12 @@
 import java.util.Properties
 import java.io.FileInputStream
 
+plugins {
+    id("com.android.application")
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id("dev.flutter.flutter-gradle-plugin")
+}
+
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
@@ -23,12 +29,6 @@ if (System.getenv("REQUIRE_ANDROID_RELEASE_SIGNING") == "true" && !hasReleaseSig
         "Release signing is required, but the Android keystore configuration is incomplete. " +
             "Configure android/key.properties or the ANDROID_KEYSTORE_* environment variables."
     )
-}
-
-plugins {
-    id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
-    id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {

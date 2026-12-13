@@ -13,7 +13,7 @@ The repository MUST validate all application and Worker deliverables on pull req
 
 ## ADDED Requirement: Web publication
 
-The Web application MUST be published as static assets to the approved Render Static Site only after the required validation workflow succeeds.
+The Web application MUST be published as static assets to an independent Render Static Site in the AIS Render workspace, under a custom subdomain of `borghi.dev.br`, only after the required validation workflow succeeds.
 
 ### Scenario: Main branch passes validation
 
@@ -22,6 +22,13 @@ The Web application MUST be published as static assets to the approved Render St
 - WHEN the publication job runs
 - THEN GitHub Actions MUST trigger the Render deployment through a secret deploy hook
 - AND the Render service MUST NOT independently auto-deploy commits before validation.
+
+### Scenario: Custom domain is configured
+
+- GIVEN the user has confirmed the exact hostname and DNS provider
+- WHEN the Render custom domain is configured
+- THEN HTTPS MUST be enabled and the DNS instructions MUST be followed
+- AND no existing AIS domain or service MUST be modified.
 
 ## ADDED Requirement: Worker publication
 
@@ -37,7 +44,7 @@ The Cloudflare Worker MUST be deployed independently from the Web static site an
 
 ## ADDED Requirement: Android release artifacts
 
-The repository MUST produce traceable Android APK artifacts for versioned releases.
+The repository MUST produce traceable Android APK artifacts for versioned releases, according to the distribution policy approved by the user.
 
 ### Scenario: A version tag is pushed
 
@@ -56,3 +63,14 @@ Build and publication workflows MUST NOT transmit or persist a user's real portf
 - WHEN it processes repository files and build artifacts
 - THEN it MUST use only the fictional demo snapshot committed in the repository
 - AND MUST NOT upload local snapshots, exported portfolio JSON, positions, trades, balances, or personal financial records.
+
+## ADDED Requirement: Future wallet evolution is separately specified
+
+The current release pipeline MUST preserve local-only wallet behavior. Any later change to wallet persistence, synchronization, backup, recovery, or remote storage MUST be proposed and approved as a separate OpenSpec change.
+
+### Scenario: A future wallet architecture change is proposed
+
+- GIVEN a future feature changes where or how portfolio data is stored
+- WHEN its implementation is planned
+- THEN the proposal MUST document data ownership, privacy, encryption, backup, recovery, migration, and failure modes
+- AND MUST NOT be inferred from approval of the current hosting pipeline.

@@ -14,9 +14,9 @@ Estabelecer GitHub Actions como orquestrador de validação e publicação, Rend
 - **Domínio:** hostname aprovado: `compreinotopo.borghi.dev.br`. A configuração do DNS e a validação do provedor responsável ainda estão pendentes.
 - **Orquestração:** GitHub Actions valida os artefatos e controla os gatilhos de publicação.
 - **Worker:** Cloudflare permanece independente do Render.
-- **Android — applicationId:** identidade Android aprovada: `com.compreinotopo.app`. A aplicação deverá usar esse identificador estável; verificar a configuração atual e avaliar implicações antes de alterá-la.
+- **Android — applicationId:** identidade Android aprovada: `com.compreinotopo.app`. A verificação do projeto confirmou que `applicationId`, `namespace` e pacote Kotlin já correspondem a esse identificador; nenhuma migração foi necessária.
 - **Android — distribuição inicial:** APKs assinados e versionados serão disponibilizados em GitHub Releases.
-- **Android — estratégia de assinatura:** gerar uma chave/keystore de release própria e armazená-la de forma segura fora do repositório. O material privado e suas senhas nunca devem ser commitados; o pipeline poderá receber os segredos por GitHub Actions Secrets/Environment quando configurado. Planejar backup e recuperação seguros. A geração e o armazenamento efetivos da chave são tarefas de implementação ainda não executadas.
+- **Android — estratégia de assinatura:** gerar uma chave/keystore de release própria e armazená-la de forma segura fora do repositório. O material privado e suas senhas nunca devem ser commitados; o pipeline poderá receber os segredos por GitHub Actions Secrets/Environment quando configurado. Planejar backup e recuperação seguros. A chave permanente ainda precisa ser gerada pelo mantenedor em ambiente confiável e armazenada em local protegido; esta automação não cria nem guarda a chave permanente.
 - **Android — evolução Google Play:** desde já, preparar a aplicação e o pipeline para gerar Android App Bundles (AAB), configurar assinatura de release de forma segura, manter versionamento compatível e organizar metadados/documentação exigidos pela loja. O usuário informou em 2026-12-13 que ainda não possui conta Google Play Console e que pretende utilizar uma conta de pessoa física/individual. A criação da conta individual e o cadastro do aplicativo ficam como etapas futuras; submissão e publicação dependerão desses pré-requisitos e de aprovação explícita.
 - **Carteira nesta fase:** os dados da carteira permanecem locais no dispositivo/navegador. Não haverá backend de carteira, autenticação, analytics, sincronização ou armazenamento remoto de snapshots.
 - **Evolução futura:** a arquitetura da carteira local será revisitada posteriormente como mudança de produto/arquitetura própria, com requisitos de privacidade, persistência, migração e recuperação explicitamente discutidos no OpenSpec.
@@ -30,7 +30,9 @@ Estabelecer GitHub Actions como orquestrador de validação e publicação, Rend
 - Publicar o Cloudflare Worker somente após testes do Worker e validação do extrator; ausência de secrets deve falhar explicitamente.
 - Gerar APKs assinados por ABI em GitHub Releases versionadas, com checksum e vínculo ao commit/tag.
 - Usar `com.compreinotopo.app` como applicationId Android, preservando-o após a adoção e evitando alterações futuras incompatíveis.
-- Gerar uma chave/keystore de release e armazená-la com segurança fora do repositório; usar GitHub Actions Secrets/Environment para disponibilizar material sensível ao pipeline, sem expor a chave ou senhas em logs.
+- Configurar Gradle para aceitar keystore local ignorado pelo Git ou variáveis de ambiente, com modo estrito que falha se a assinatura de release for obrigatória e estiver ausente.
+- Validar builds APK e AAB em CI com uma chave temporária descartável, sem usar a chave permanente nem publicar releases.
+- Documentar geração local da chave permanente, backup, armazenamento seguro e futura configuração de GitHub Actions Secrets/Environment.
 - Gerar AAB validado em CI e manter configuração compatível com futura adoção do Play App Signing.
 - Preparar inventário de metadados da Google Play (identidade do app, descrição, ícones, screenshots, classificação de conteúdo, política de privacidade e declarações de dados), sem enviar publicação à loja nesta fase.
 - Fixar e documentar a versão do Flutter usada nos builds locais e remotos.
@@ -61,7 +63,7 @@ Estabelecer GitHub Actions como orquestrador de validação e publicação, Rend
 - A publicação do Worker falha de forma visível se faltar qualquer segredo ou se os testes/extrator falharem.
 - Uma tag `vX.Y.Z` gera APKs assinados por ABI, checksums e uma GitHub Release rastreável.
 - O applicationId dos artefatos Android é `com.compreinotopo.app`.
-- A chave de release é gerada e armazenada fora do repositório, com acesso restrito, backup/recuperação documentados e sem exposição em logs.
+- A chave permanente de release é gerada e armazenada fora do repositório, com acesso restrito, backup/recuperação documentados e sem exposição em logs; os testes de CI usam apenas uma chave temporária descartável.
 - CI gera um AAB válido e reproduzível sem expor material de assinatura.
 - A configuração e os materiais necessários para avançar à Google Play ficam documentados; nenhuma publicação na loja ocorre sem aprovação explícita.
 - A versão Web continua funcional offline e não exige conta nem transmite a carteira.

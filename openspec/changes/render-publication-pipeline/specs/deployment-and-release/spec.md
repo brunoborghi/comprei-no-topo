@@ -13,7 +13,7 @@ The repository MUST validate all application and Worker deliverables on pull req
 
 ## ADDED Requirement: Web publication
 
-The Web application MUST be published as static assets to an independent Render Static Site in the AIS Render workspace, under a custom subdomain of `borghi.dev.br`, only after the required validation workflow succeeds.
+The Web application MUST be published as static assets to an independent Render Static Site in the AIS Render workspace, at the approved custom hostname `compreinotopo.borghi.dev.br`, only after the required validation workflow succeeds.
 
 ### Scenario: Main branch passes validation
 
@@ -25,8 +25,8 @@ The Web application MUST be published as static assets to an independent Render 
 
 ### Scenario: Custom domain is configured
 
-- GIVEN the user has confirmed the exact hostname and DNS provider
-- WHEN the Render custom domain is configured
+- GIVEN the DNS provider and required DNS access have been confirmed
+- WHEN `compreinotopo.borghi.dev.br` is configured as the Render custom domain
 - THEN HTTPS MUST be enabled and the DNS instructions MUST be followed
 - AND no existing AIS domain or service MUST be modified.
 

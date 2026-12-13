@@ -65,6 +65,7 @@ flutter:
     - assets/initial_snapshot.json
     - assets/benchmarks_monthly.json
     - assets/logos/
+    - assets/brand/
   fonts:
     - family: PlusJakartaSans
       fonts:

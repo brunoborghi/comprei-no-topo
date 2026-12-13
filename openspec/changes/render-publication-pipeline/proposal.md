@@ -11,12 +11,12 @@ Estabelecer GitHub Actions como orquestrador de validação e publicação, Rend
 ## Decisões aprovadas
 
 - **Hospedagem Web:** Render Static Site, no workspace já utilizado pelo AIS, mas como serviço independente.
-- **Domínio:** usar um subdomínio de `borghi.dev.br`. O hostname exato ainda será confirmado na conversa antes de configurar DNS/domínio customizado.
+- **Domínio:** hostname aprovado: `compreinotopo.borghi.dev.br`. A configuração do DNS e a validação do provedor responsável ainda estão pendentes.
 - **Orquestração:** GitHub Actions valida os artefatos e controla os gatilhos de publicação.
 - **Worker:** Cloudflare permanece independente do Render.
 - **Carteira nesta fase:** os dados da carteira permanecem locais no dispositivo/navegador. Não haverá backend de carteira, autenticação, analytics, sincronização ou armazenamento remoto de snapshots.
 - **Evolução futura:** a arquitetura da carteira local será revisitada posteriormente como mudança de produto/arquitetura própria, com requisitos de privacidade, persistência, migração e recuperação explicitamente discutidos no OpenSpec.
-- **Aprovação:** o usuário aprovou a proposta de publicação e hospedagem em 2026-12-13. A aprovação não autoriza merge de PRs nem deploy em produção; essas ações continuam sujeitas a autorização explícita.
+- **Aprovação:** o usuário aprovou a proposta de publicação e hospedagem em 2026-12-13 e confirmou o hostname em 2026-12-13. A aprovação não autoriza merge de PRs nem deploy em produção; essas ações continuam sujeitas a autorização explícita.
 
 ## Objetivos
 
@@ -39,7 +39,7 @@ Estabelecer GitHub Actions como orquestrador de validação e publicação, Rend
 
 ## Arquitetura e fluxo propostos
 
-1. **Web:** Render Static Site no workspace já utilizado pelo AIS, conectado ao repositório `brunoborghi/comprei-no-topo`, branch `main`, build `bash tool/build_web_release.sh`, publish path `build/web`, auto-deploy desabilitado. GitHub Actions dispara o deploy via deploy hook após todos os checks passarem.
+1. **Web:** Render Static Site no workspace já utilizado pelo AIS, conectado ao repositório `brunoborghi/comprei-no-topo`, branch `main`, build `bash tool/build_web_release.sh`, publish path `build/web`, auto-deploy desabilitado e domínio `compreinotopo.borghi.dev.br`. GitHub Actions dispara o deploy via deploy hook após todos os checks passarem.
 2. **Worker:** Cloudflare permanece independente do Render. Deploy apenas no push em `main` ou acionamento manual, sempre depois de testes. Secrets ficam exclusivamente no GitHub Actions.
 3. **Android:** builds por ABI anexados a GitHub Releases criadas por tags `v*`, sujeito à confirmação da política de distribuição. PRs validam e disponibilizam artefatos de CI.
 4. **Ambientes:** validar primeiro em preview/ambiente de homologação, sem apontar `workerUrl` no snapshot demo nem habilitar integração automaticamente. Produção só após aprovação explícita.

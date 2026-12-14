@@ -14,3 +14,6 @@ Conceito C Topo em Destaque e painel v2.0 aprovados pelo mantenedor. Fontes veto
 
 ## Aprovação do dashboard — 2026-12-14
 Mantenedor aprovou protótipo interativo e catálogo de 11 widgets; layout responsivo compartilhado, drag and drop com controles acessíveis, três presets nativos e múltiplos layouts personalizados, última preferência de máscara persistida, confirmação explícita para exportar valores reais com máscara ativa, salvar/cancelar edição. Fonte: aprovação explícita nesta conversa. Protótipo usa dados fictícios e não constitui implementação Flutter. Ver design.md e specs/portfolio-overview/spec.md.
+
+## Aprovação Charting Engine — 2026-12-14
+Direção aprovada: FL Chart inicial condicionado à POC FL Chart/Graphic; catálogo progressivo P0/P1/P2; interação avançada. Ver charting-evaluation.md e adr-charting-engine.md. ADR final e evidências de POC pendentes.

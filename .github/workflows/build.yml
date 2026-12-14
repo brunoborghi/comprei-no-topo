@@ -45,18 +45,15 @@ jobs:
           node-version: "22"
 
       - name: Testes do Worker
-        if: ${{ hashFiles('worker/package.json') != '' }}
         working-directory: worker
         run: npm test
 
       - name: Python
-        if: ${{ hashFiles('tool/fetch_fii_extract.py') != '' }}
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Self-test do extrator CVM
-        if: ${{ hashFiles('tool/fetch_fii_extract.py') != '' }}
         run: python3 tool/fetch_fii_extract.py --self-test
 
       - name: Java

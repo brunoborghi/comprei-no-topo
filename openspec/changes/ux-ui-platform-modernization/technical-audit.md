@@ -13,3 +13,7 @@ Baseline main d728b2a3895457a41ec3aa644ab3ca8c26faa20a0f0f47bdd95e21e2f9577e85. 
 - OpenSpec baseline: design-system-and-branding, holdings-and-rebalancing, dividends-and-income, transactions-and-import, portfolio-overview, benchmarks-and-charts, events-calendar-and-news. Há change add-brand-identity-and-design-system ativo e arquivado; histórico e pipeline ativos. Reconciliar nomes e deltas sem arquivar/reorganizar sem autorização. 
 ## Gates pendentes
 P0 bloqueadores: checkout SHA, baseline executável, diff branch/main, leitura integral specs e fórmulas, CLI OpenSpec, compatibilidade SDK/lockfile, POC charting, licenças, privacidade e migração. Nenhum teste executado nesta auditoria. Classificar falhas baseline separadamente; não declarar auditoria completa dinâmica.
+
+## Atualização CNT-001
+
+O [relatório de descoberta](cnt-001-baseline.md) atualiza esta fotografia inicial com revisões, inventário, cálculos, CLI, CI e matriz de regressão. A base permanece no mesmo SHA. Corrigimos duas premissas da leitura inicial. Lançamentos tem inclusão e consulta comprovadas no código, sem evidência de edição e exclusão de operações. A série Carteira é uma referência calibrada por proxies e não representa as capturas pessoais. O histórico já está implementado em main.

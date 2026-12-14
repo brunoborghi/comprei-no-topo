@@ -66,4 +66,8 @@
 ## Technical Readiness Review — aprovado 2026-12-14
 Implementação incremental; logos offline; analytics Dart puro; quality gates strict por pacote; PRs pequenos. Auditoria estática inicial em technical-audit.md e plano CNT-001–016 em codex-execution-plan.md. Baseline dinâmico, reconciliação integral, POC/ADR e testes pendentes; não iniciar implementação funcional antes dos gates. 
 - [x] Registrar decisões técnicas e plano Codex.
-- [ ] Executar CNT-001 e validar baseline/reconciliação.
+- [x] CNT-001 — Fixar SHA, comparar branch/main e inventariar fontes, testes, ativos e pipelines no [relatório](cnt-001-baseline.md).
+- [x] CNT-001 — Mapear capacidades, divergências e mudanças concorrentes, executar a CLI e documentar a matriz de regressão.
+- [x] CNT-001 — Registrar análise, testes VM e Chromium, cobertura, compilação Web e tentativa Android DEV.
+- [ ] CNT-001 — Comprovar Android DEV e revisar o bloqueio de inicialização Web sem acesso a recursos externos.
+- [ ] CNT-001 — Validar o baseline completo e obter aceite da reconciliação. Consultar os bloqueios no relatório antes de CNT-002.

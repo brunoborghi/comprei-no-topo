@@ -63,3 +63,16 @@ O app MUST iniciar com máscara ativa na ausência de preferência anterior e pr
 - GIVEN máscara ativa
 - WHEN usuário escolhe relatório visual mascarado
 - THEN arquivo local não revela valores financeiros e máscara permanece ativa.
+
+### Requirement: Workspace de posições adaptativo
+O app MUST apresentar tabela desktop e cards mobile, painel lateral de detalhe desktop e tela dedicada mobile; MUST preservar filtros e ordenação ao retornar e permitir personalizar colunas com persistência local.
+#### Scenario: Retorno e preferências
+- GIVEN filtros e colunas escolhidos
+- WHEN usuário abre detalhe, retorna e reinicia
+- THEN filtros e ordenação são preservados no retorno e colunas persistem após reinício.
+### Requirement: Inteligência contextual
+O app MUST organizar análises em Desempenho, Exposição, Estratégia e Histórico, com insights contextuais que identifiquem evidência, período, metodologia e limitações; MUST NOT fabricar histórico, confundir variação patrimonial com rentabilidade ou emitir ordens automáticas.
+#### Scenario: Histórico insuficiente
+- GIVEN ausência de dados comparáveis
+- WHEN usuário consulta análise
+- THEN app explica indisponibilidade sem inventar série ou insight.

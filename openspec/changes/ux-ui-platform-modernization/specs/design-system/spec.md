@@ -21,13 +21,18 @@ O app MUST adotar iconografia Lucide após validação técnica e de licença, c
 - WHEN homologação visual é executada
 - THEN divergências são registradas e revisadas antes da entrega.
 
-### Requirement: Iconografia e homologação visual
-O app MUST adotar iconografia Lucide após validação técnica e de licença, com consistência visual e rótulos acessíveis. A implementação de cada tela MUST aguardar aprovação explícita de seu design de alta fidelidade; protótipos conceituais MUST NOT ser tratados como especificações pixel-perfect.
-#### Scenario: Design não aprovado
-- GIVEN apenas protótipo conceitual ou design de alta fidelidade sem aprovação
-- WHEN implementação da respectiva tela é planejada
-- THEN implementação permanece bloqueada até aprovação registrada.
-#### Scenario: Design QA
-- GIVEN tela implementada com referência aprovada
-- WHEN homologação visual é executada
-- THEN divergências são registradas e revisadas antes da entrega.
+
+### Requirement: Precision Fintech e galeria DEV
+O app MUST aplicar superfícies sóbrias, geometria moderada, densidade confortável padrão e microinterações sutis, respeitando preferências existentes e movimento reduzido. A biblioteca MUST oferecer galeria de componentes exclusiva DEV com dados fictícios; builds públicos MUST NOT expor a galeria.
+#### Scenario: Nova instalação
+- GIVEN ausência de preferência de densidade
+- WHEN o app abre
+- THEN a densidade confortável é aplicada.
+#### Scenario: Galeria
+- GIVEN build público
+- WHEN o usuário navega ou tenta acessar a galeria
+- THEN a galeria não está disponível.
+#### Scenario: Movimento reduzido
+- GIVEN preferência de movimento reduzido
+- WHEN um controle ou painel muda de estado
+- THEN animações não essenciais são reduzidas ou suprimidas.

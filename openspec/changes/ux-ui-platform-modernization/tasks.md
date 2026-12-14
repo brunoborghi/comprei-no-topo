@@ -51,6 +51,10 @@
 - [ ] Validar fórmulas e cobertura P0/P1/P2, Focus integrado, BRL e moedas originais, preferências e metodologia versionada; reconciliar specs e executar validação OpenSpec.
 
 - [x] Registrar feedback Advanced Design Review de 2026-12-14: HFR-02/HFS-02 refine; demais cinco pending.
-- [ ] Homologar HFR-03 com matriz de intensidade variável, legenda, zero versus indisponível, totais, filtros, detalhe, DY/YoC, renda recebida versus anunciada/estimada, máscara e responsividade.
-- [ ] Homologar HFS-03 com navegação, busca, preferências, fontes, metodologias, privacidade, layouts e backup; confirmar refinamentos propostos com mantenedor.
+- [x] Homologar HFR-03 com matriz de intensidade variável, legenda, zero versus indisponível, totais, filtros, detalhe, DY/YoC, renda recebida versus anunciada/estimada, máscara e responsividade.
+- [x] Homologar HFS-03 com navegação, busca, preferências, fontes, metodologias, privacidade, layouts e backup; confirmar refinamentos propostos com mantenedor.
 - [ ] Obter aprovação das cinco referências restantes; não iniciar implementação sem gate visual respectivo.
+
+- [x] Registrar homologação HFR-03, heatmap, HFS-03 e profundidade adicional (2026-12-14, sem ajustes).
+- [ ] Validar tecnicamente heatmap, fórmulas adicionais, cobertura, privacidade, temas, responsividade e operações do Control Center; aprovação visual não encerra testes.
+- [ ] Reapresentar cinco telas restantes com profundidade aprovada e obter homologação individual.

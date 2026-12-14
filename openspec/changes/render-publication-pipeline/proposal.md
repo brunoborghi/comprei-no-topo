@@ -30,7 +30,7 @@ Estabelecer GitHub Actions como orquestrador de validação e publicação, Rend
 - Publicar o Cloudflare Worker somente após testes do Worker e validação do extrator, por acionamento manual explícito em `workflow_dispatch` na branch principal com confirmação booleana `deploy_worker=true`; ausência de secrets deve falhar explicitamente.
 - Gerar APKs assinados por ABI em GitHub Releases versionadas, com checksum e vínculo ao commit/tag.
 - Usar `com.compreinotopo.app` como applicationId Android, preservando-o após a adoção e evitando alterações futuras incompatíveis.
-- Configurar Gradle para aceitar keystore local ignorado pelo Git ou variáveis de ambiente, com modo estrito que falha se a assinatura de release for obrigatória e estiver ausente.
+- Configurar Gradle para aceitar keystore local ignorado pelo Git ou variáveis de ambiente e exigir assinatura válida em todo build `release`, sem fallback para a chave debug.
 - Validar builds APK e AAB em CI com uma chave temporária descartável, sem usar a chave permanente nem publicar releases.
 - Documentar geração local da chave permanente, backup, armazenamento seguro e futura configuração de GitHub Actions Secrets/Environment.
 - Gerar AAB validado em CI e manter configuração compatível com futura adoção do Play App Signing.
@@ -63,7 +63,7 @@ Estabelecer GitHub Actions como orquestrador de validação e publicação, Rend
 - A publicação do Worker exige `workflow_dispatch` em `main` com `deploy_worker=true` e falha de forma visível se faltar qualquer segredo ou se os testes/extrator falharem.
 - Uma tag `vX.Y.Z` gera APKs assinados por ABI, checksums e uma GitHub Release rastreável.
 - O applicationId dos artefatos Android é `com.compreinotopo.app`.
-- A chave permanente de release é gerada e armazenada fora do repositório, com acesso restrito, backup/recuperação documentados e sem exposição em logs; os testes de CI usam apenas uma chave temporária descartável.
+- A chave permanente de release será gerada e armazenada fora do repositório antes da primeira distribuição pública, com acesso restrito, backup/recuperação documentados e sem exposição em logs; os testes de CI usam apenas uma chave temporária descartável. A troca da chave após distribuição direta de APK pode impedir atualizações in-place e exige plano de migração explícito.
 - CI gera um AAB válido e reproduzível sem expor material de assinatura.
 - A configuração e os materiais necessários para avançar à Google Play ficam documentados; nenhuma publicação na loja ocorre sem aprovação explícita.
 - A versão Web continua funcional offline e não exige conta nem transmite a carteira.

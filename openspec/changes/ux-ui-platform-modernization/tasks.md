@@ -1,0 +1,11 @@
+# Tasks
+- [ ] Inventariar telas, componentes, specs e mudanças recentes; baseline visual Web/Android com demo; registrar achados reproduzíveis.
+- [ ] Aprovar logo, variantes, paleta acessível e ativos; preservar nome e IDs.
+- [ ] Aprovar catálogo, defaults e interações dos widgets; política de máscara e persistência; breakpoints e destinos.
+- [ ] Comparar bibliotecas de gráficos e aprovar ADR.
+- [ ] Implementar tokens, IBM Plex Sans licenciada, temas, densidade e componentes.
+- [ ] Implementar navegação adaptativa e compatibilidade de links.
+- [ ] Implementar dashboard personalizável e máscara global.
+- [ ] Redesenhar Carteira, Proventos, Lançamentos, Eventos/Documentos/Notícias, Config e inteligência patrimonial existente.
+- [ ] Validar acessibilidade, golden tests, resize, offline, migração de preferências, regressão de cálculos e privacidade.
+- [ ] Executar flutter analyze/test, builds Web e Android DEV; documentar evidências e pendências; abrir PR para revisão quando autorizado. Sem merge/deploy/release.

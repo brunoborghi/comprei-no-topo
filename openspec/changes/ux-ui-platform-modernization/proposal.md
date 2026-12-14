@@ -8,12 +8,15 @@ Identidade, tokens, componentes, navegação, Resumo, Carteira, Proventos, Lanç
 ## Non-goals
 Sem backend, login, analytics, sincronização, transmissão de snapshots, alteração de cálculos financeiros, IDs de aplicação, signing, infraestrutura ou deploy. Preservar contratos locais e links existentes. Nenhum dado real em testes ou evidências.
 ## Gates
-Validar tecnicamente os ativos de marca e aprovar breakpoints e escolha de gráficos antes das respectivas implementações. Não confundir aprovação da direção com aprovação desses detalhes. Submeter proposta ao mantenedor antes de editar código. Atualizar diretrizes conflitantes de openspec/project.md e specs baseline quando aprovado e arquivado.
+Validar tecnicamente os ativos de marca e validar breakpoints aprovados e aprovar ADR final de gráficos antes das respectivas implementações. Não confundir aprovação da direção com aprovação desses detalhes. Submeter proposta ao mantenedor antes de editar código. Atualizar diretrizes conflitantes de openspec/project.md e specs baseline quando aprovado e arquivado.
 ## Aprovação de identidade — 2026-12-14
-Conceito C Topo em Destaque e painel v2.0 aprovados pelo mantenedor. Fontes vetoriais em assets/brand/v2; integração e validação técnica pendentes. Gates de breakpoints e gráficos permanecem.
+Conceito C Topo em Destaque e painel v2.0 aprovados pelo mantenedor. Fontes vetoriais em assets/brand/v2; integração e validação técnica pendentes. Validação técnica dos breakpoints e ADR final de gráficos permanecem.
 
 ## Aprovação do dashboard — 2026-12-14
 Mantenedor aprovou protótipo interativo e catálogo de 11 widgets; layout responsivo compartilhado, drag and drop com controles acessíveis, três presets nativos e múltiplos layouts personalizados, última preferência de máscara persistida, confirmação explícita para exportar valores reais com máscara ativa, salvar/cancelar edição. Fonte: aprovação explícita nesta conversa. Protótipo usa dados fictícios e não constitui implementação Flutter. Ver design.md e specs/portfolio-overview/spec.md.
 
 ## Aprovação Charting Engine — 2026-12-14
 Direção aprovada: FL Chart inicial condicionado à POC FL Chart/Graphic; catálogo progressivo P0/P1/P2; interação avançada. Ver charting-evaluation.md e adr-charting-engine.md. ADR final e evidências de POC pendentes.
+
+## Aprovação Adaptive Experience — 2026-12-14
+Mantenedor aprovou breakpoints 600/1024 dp, mobile Início/Carteira/Análises/Proventos/Mais, rail intermediário, sidebar recolhível expandida, Eventos e Notícias unificados, gestão completa de layouts, máscara inicial ativa, exportação visual mascarada ou real confirmada, Lucide e homologação obrigatória de alta fidelidade antes da implementação das respectivas telas. Protótipos anteriores são referências funcionais, não especificações pixel-perfect. Fonte: aprovação explícita nesta conversa. Nenhuma aprovação de design final ou autorização de implementação decorre desta decisão.

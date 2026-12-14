@@ -62,3 +62,8 @@
 - [x] Homologação final das sete áreas registrada em 2026-12-14; referências finais textuais versionadas.
 - [ ] Inventariar assets/logos, issuer_map e resolvedor existente; implementar componente CNT Asset Identity e testar mapeamento, fallback, temas, offline e privacidade.
 - [ ] Executar preparação técnica conforme implementation-readiness.md; obter aprovação das decisões técnicas abertas antes de alterar código.
+
+## Technical Readiness Review — aprovado 2026-12-14
+Implementação incremental; logos offline; analytics Dart puro; quality gates strict por pacote; PRs pequenos. Auditoria estática inicial em technical-audit.md e plano CNT-001–016 em codex-execution-plan.md. Baseline dinâmico, reconciliação integral, POC/ADR e testes pendentes; não iniciar implementação funcional antes dos gates. 
+- [x] Registrar decisões técnicas e plano Codex.
+- [ ] Executar CNT-001 e validar baseline/reconciliação.

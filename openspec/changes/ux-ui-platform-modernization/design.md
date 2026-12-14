@@ -32,3 +32,6 @@ Precision Fintech: superfícies sóbrias, bordas discretas, geometria moderada (
 
 ## HFD-02 — homologado em 2026-12-14
 Referência visual aprovada: references/hfd-02.md. Aplicar contrato tipográfico, espaçamentos, iconografia e composição ali registrados. Aprovação visual não equivale a validação Flutter. Carteira e Inteligência seguem em homologação separada.
+
+## Carteira HFP-01 e Inteligência HFI-01 — direção aprovada em 2026-12-14
+Posições: tabela desktop e cards mobile, layout intermediário conforme espaço útil. Detalhamento: painel lateral desktop e tela dedicada mobile, preservando filtros, ordenação e retorno. Inteligência: abas Desempenho, Exposição, Estratégia e Histórico; insights contextuais explicáveis, sem recomendações automáticas de negociação. Colunas personalizáveis com persistência local. Preservar cálculos, histórico real, máscara e armazenamento local. Feedback do mantenedor: alguns títulos brancos no tema claro. Aprovação funcional não encerra homologação visual; corrigir tokens semânticos de foreground em ambos os temas e reapresentar HFP/HFI antes de implementação.

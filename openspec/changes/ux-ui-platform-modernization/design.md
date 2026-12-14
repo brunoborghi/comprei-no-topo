@@ -38,3 +38,6 @@ Posições: tabela desktop e cards mobile, layout intermediário conforme espaç
 
 ## Proventos HFR-01 e Lançamentos HFT-01 — direção aprovada em 2026-12-14
 Proventos em abas Visão geral, Calendário e Histórico; calendário mensal e lista cronológica; pagamentos recebidos, anunciados e estimativas separados, estimativas com metodologia e incerteza. Lançamentos em tabela desktop e timeline mobile; cadastro/edição em painel desktop e tela dedicada mobile; importação local com prévia, validação e confirmação explícita, preservando regras existentes. Feedback: plataforma excessivamente simples; aprofundar todas as telas, especialmente matriz de recebimentos, DY e YoC. Direção aprovada, homologação visual final pendente de aprofundamento. Ver analytics-depth.md (proposta, não aprovação de todas as métricas).
+
+## Advanced Investment Intelligence e HFE-01 — direção aprovada 2026-12-14
+Profundidade avançada; CNT Analytics Engine centralizado; matrizes recebimentos, rentabilidade, correlação e aportes; relevância contextual local por ativo/setor/exposição; watchlist e favoritos locais; agenda corporativa e macroeconômica; revisitar todas as telas. Incluir Boletim Focus conforme solicitação. Catálogo e Configurações propostos em financial-analytics-catalog.md, sujeitos a homologação de metodologia e visual. Preservar HFD-02 como referência histórica.

@@ -6,3 +6,5 @@ Máscara global: ocultar valores monetários, quantidades, percentuais financeir
 Gráficos: comparar fl_chart com alternativas por licença, Web/Android, acessibilidade, performance, interação, manutenção, tamanho e migração; protótipo com dados fictícios; ADR e aprovação antes de trocar dependência.
 Eventos: busca visível, botão Filtros, contagem ativa, limpar, poucos filtros rápidos; manter filtros, segmentos e regras de dados existentes.
 Testes: golden com demo, widget tests, teclado, leitor de tela, contraste WCAG 2.2 AA como meta, escala de texto, resize, offline, migração local e regressão financeira. Sem snapshots reais.
+## Identidade v2.0
+Referência canônica: assets/brand/v2/README.md e tokens.json. Símbolo ascendente com ponto destacado, assinatura Inteligência Patrimonial. Variantes SVG claras, escuras, monocromáticas, simplificada, favicon e foreground adaptativo. Validar renderização, contraste e exportações antes de integrar; preservar recursos atuais até então.

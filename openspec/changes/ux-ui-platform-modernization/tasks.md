@@ -28,3 +28,6 @@
 - [ ] Executar Design QA contra referências de alta fidelidade aprovadas; registrar divergências.
 - [ ] Validar acessibilidade, golden tests, resize, offline, migração de preferências, regressão de cálculos e privacidade.
 - [ ] Executar flutter analyze/test, builds Web e Android DEV; documentar evidências e pendências; abrir PR para revisão quando autorizado. Sem merge/deploy/release.
+
+- [x] Homologar HFD-02 (desktop, tablet/mobile, hierarquia, temas, iconografia, espaçamentos e contrato visual; 2026-12-14) e versionar referência textual/wireframe.
+- [ ] Homologar Carteira e Inteligência; validar implementação HFD-02 com Design QA.

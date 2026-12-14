@@ -76,3 +76,92 @@ O app MUST organizar análises em Desempenho, Exposição, Estratégia e Histór
 - GIVEN ausência de dados comparáveis
 - WHEN usuário consulta análise
 - THEN app explica indisponibilidade sem inventar série ou insight.
+
+## MODIFIED Requirements
+
+### Requirement: Shell responsivo
+
+A navegação MUST seguir adaptive-navigation em 600 e 1024 dp, preservar os cinco links legados, o resumo da carteira e a identidade visual aprovada. A barra lateral expandida MUST exibir nome, origem e meta da carteira conforme a preferência de privacidade.
+
+#### Scenario: Identidade e dados da barra lateral
+
+- **GIVEN** uma carteira demo ou local
+- **WHEN** o shell apresenta a marca e o patrimônio
+- **THEN** Viewports abaixo de 600 dp MUST usar a navegação inferior com Início, Carteira, Análises, Proventos e Mais, e MUST mostrar o hero no topo do Resumo. O build web MUST honrar `?tab=` de 0 a 4 na primeira carga.
+
+A marca do shell MUST ser a variante aprovada do conceito C. O shell MUST NOT desenhar as letras CNT. O subtítulo da marca na sidebar MUST distinguir carteira demo de carteira local, com a mesma regra do hero. O resumo de patrimônio da sidebar MUST mostrar a meta configurada em `portfolio.targetPatrimony`.
+
+#### Scenario: Layout estreito
+
+- **GIVEN** um viewport abaixo de 600 dp
+- **WHEN** a pessoa abre o app
+- **THEN** a navegação inferior está visível e a sidebar não está
+
+#### Scenario: Marca no shell largo
+
+- **GIVEN** um viewport de pelo menos 1024 dp
+- **WHEN** o shell é desenhado
+- **THEN** a sidebar mostra a variante aprovada do conceito C e o nome "Comprei no Topo", e as letras CNT não aparecem na sidebar, na splash nem no hero
+
+#### Scenario: Subtítulo na demo
+
+- **GIVEN** `source.kind` igual a `demo`
+- **WHEN** a sidebar está visível
+- **THEN** o subtítulo da marca informa que os dados são demo
+
+#### Scenario: Subtítulo na carteira local
+
+- **GIVEN** um snapshot cuja origem não é `demo`
+- **WHEN** a sidebar está visível
+- **THEN** o subtítulo descreve a carteira como local ao aparelho
+
+#### Scenario: Meta da sidebar
+
+- **GIVEN** a máscara desativada e um `targetPatrimony` diferente de R$ 1.000.000
+- **WHEN** o resumo de patrimônio da sidebar está visível
+- **THEN** o texto da meta usa esse valor configurado
+
+### Requirement: Theme
+
+The app MUST offer system, light and dark modes from Config and the expanded sidebar. It MUST persist explicit local choices and default to system only when no preference exists.
+
+#### Scenario: Persist theme
+
+- **GIVEN** the user selects the light theme
+- **WHEN** the app is opened again on the same browser or device
+- **THEN** the light theme is still selected
+
+### Requirement: Card de próximos eventos no Resumo
+
+Quando visível, o card MUST respeitar a ordem do layout ativo em qualquer largura e manter acesso à agenda. Ocultar o widget MUST NOT remover Eventos da navegação.
+
+#### Scenario: Conteúdo e acesso à agenda
+
+- **GIVEN** qualquer quantidade de próximos eventos
+- **WHEN** o Resumo apresenta o card
+- **THEN** O card SHALL listar no máximo três eventos `isUpcoming` das posições ativas, o mais próximo primeiro. Cada linha SHALL mostrar a data, o ticker e o título. O card SHALL oferecer um controle "Ver agenda" que abre a tela Eventos definida na capacidade `events-calendar-and-news`. Enquanto `source.kind` é `demo` e os eventos exibidos vêm do exemplo embarcado, o card SHALL dizer que é demonstração. Se não houver evento futuro, o card SHALL usar o texto `resumo-eventos` da capacidade `design-system-and-branding`: título "Nenhum evento futuro na carteira." e segunda linha "A agenda está mais quieta que o grupo. Ver agenda continua aí." O controle "Ver agenda" SHALL permanecer. Falha de atualização SHALL NOT apagar o card se ainda existirem eventos para mostrar.
+
+#### Scenario: Três próximos na demo
+
+- **GIVEN** a demo com pelo menos três eventos futuros na agenda
+- **WHEN** o Resumo está visível com o widget ativo
+- **THEN** o card mostra três linhas, da data mais próxima para a mais distante, e identifica os dados como demonstração
+
+#### Scenario: Nenhum evento futuro
+
+- **GIVEN** uma carteira cujos eventos estão todos no passado
+- **WHEN** o Resumo está visível com o widget ativo
+- **THEN** o card mostra "Nenhum evento futuro na carteira." e "A agenda está mais quieta que o grupo. Ver agenda continua aí."
+- **THEN** o controle "Ver agenda" ainda abre Eventos
+
+#### Scenario: Posição inativa
+
+- **GIVEN** um evento futuro de um ticker que não é posição ativa
+- **WHEN** o card é montado
+- **THEN** esse evento não ocupa uma das três vagas
+
+#### Scenario: Lugar do card
+
+- **GIVEN** o Resumo com o widget de próximos eventos ativo
+- **WHEN** a página é desenhada em viewport estreita ou larga
+- **THEN** o card de próximos eventos respeita a posição salva após o reflow

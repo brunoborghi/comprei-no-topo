@@ -20,3 +20,9 @@ Direção aprovada: FL Chart inicial condicionado à POC FL Chart/Graphic; catá
 
 ## Aprovação Adaptive Experience — 2026-12-14
 Mantenedor aprovou breakpoints 600/1024 dp, mobile Início/Carteira/Análises/Proventos/Mais, rail intermediário, sidebar recolhível expandida, Eventos e Notícias unificados, gestão completa de layouts, máscara inicial ativa, exportação visual mascarada ou real confirmada, Lucide e homologação obrigatória de alta fidelidade antes da implementação das respectivas telas. Protótipos anteriores são referências funcionais, não especificações pixel-perfect. Fonte: aprovação explícita nesta conversa. Nenhuma aprovação de design final ou autorização de implementação decorre desta decisão.
+
+## Reconciliação técnica CNT-001
+
+A exclusão de analytics refere-se à telemetria. O catálogo financeiro aprovado trata de análise exclusivamente local em Dart puro. Os cálculos e o schema atuais continuam como base de paridade. Novas metodologias e campos dependem de revisão, versionamento, cobertura, testes e deltas próprios antes da implementação. A prioridade é preservar o histórico imutável e distinguir referência, observação e estimativa.
+
+Os blocos MODIFIED desta mudança propõem a transição da identidade, tema, navegação, ordem dos widgets e logos. Os títulos legados são mantidos para correspondência com a base. A revisão deve considerar os deltas de portfolio-intelligence-history para Wealth summary e Bundled monthly benchmarks. Nenhum arquivamento ou mudança de dados é parte do CNT-001.

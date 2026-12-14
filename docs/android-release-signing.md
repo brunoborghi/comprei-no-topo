@@ -67,15 +67,18 @@ Quando houver autorização para preparar o pipeline com a chave permanente, con
 
 O workflow de release deverá decodificar o JKS em `$RUNNER_TEMP`, configurar `ANDROID_KEYSTORE_PATH` e as demais variáveis, executar Gradle com `REQUIRE_ANDROID_RELEASE_SIGNING=true`, e apagar o material temporário em um passo `if: always()`. Restringir o ambiente protegido a revisores/autorizadores apropriados. Nunca imprimir os valores dos secrets. A configuração dos secrets depende de autorização explícita e não faz parte desta etapa.
 
-## CI atual
+## CI e builds locais
 
 O workflow de validação gera uma chave temporária e descartável no runner para provar que APK e AAB podem ser assinados. Os artefatos são nomeados `android-ci-validation-only`, expiram por sete dias e **não são releases de distribuição**. Essa chave não é reutilizada e não deve ser confundida com a chave permanente do aplicativo.
 
-O Gradle aceita `android/key.properties` ou variáveis de ambiente. O pipeline de CI ativa `REQUIRE_ANDROID_RELEASE_SIGNING=true`; nesse modo, a compilação falha se a configuração de assinatura estiver ausente. Builds locais sem configuração ainda podem usar a chave debug; o comportamento padrão para builds release locais oficiais será confirmado antes da primeira distribuição.
+Todos os builds Gradle do tipo `release` exigem configuração de keystore (`android/key.properties` ou variáveis `ANDROID_KEYSTORE_*`). Não existe fallback para a chave debug. Builds locais de desenvolvimento continuam disponíveis pelo tipo `debug`; builds release sem keystore falham intencionalmente.
+
+O Gradle aceita `android/key.properties` ou variáveis de ambiente. A assinatura de release é obrigatória por padrão, inclusive em builds locais; a chave debug nunca é usada como fallback para release.
 
 ## Estado desta mudança
 
 - Geração da chave permanente no Windows aprovada pelo mantenedor, mas ainda não executada.
+- A chave permanente não será substituída depois de uma distribuição pública direta de APK sem avaliar a perda de compatibilidade de atualização; a decisão de chave final deve ocorrer antes da primeira GitHub Release.
 - Nenhuma chave permanente foi gerada por esta automação.
 - Nenhum secret foi cadastrado no GitHub.
 - Nenhuma GitHub Release foi criada ou publicada.

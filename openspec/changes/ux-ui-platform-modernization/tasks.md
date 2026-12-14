@@ -35,3 +35,8 @@
 - [x] Aprovar direção funcional HFP-01/HFI-01 e cinco decisões (2026-12-14).
 - [ ] Corrigir títulos brancos no tema claro, verificar foreground por superfície/estado, contraste WCAG 2.2 AA e reapresentar HFP/HFI para homologação visual final.
 - [ ] Implementar posições adaptativas, detalhe adaptativo, quatro abas analíticas, insights contextuais e preferências locais de colunas após homologação.
+
+- [x] Registrar seis decisões HFR-01/HFT-01 e feedback de profundidade (2026-12-14).
+- [ ] Reconciliar requisitos de Proventos/Lançamentos com baseline e domínio; homologar versões aprofundadas antes de implementar.
+- [ ] Inventariar disponibilidade de dados e aprovar metodologia/catálogo analítico transversal em analytics-depth.md; revisar referências HFD/HFP/HFI/HFR/HFT conforme escopo aprovado.
+- [ ] Homologar Eventos/Notícias com Agenda, Documentos e Notícias e contexto local de relevância.

@@ -13,6 +13,12 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+val devKeystoreProperties = Properties()
+val devKeystorePropertiesFile = rootProject.file("dev-key.properties")
+if (devKeystorePropertiesFile.exists()) {
+    devKeystoreProperties.load(FileInputStream(devKeystorePropertiesFile))
+}
+
 val releaseStoreFile = keystoreProperties.getProperty("storeFile") ?: System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseStorePassword = keystoreProperties.getProperty("storePassword") ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
 val releaseKeyAlias = keystoreProperties.getProperty("keyAlias") ?: System.getenv("ANDROID_KEY_ALIAS")
@@ -22,6 +28,17 @@ val hasReleaseSigning = listOf(
     releaseStorePassword,
     releaseKeyAlias,
     releaseKeyPassword
+).all { !it.isNullOrBlank() }
+
+val devStoreFile = devKeystoreProperties.getProperty("storeFile") ?: System.getenv("ANDROID_DEV_KEYSTORE_PATH")
+val devStorePassword = devKeystoreProperties.getProperty("storePassword") ?: System.getenv("ANDROID_DEV_KEYSTORE_PASSWORD")
+val devKeyAlias = devKeystoreProperties.getProperty("keyAlias") ?: System.getenv("ANDROID_DEV_KEY_ALIAS")
+val devKeyPassword = devKeystoreProperties.getProperty("keyPassword") ?: System.getenv("ANDROID_DEV_KEY_PASSWORD")
+val hasDevSigning = listOf(
+    devStoreFile,
+    devStorePassword,
+    devKeyAlias,
+    devKeyPassword
 ).all { !it.isNullOrBlank() }
 
 android {
@@ -52,9 +69,27 @@ android {
                 storePassword = releaseStorePassword
             }
         }
+        create("dev") {
+            if (hasDevSigning) {
+                keyAlias = devKeyAlias
+                keyPassword = devKeyPassword
+                storeFile = file(devStoreFile!!)
+                storePassword = devStorePassword
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            // Development installs are a separate app and can coexist with production.
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            // If the stable DEV keystore is configured, CI and local DEV APKs remain
+            // update-compatible. Otherwise Android's machine-local debug key is used.
+            if (hasDevSigning) {
+                signingConfig = signingConfigs.getByName("dev")
+            }
+        }
         release {
             // Release builds must never fall back to the Android debug signing key.
             // Without a configured keystore, Gradle fails the release packaging task.

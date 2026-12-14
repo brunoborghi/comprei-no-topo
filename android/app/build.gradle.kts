@@ -24,13 +24,6 @@ val hasReleaseSigning = listOf(
     releaseKeyPassword
 ).all { !it.isNullOrBlank() }
 
-if (System.getenv("REQUIRE_ANDROID_RELEASE_SIGNING") == "true" && !hasReleaseSigning) {
-    throw GradleException(
-        "Release signing is required, but the Android keystore configuration is incomplete. " +
-            "Configure android/key.properties or the ANDROID_KEYSTORE_* environment variables."
-    )
-}
-
 android {
     namespace = "com.compreinotopo.app"
     compileSdk = flutter.compileSdkVersion
@@ -63,13 +56,9 @@ android {
 
     buildTypes {
         release {
-            // Local/PR builds may use the debug key; release automation must set
-            // REQUIRE_ANDROID_RELEASE_SIGNING=true to prohibit that fallback.
-            signingConfig = if (hasReleaseSigning) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // Release builds must never fall back to the Android debug signing key.
+            // Without a configured keystore, Gradle fails the release packaging task.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

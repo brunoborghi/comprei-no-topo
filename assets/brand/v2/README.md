@@ -1,0 +1,4 @@
+# Identidade v2.0 — Topo em Destaque
+Aprovada pelo mantenedor em 2026-12-14 nesta conversa. Vetorização manual do conceito aprovado: trajetória ascendente, vale intermediário e ponto destacado; sem efeitos de brilho obrigatórios. Arquivos SVG são fontes versionadas, ainda não integradas ao app.
+Marca textual: comprei no topo. / INTELIGÊNCIA PATRIMONIAL; compor em IBM Plex Sans local (Bold/Semibold), não depender de fontes remotas. Assinatura horizontal e empilhada a implementar com a fonte licenciada. Não distribuir fonte sem licença.
+Tokens escuros seguem o painel aprovado; tokens claros e simplificação geométrica são decisões técnicas propostas. Validar contraste de todos os pares, renderização Flutter SVG, tamanhos 16/24/32/48, ícone adaptativo Android com máscaras e exportações PNG/ICO antes de substituir ativos atuais. Background adaptativo #151126. Não alterar applicationId, signing, release ou dados financeiros.

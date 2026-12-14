@@ -5,6 +5,12 @@ on:
     branches: ["**"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      deploy_web:
+        description: "Autoriza o deploy Web em produção no Render"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -124,7 +130,7 @@ jobs:
           rm -f android/key.properties "$RUNNER_TEMP/android-ci-signing.jks"
 
   deploy-web:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_web == true
     needs: build
     runs-on: ubuntu-latest
     env:

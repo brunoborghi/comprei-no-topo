@@ -50,3 +50,14 @@ Títulos, subtítulos, textos, ícones e estados MUST consumir tokens de foregro
 - GIVEN Carteira ou Inteligência em tema escuro
 - WHEN usuário alterna para claro ou sistema resolve brilho claro
 - THEN títulos e textos usam foreground apropriado, permanecem legíveis e não exibem branco indevido.
+
+### Requirement: Identidade visual dos instrumentos
+O app MUST apresentar logo correto do emissor ou instrumento junto ao ticker nas listas, cards, detalhes e eventos aplicáveis, usando catálogo local offline e fallback neutro quando não houver identidade confiável. MUST NOT substituir ticker pelo logo, atribuir marca incorreta ou transmitir composição da carteira a serviço de logos. Preservar máscara e acessibilidade.
+#### Scenario: Logo disponível
+- GIVEN instrumento com mapeamento local válido
+- WHEN renderizado em tema claro ou escuro, inclusive offline
+- THEN logo e ticker aparecem legíveis e consistentes.
+#### Scenario: Logo ausente ou ambíguo
+- GIVEN instrumento sem mapeamento confiável ou asset inválido
+- WHEN renderizado
+- THEN fallback neutro e ticker legível sem falha ou consulta remota.

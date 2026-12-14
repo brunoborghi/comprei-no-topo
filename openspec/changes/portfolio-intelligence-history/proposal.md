@@ -13,11 +13,13 @@ The user can understand the current portfolio at a glance, investigate its histo
 ## Scope
 
 - Capture one automatic portfolio snapshot per local calendar day, at the first app opening of that day.
-- Wait for a successful refresh of every position for which a quote is available before automatic capture. Positions without an available quote or without trading at that moment are recorded as exceptions and do not block capture. A quoteable position that fails to refresh blocks that attempt; the app may retry after a later successful refresh during the same local day.
+- Wait for a successful refresh of every position for which a quote is available before automatic capture. Positions without an available quote or without trading are recorded as exceptions and do not block capture. A quoteable position that fails to refresh blocks that attempt; retry after a later successful refresh during the same local day.
+- If the portfolio contains USD positions, block automatic capture when a valid, updated USD/BRL exchange rate cannot be obtained. Do not use a stale FX rate for the BRL portfolio valuation.
 - Allow additional manual snapshots at any time.
 - Store snapshots locally on the device/browser only. Do not add a backend, account, sync, analytics, or remote financial-data transfer.
-- Preserve the approved minimum snapshot content: total wealth and value by asset class; individual positions, quantities, average prices, current prices, market values and available returns; allocation percentages; received dividends and available dividend history; capture timestamp, origin, quote status, and assets whose quotes were unavailable. Preserve the FX rate used for BRL conversion as needed to interpret USD holdings.
+- Preserve the approved minimum snapshot content: total wealth and value by asset class; individual positions, quantities, average prices, current prices, market values and available returns; allocation percentages; received dividends and available dividend history; capture timestamp, origin, quote status, and assets whose quotes were unavailable. Preserve the FX rate used for BRL conversion.
 - Keep snapshots immutable. Explicit user-confirmed deletion is allowed; editing snapshot values is not. Later imports or portfolio changes must not rewrite prior snapshots.
+- Do not automatically delete historical records. Monitor local storage capacity, warn when it approaches its limit, and preserve existing records if a new capture cannot be stored. Allow the user to export history manually to free space.
 - Integrate executive overview, historical evolution, and benchmark comparison into the Portfolio Intelligence experience.
 - Provide a history timeline, capture status, manual capture, comparison between two dates, and local export/restore actions.
 - Export locally as JSON (complete backup and restore), CSV (analysis), and PDF (visual report).
@@ -33,18 +35,18 @@ The user can understand the current portfolio at a glance, investigate its histo
 ## Adopted decisions
 
 - Automatic capture: once per day, at the first app opening.
-- Calendar boundary: local date/time of the device.
-- Automatic capture waits for quote refresh success for all positions with an available quote; assets without a quote or without trading are separately identified.
-- Snapshot content and three integrated experience layers were approved in the conversation on 2026-12-14.
-- Snapshots are immutable; deletion requires explicit confirmation; import of retroactive transactions does not modify prior records.
-- JSON, CSV, and PDF export are local; JSON supports restoring the history on another device.
-
-## Design questions to resolve before implementation
-
-- Restore semantics when the destination device already has history: merge by stable snapshot ID (recommended) or replace the destination history.
-- Local retention and storage-capacity behavior, especially for long histories and browser storage quotas.
-- Exact benchmark alignment and return methodology for irregular snapshot dates; the UI must disclose unavailable data and must not imply interpolated observations.
-- PDF report layout and the exact CSV schema.
+- Calendar boundary: local date/time of the device, respecting its timezone.
+- Automatic capture waits for successful refresh of all quoteable positions. Positions without an available quote or not trading are recorded as exceptions.
+- A failed refresh for any quoteable position blocks that automatic attempt; retry after a later successful refresh during the same local day.
+- If USD positions exist and a valid updated FX rate is unavailable, automatic capture is blocked. A stale FX rate must not be used for BRL valuation.
+- Snapshot content and the three integrated experience layers were approved in the conversation on 2026-12-14.
+- Snapshots are immutable; deletion requires explicit confirmation; retroactive imports do not modify prior records.
+- No automatic retention/deletion policy. Warn as local storage approaches capacity; on write failure preserve existing records and explain the failure.
+- JSON restore merges records by stable ID: add different IDs; treat equal IDs as the same record; never overwrite an existing record; report same-ID content conflicts without silent changes; show an import preview.
+- Benchmark comparison uses the exact interval between two real snapshots. Use benchmark observations available for the corresponding interval; do not interpolate or fabricate missing data. Identify unavailable comparisons explicitly.
+- PDF: executive report with wealth summary, performance/benchmarks, allocation, dividends, history metadata, and data-quality caveats.
+- CSV: ZIP containing `snapshots.csv`, `positions.csv`, `transactions.csv`, `dividends.csv`, `monthly_dividends.csv`, and `benchmarks.csv`; UTF-8, Excel-compatible, stable identifiers for relationships, and explicit currency fields.
+- JSON, CSV, and PDF export are generated locally; JSON supports restoring the history on another device.
 
 ## Capabilities affected
 

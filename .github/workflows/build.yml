@@ -89,7 +89,16 @@ jobs:
           set -euo pipefail
           keystore_path="$RUNNER_TEMP/android-ci-signing.jks"
           password="$(openssl rand -hex 24)"
-          keytool -genkeypair -v             -keystore "$keystore_path"             -storetype JKS             -storepass "$password"             -keypass "$password"             -alias ci-validation             -keyalg RSA             -keysize 2048             -validity 10000             -dname "CN=Comprei no Topo CI Validation"
+          keytool -genkeypair -v \
+            -keystore "$keystore_path" \
+            -storetype JKS \
+            -storepass "$password" \
+            -keypass "$password" \
+            -alias ci-validation \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Comprei no Topo CI Validation"
           {
             echo "storeFile=$keystore_path"
             echo "storePassword=$password"
@@ -97,12 +106,45 @@ jobs:
             echo "keyPassword=$password"
           } > android/key.properties
 
-      - name: Android APK (split per ABI, temporary CI key)
+      - name: Configure stable DEV signing key (when available)
+        shell: bash
+        env:
+          ANDROID_DEV_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEV_KEYSTORE_BASE64 }}
+          ANDROID_DEV_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEV_KEYSTORE_PASSWORD }}
+          ANDROID_DEV_KEY_ALIAS: ${{ secrets.ANDROID_DEV_KEY_ALIAS }}
+          ANDROID_DEV_KEY_PASSWORD: ${{ secrets.ANDROID_DEV_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          values=("$ANDROID_DEV_KEYSTORE_BASE64" "$ANDROID_DEV_KEYSTORE_PASSWORD" "$ANDROID_DEV_KEY_ALIAS" "$ANDROID_DEV_KEY_PASSWORD")
+          configured=0
+          present=0
+          for value in "${values[@]}"; do
+            if [ -n "$value" ]; then present=$((present + 1)); fi
+          done
+          if [ "$present" -eq 4 ]; then
+            printf '%s' "$ANDROID_DEV_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/android-dev-signing.jks"
+            {
+              echo "storeFile=$RUNNER_TEMP/android-dev-signing.jks"
+              echo "storePassword=$ANDROID_DEV_KEYSTORE_PASSWORD"
+              echo "keyAlias=$ANDROID_DEV_KEY_ALIAS"
+              echo "keyPassword=$ANDROID_DEV_KEY_PASSWORD"
+            } > android/dev-key.properties
+            configured=1
+          elif [ "$present" -ne 0 ]; then
+            echo "DEV signing secrets are incomplete; refusing partial configuration." >&2
+            exit 1
+          fi
+          echo "ANDROID_DEV_SIGNING_CONFIGURED=$configured" >> "$GITHUB_ENV"
+
+      - name: Android DEV APK (debuggable, separate application ID)
+        run: flutter build apk --debug --split-per-abi
+
+      - name: Android APK (split per ABI, temporary CI release key)
         env:
           REQUIRE_ANDROID_RELEASE_SIGNING: "true"
         run: flutter build apk --release --split-per-abi
 
-      - name: Android App Bundle (temporary CI key)
+      - name: Android App Bundle (temporary CI release key)
         env:
           REQUIRE_ANDROID_RELEASE_SIGNING: "true"
         run: flutter build appbundle --release
@@ -114,12 +156,20 @@ jobs:
           path: build/web
           if-no-files-found: error
 
+      - name: Upload Android DEV APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-dev
+          path: build/app/outputs/flutter-apk/*-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload Android CI validation artifacts
         uses: actions/upload-artifact@v4
         with:
           name: android-ci-validation-only
           path: |
-            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/flutter-apk/*-release.apk
             build/app/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 7
@@ -127,7 +177,8 @@ jobs:
       - name: Remove temporary signing material
         if: always()
         run: |
-          rm -f android/key.properties "$RUNNER_TEMP/android-ci-signing.jks"
+          rm -f android/key.properties android/dev-key.properties \
+            "$RUNNER_TEMP/android-ci-signing.jks" "$RUNNER_TEMP/android-dev-signing.jks"
 
   deploy-web:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_web == true

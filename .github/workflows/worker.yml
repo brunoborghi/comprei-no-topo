@@ -13,6 +13,12 @@ on:
       - ".github/workflows/worker.yml"
       - "tool/fetch_fii_extract.py"
   workflow_dispatch:
+    inputs:
+      deploy_worker:
+        description: "Autoriza o deploy do Worker em produção na Cloudflare"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,7 +63,7 @@ jobs:
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_worker == true
     runs-on: ubuntu-latest
     steps:
       - name: Validar segredos

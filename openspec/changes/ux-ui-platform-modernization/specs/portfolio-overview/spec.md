@@ -46,3 +46,20 @@ O app MUST persistir a última preferência de máscara localmente e aplicá-la 
 - GIVEN máscara ativa e solicitação de exportação de valores reais
 - WHEN o usuário confirma explicitamente a operação
 - THEN a exportação ocorre localmente e a máscara permanece ativa.
+
+### Requirement: Gestão de layouts
+O app MUST permitir criar, renomear, duplicar, selecionar e excluir layouts personalizados com confirmação; MUST preservar presets nativos imutáveis e dados financeiros.
+#### Scenario: Duplicar e excluir
+- GIVEN layout personalizado salvo
+- WHEN usuário duplica, renomeia e confirma exclusão da cópia
+- THEN original e dados financeiros permanecem intactos.
+### Requirement: Privacidade inicial e relatório mascarado
+O app MUST iniciar com máscara ativa na ausência de preferência anterior e preservar escolhas existentes. MUST oferecer relatório visual mascarado ou exportação real com confirmação explícita quando máscara ativa; MUST NOT apresentar relatório mascarado como backup restaurável nem expor dados por geometria, texto ou metadados.
+#### Scenario: Primeira instalação
+- GIVEN ausência de preferência de máscara
+- WHEN app abre
+- THEN valores permanecem ocultos desde a primeira renderização.
+#### Scenario: Exportar relatório mascarado
+- GIVEN máscara ativa
+- WHEN usuário escolhe relatório visual mascarado
+- THEN arquivo local não revela valores financeiros e máscara permanece ativa.

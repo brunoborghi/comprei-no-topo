@@ -12,3 +12,7 @@ Próxima etapa: inventariar todas as telas e componentes, capturar baseline com 
 ## Atualização CNT-001
 
 O [baseline CNT-001](cnt-001-baseline.md) registra a comparação com main e o roteiro de regressão. A homologação das referências é visual. A validação em Flutter nas duas plataformas permanece aberta.
+
+## Revisão posterior do CNT-001
+
+A [revisão dos bloqueios](cnt-001-revisao.md) atualiza os resultados históricos acima. OpenSpec global e primeira carga Web com origens externas bloqueadas passaram. Android DEV e CI da revisão candidata seguem pendentes.

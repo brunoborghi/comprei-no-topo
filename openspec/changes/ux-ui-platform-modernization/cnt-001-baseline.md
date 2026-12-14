@@ -155,3 +155,7 @@ Nomes de arquivos em test/ sem o sufixo _test.dart. A coluna de testes identific
 **Não iniciar CNT-002.** Para reavaliar, resolver os gates vermelhos e ausentes, identificar a falha de CI da especificação e confirmar execução verde na revisão candidata. Submeter a reconciliação e a integração da especificação ao mantenedor. A aprovação visual não dispensa baseline visual com demo nas duas plataformas. A POC e o ADR final pertencem a CNT-002 e não foram executados.
 
 PR local sugerido **docs(openspec): registrar descoberta e baseline CNT-001**, de `codex/cnt-001-baseline` para `codex/ux-ui-platform-modernization`. Revisar este relatório, ponteiros nas auditorias e readiness, e subdivisão do checklist. Rollback por reversão apenas do commit documental. Nenhuma mudança em código, contratos normativos, dados, dependências ou CI.
+
+## Revisão posterior do CNT-001
+
+A [revisão dos bloqueios](cnt-001-revisao.md) atualiza os resultados históricos acima. OpenSpec global e primeira carga Web com origens externas bloqueadas passaram. Android DEV e CI da revisão candidata seguem pendentes.

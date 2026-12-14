@@ -69,5 +69,6 @@ Implementação incremental; logos offline; analytics Dart puro; quality gates s
 - [x] CNT-001 — Fixar SHA, comparar branch/main e inventariar fontes, testes, ativos e pipelines no [relatório](cnt-001-baseline.md).
 - [x] CNT-001 — Mapear capacidades, divergências e mudanças concorrentes, executar a CLI e documentar a matriz de regressão.
 - [x] CNT-001 — Registrar análise, testes VM e Chromium, cobertura, compilação Web e tentativa Android DEV.
-- [ ] CNT-001 — Comprovar Android DEV e revisar o bloqueio de inicialização Web sem acesso a recursos externos.
+- [x] CNT-001 — Validar OpenSpec global, testes sintéticos e inicialização Web sem recursos externos conforme [revisão](cnt-001-revisao.md).
+- [ ] CNT-001 — Comprovar Android DEV e CI da revisão candidata.
 - [ ] CNT-001 — Validar o baseline completo e obter aceite da reconciliação. Consultar os bloqueios no relatório antes de CNT-002.

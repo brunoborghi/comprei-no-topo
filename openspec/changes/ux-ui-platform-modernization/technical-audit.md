@@ -17,3 +17,7 @@ P0 bloqueadores: checkout SHA, baseline executável, diff branch/main, leitura i
 ## Atualização CNT-001
 
 O [relatório de descoberta](cnt-001-baseline.md) atualiza esta fotografia inicial com revisões, inventário, cálculos, CLI, CI e matriz de regressão. A base permanece no mesmo SHA. Corrigimos duas premissas da leitura inicial. Lançamentos tem inclusão e consulta comprovadas no código, sem evidência de edição e exclusão de operações. A série Carteira é uma referência calibrada por proxies e não representa as capturas pessoais. O histórico já está implementado em main.
+
+## Revisão posterior do CNT-001
+
+A [revisão dos bloqueios](cnt-001-revisao.md) atualiza os resultados históricos acima. OpenSpec global e primeira carga Web com origens externas bloqueadas passaram. Android DEV e CI da revisão candidata seguem pendentes.

@@ -40,3 +40,8 @@
 - [ ] Reconciliar requisitos de Proventos/Lançamentos com baseline e domínio; homologar versões aprofundadas antes de implementar.
 - [ ] Inventariar disponibilidade de dados e aprovar metodologia/catálogo analítico transversal em analytics-depth.md; revisar referências HFD/HFP/HFI/HFR/HFT conforme escopo aprovado.
 - [ ] Homologar Eventos/Notícias com Agenda, Documentos e Notícias e contexto local de relevância.
+
+- [x] Registrar aprovação Advanced Investment Intelligence/HFE-01 e inclusão Focus (2026-12-14).
+- [ ] Homologar financial-analytics-catalog.md, inventariar dados, validar fórmulas e fases; reconciliar specs baseline.
+- [ ] Validar fonte oficial Focus, schema, cache e correspondência com publicação; homologar painel macro.
+- [ ] Homologar HFS-01 e revisar todas as telas com profundidade analítica; manter gate visual e contraste.

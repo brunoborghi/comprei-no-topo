@@ -47,14 +47,18 @@
 - [ ] Homologar HFS-01 e revisar todas as telas com profundidade analítica; manter gate visual e contraste.
 
 - [x] Registrar seis decisões de homologação Financial Analytics Catalog/HFS-01 (2026-12-14).
-- [ ] Homologar individualmente HFD-03/HFP-02/HFI-02/HFR-02/HFT-02/HFE-02/HFS-02, ambos temas, três viewports e estados; versionar referências finais após aprovação.
+- [x] Homologar referências sucessoras HFD-04/HFP-03/HFI-03/HFR-03/HFT-03/HFE-03/HFS-03; validação técnica de temas/viewports/estados pendente.
 - [ ] Validar fórmulas e cobertura P0/P1/P2, Focus integrado, BRL e moedas originais, preferências e metodologia versionada; reconciliar specs e executar validação OpenSpec.
 
 - [x] Registrar feedback Advanced Design Review de 2026-12-14: HFR-02/HFS-02 refine; demais cinco pending.
 - [x] Homologar HFR-03 com matriz de intensidade variável, legenda, zero versus indisponível, totais, filtros, detalhe, DY/YoC, renda recebida versus anunciada/estimada, máscara e responsividade.
 - [x] Homologar HFS-03 com navegação, busca, preferências, fontes, metodologias, privacidade, layouts e backup; confirmar refinamentos propostos com mantenedor.
-- [ ] Obter aprovação das cinco referências restantes; não iniciar implementação sem gate visual respectivo.
+- [x] Obter aprovação das cinco referências restantes (Final Design Review 2026-12-14).
 
 - [x] Registrar homologação HFR-03, heatmap, HFS-03 e profundidade adicional (2026-12-14, sem ajustes).
 - [ ] Validar tecnicamente heatmap, fórmulas adicionais, cobertura, privacidade, temas, responsividade e operações do Control Center; aprovação visual não encerra testes.
-- [ ] Reapresentar cinco telas restantes com profundidade aprovada e obter homologação individual.
+- [x] Reapresentar cinco telas restantes e obter homologação individual.
+
+- [x] Homologação final das sete áreas registrada em 2026-12-14; referências finais textuais versionadas.
+- [ ] Inventariar assets/logos, issuer_map e resolvedor existente; implementar componente CNT Asset Identity e testar mapeamento, fallback, temas, offline e privacidade.
+- [ ] Executar preparação técnica conforme implementation-readiness.md; obter aprovação das decisões técnicas abertas antes de alterar código.

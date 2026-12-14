@@ -43,3 +43,10 @@ A implementação do dashboard MUST seguir a referência references/hfd-02.md, c
 - GIVEN dashboard com texto ampliado ou largura reduzida
 - WHEN cards e controles são renderizados
 - THEN conteúdo reflui sem sobreposição ou perda de informação, preservando alvos de toque e máscara.
+
+### Requirement: Contraste semântico por tema
+Títulos, subtítulos, textos, ícones e estados MUST consumir tokens de foreground adequados à superfície e tema efetivo; MUST NOT herdar branco fixo em superfície clara com contraste insuficiente. Validar WCAG 2.2 AA (4,5:1 texto normal, 3:1 texto grande e componentes aplicáveis), inclusive overlays e estados interativos.
+#### Scenario: Alternância de tema
+- GIVEN Carteira ou Inteligência em tema escuro
+- WHEN usuário alterna para claro ou sistema resolve brilho claro
+- THEN títulos e textos usam foreground apropriado, permanecem legíveis e não exibem branco indevido.

@@ -28,8 +28,8 @@
 - [ ] Confirmar conta Play Console, identidade do app e requisitos aplicáveis antes de habilitar qualquer integração de publicação na loja.
 - [ ] Configurar Render Static Site independente no workspace do AIS, com auto-deploy desligado e publish path `build/web`.
 - [ ] Configurar `compreinotopo.borghi.dev.br` como domínio customizado no Render após validar os nameservers e obter o destino de DNS fornecido pelo Render.
-- [ ] Configurar secret `RENDER_DEPLOY_HOOK_URL` e etapa de deploy Web condicionada ao sucesso de todos os checks.
-- [ ] Separar deploy do Worker do pipeline Web, com secrets Cloudflare e falha explícita quando ausentes; exigir autorização explícita antes de executar deploy em produção.
+- [x] Configurar etapa de deploy Web condicionada ao sucesso de todos os checks e a `workflow_dispatch` na branch `main` com `deploy_web=true`; secret `RENDER_DEPLOY_HOOK_URL` permanece pendente e só será configurado com autorização explícita.
+- [x] Separar deploy do Worker do pipeline Web, com secrets Cloudflare e falha explícita quando ausentes; exigir `workflow_dispatch` na branch `main` com `deploy_worker=true` antes de executar deploy em produção.
 - [x] Documentar a estratégia de assinatura Android, geração local da chave permanente no Windows, proteção/backup e configuração futura de secrets em `docs/android-release-signing.md`.
 - [ ] Validar em ambiente não produtivo; obter autorização antes de qualquer deploy de produção ou publicação na loja.
 - [ ] Não criar, enviar ou publicar releases durante a atualização desta proposta; aguardar autorização explícita para a primeira release.

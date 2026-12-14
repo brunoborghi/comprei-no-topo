@@ -5,7 +5,12 @@
 - [ ] Validar geometria, variantes, contraste, fonte licenciada e exportações PNG/ICO; integrar ativos preservando nome e IDs.
 - [x] Aprovar protótipo, catálogo de 11 widgets, presets, layout responsivo, edição acessível, máscara persistente, confirmação de exportação e salvar/cancelar (2026-12-14).
 - [ ] Validar e aprovar breakpoints e destinos; esclarecer estado inicial da máscara e detalhes de gestão de layouts personalizados.
-- [ ] Comparar bibliotecas de gráficos e aprovar ADR.
+- [x] Registrar avaliação documental, arquitetura e ADR preliminar aprovados (2026-12-14).
+- [ ] Inventariar gráficos e executar POC FL Chart versus Graphic com dados sintéticos; validar licenças, medir e registrar resultados.
+- [ ] Aprovar ADR final após POC.
+- [ ] Implementar modelos, tokens, adapter e componentes P0; integrar máscara antes do renderer e alternativas acessíveis.
+- [ ] Implementar zoom, pan, crosshair, tooltip e seleção de séries conforme aplicabilidade; testar teclado/toque.
+- [ ] Migrar gráficos existentes incrementalmente; implementar P1 e avaliar P2 conforme dados e capacidade.
 - [ ] Implementar tokens, IBM Plex Sans licenciada, temas, densidade e componentes.
 - [ ] Implementar navegação adaptativa e compatibilidade de links.
 - [ ] Implementar registry dos 11 widgets e presets nativos; estados vazios/indisponíveis.

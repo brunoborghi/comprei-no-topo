@@ -4,7 +4,11 @@
 - [x] Versionar fontes SVG e tokens iniciais em assets/brand/v2.
 - [ ] Validar geometria, variantes, contraste, fonte licenciada e exportações PNG/ICO; integrar ativos preservando nome e IDs.
 - [x] Aprovar protótipo, catálogo de 11 widgets, presets, layout responsivo, edição acessível, máscara persistente, confirmação de exportação e salvar/cancelar (2026-12-14).
-- [ ] Validar e aprovar breakpoints e destinos; esclarecer estado inicial da máscara e detalhes de gestão de layouts personalizados.
+- [x] Aprovar Adaptive Experience e oito decisões funcionais (2026-12-14).
+- [ ] Validar breakpoints, links legados, destinos e overlays em Web/Android.
+- [ ] Produzir Visual Design System de alta fidelidade e validar Lucide/licença.
+- [ ] Produzir designs de alta fidelidade por tela, tema, viewport e estados; obter aprovação explícita antes da implementação respectiva.
+- [ ] Registrar referências versionadas e evidências de aprovação; não copiar protótipos conceituais como especificação final.
 - [x] Registrar avaliação documental, arquitetura e ADR preliminar aprovados (2026-12-14).
 - [ ] Inventariar gráficos e executar POC FL Chart versus Graphic com dados sintéticos; validar licenças, medir e registrar resultados.
 - [ ] Aprovar ADR final após POC.
@@ -15,8 +19,11 @@
 - [ ] Implementar navegação adaptativa e compatibilidade de links.
 - [ ] Implementar registry dos 11 widgets e presets nativos; estados vazios/indisponíveis.
 - [ ] Implementar múltiplos layouts locais, reflow, drag and drop e controles acessíveis; edição transacional com salvar/cancelar e reset.
-- [ ] Implementar máscara global persistente e confirmação por operação de exportação real.
+- [ ] Implementar gestão completa de layouts e confirmação de exclusão.
+- [ ] Implementar máscara inicial ativa, persistência, exportação visual mascarada e confirmação por operação de exportação real.
+- [ ] Validar que relatórios mascarados não revelam dados e não são backups restauráveis.
 - [ ] Testar persistência, cancelamento, resize, equivalência de controles, ausência de dados, máscara antes da renderização e exportação cancelada/confirmada.
 - [ ] Redesenhar Carteira, Proventos, Lançamentos, Eventos/Documentos/Notícias, Config e inteligência patrimonial existente.
+- [ ] Executar Design QA contra referências de alta fidelidade aprovadas; registrar divergências.
 - [ ] Validar acessibilidade, golden tests, resize, offline, migração de preferências, regressão de cálculos e privacidade.
 - [ ] Executar flutter analyze/test, builds Web e Android DEV; documentar evidências e pendências; abrir PR para revisão quando autorizado. Sem merge/deploy/release.

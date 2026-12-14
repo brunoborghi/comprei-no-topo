@@ -9,41 +9,52 @@
 
 ## Política de chaves
 
-A chave de release permanente deve ser gerada em uma máquina sob controle do mantenedor e armazenada fora do repositório, preferencialmente em armazenamento criptografado e com backup seguro. Não gere a chave permanente em runners efêmeros do GitHub Actions.
+A chave de release permanente será gerada no Windows do mantenedor, em ambiente sob seu controle, e armazenada fora do repositório. Mantenha o arquivo em diretório protegido, uma cópia de backup criptografada em local independente e as senhas em um gerenciador de segredos. Não gere a chave permanente em runners efêmeros do GitHub Actions.
 
 O repositório ignora `android/key.properties`, arquivos `.jks` e `.keystore`. Nunca faça commit desses arquivos, não os anexe a issues/PRs e não imprima senhas ou conteúdo Base64 em logs.
 
-## Gerar a chave permanente localmente
+## Gerar a chave permanente no Windows
 
-Em uma máquina confiável com JDK instalado, crie um diretório protegido fora do clone do repositório. Execute os comandos abaixo e informe as senhas nos prompts interativos do `keytool`:
+Pré-requisitos: JDK 17 instalado e `keytool` disponível no PATH. No PowerShell, confirme:
 
-```bash
-mkdir -p "$HOME/secure"
-chmod 700 "$HOME/secure"
+```powershell
+keytool -help
 ```
 
-```bash
-keytool -genkeypair -v \
-  -keystore "$HOME/secure/comprei-no-topo-release.jks" \
-  -storetype JKS \
-  -keyalg RSA \
-  -keysize 4096 \
-  -validity 10000 \
-  -alias compreinotopo
+Crie um diretório fora do clone do repositório e restrinja as permissões ao seu usuário:
+
+```powershell
+$secureDir = Join-Path $env:USERPROFILE "secure"
+New-Item -ItemType Directory -Force -Path $secureDir | Out-Null
+icacls $secureDir /inheritance:r
+icacls $secureDir /grant:r "$($env:USERNAME):(OI)(CI)F"
+$keystore = Join-Path $secureDir "comprei-no-topo-release.jks"
 ```
 
-Proteja o arquivo e mantenha pelo menos um backup criptografado em local independente. Guarde as senhas em um gerenciador de segredos. Perder a chave pode impedir atualizações compatíveis de APK distribuídos diretamente; a estratégia de assinatura da Google Play deve ser definida com cuidado antes do primeiro envio à loja.
+Gere o keystore. O `keytool` solicitará as senhas interativamente; não as coloque na linha de comando:
 
-Crie localmente `android/key.properties` (arquivo já ignorado pelo Git):
+```powershell
+keytool -genkeypair -v -keystore "$keystore" -storetype JKS -keyalg RSA -keysize 4096 -validity 10000 -alias compreinotopo
+```
+
+Confira se a chave foi criada e se o alias está correto. O comando solicitará a senha do keystore:
+
+```powershell
+keytool -list -v -keystore "$keystore" -alias compreinotopo
+```
+
+Faça backup criptografado do arquivo JKS em local independente. Guarde as senhas em um gerenciador de segredos. Perder a chave pode impedir atualizações compatíveis de APK distribuídos diretamente; a estratégia de assinatura da Google Play deve ser definida com cuidado antes do primeiro envio à loja.
+
+Crie localmente `android/key.properties` no clone do repositório (o arquivo já é ignorado pelo Git). Use barras normais no caminho Windows para evitar problemas de escape no arquivo Properties:
 
 ```properties
-storeFile=/caminho/absoluto/seguro/comprei-no-topo-release.jks
+storeFile=C:/Users/SEU_USUARIO/secure/comprei-no-topo-release.jks
 storePassword=SENHA_DO_KEYSTORE
 keyAlias=compreinotopo
 keyPassword=SENHA_DA_CHAVE
 ```
 
-Substitua os valores de exemplo localmente. Não compartilhe esse arquivo.
+Substitua os valores de exemplo localmente. Não compartilhe esse arquivo, as senhas nem o keystore. Não cole esses valores nesta conversa.
 
 ## GitHub Actions — configuração futura
 
@@ -54,16 +65,17 @@ Quando houver autorização para preparar o pipeline com a chave permanente, con
 - `ANDROID_KEY_ALIAS`: alias da chave.
 - `ANDROID_KEY_PASSWORD`: senha da chave.
 
-O workflow de release deverá decodificar o JKS em `$RUNNER_TEMP`, configurar `ANDROID_KEYSTORE_PATH` e as demais variáveis, executar Gradle com `REQUIRE_ANDROID_RELEASE_SIGNING=true`, e apagar o material temporário em um passo `if: always()`. Restringir o ambiente protegido a revisores/autorizadores apropriados. Nunca imprimir os valores dos secrets.
+O workflow de release deverá decodificar o JKS em `$RUNNER_TEMP`, configurar `ANDROID_KEYSTORE_PATH` e as demais variáveis, executar Gradle com `REQUIRE_ANDROID_RELEASE_SIGNING=true`, e apagar o material temporário em um passo `if: always()`. Restringir o ambiente protegido a revisores/autorizadores apropriados. Nunca imprimir os valores dos secrets. A configuração dos secrets depende de autorização explícita e não faz parte desta etapa.
 
 ## CI atual
 
-O workflow de validação gera uma chave temporária e descartável no runner para provar que APK e AAB podem ser assinados. Os artefatos são nomeados `android-ci-validation-only`, expiram em sete dias e **não são releases de distribuição**. Essa chave não é reutilizada e não deve ser confundida com a chave permanente do aplicativo.
+O workflow de validação gera uma chave temporária e descartável no runner para provar que APK e AAB podem ser assinados. Os artefatos são nomeados `android-ci-validation-only`, expiram por sete dias e **não são releases de distribuição**. Essa chave não é reutilizada e não deve ser confundida com a chave permanente do aplicativo.
 
-O Gradle mantém fallback para a chave debug em builds locais sem configuração de release, mas o pipeline pode ativar `REQUIRE_ANDROID_RELEASE_SIGNING=true`; nesse modo, a compilação falha se a configuração de assinatura estiver ausente.
+O Gradle aceita `android/key.properties` ou variáveis de ambiente. O pipeline de CI ativa `REQUIRE_ANDROID_RELEASE_SIGNING=true`; nesse modo, a compilação falha se a configuração de assinatura estiver ausente. Builds locais sem configuração ainda podem usar a chave debug; o comportamento padrão para builds release locais oficiais será confirmado antes da primeira distribuição.
 
 ## Estado desta mudança
 
+- Geração da chave permanente no Windows aprovada pelo mantenedor, mas ainda não executada.
 - Nenhuma chave permanente foi gerada por esta automação.
 - Nenhum secret foi cadastrado no GitHub.
 - Nenhuma GitHub Release foi criada ou publicada.

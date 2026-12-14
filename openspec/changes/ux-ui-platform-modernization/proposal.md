@@ -8,6 +8,9 @@ Identidade, tokens, componentes, navegação, Resumo, Carteira, Proventos, Lanç
 ## Non-goals
 Sem backend, login, analytics, sincronização, transmissão de snapshots, alteração de cálculos financeiros, IDs de aplicação, signing, infraestrutura ou deploy. Preservar contratos locais e links existentes. Nenhum dado real em testes ou evidências.
 ## Gates
-Aprovar logotipo final, composição e regras de personalização do dashboard, breakpoints e escolha de gráficos antes das respectivas implementações. Não confundir aprovação da direção com aprovação desses detalhes. Submeter proposta ao mantenedor antes de editar código. Atualizar diretrizes conflitantes de openspec/project.md e specs baseline quando aprovado e arquivado.
+Validar tecnicamente os ativos de marca e aprovar breakpoints e escolha de gráficos antes das respectivas implementações. Não confundir aprovação da direção com aprovação desses detalhes. Submeter proposta ao mantenedor antes de editar código. Atualizar diretrizes conflitantes de openspec/project.md e specs baseline quando aprovado e arquivado.
 ## Aprovação de identidade — 2026-12-14
-Conceito C Topo em Destaque e painel v2.0 aprovados pelo mantenedor. Fontes vetoriais em assets/brand/v2; integração e validação técnica pendentes. Gates de dashboard, breakpoints, máscara e gráficos permanecem.
+Conceito C Topo em Destaque e painel v2.0 aprovados pelo mantenedor. Fontes vetoriais em assets/brand/v2; integração e validação técnica pendentes. Gates de breakpoints e gráficos permanecem.
+
+## Aprovação do dashboard — 2026-12-14
+Mantenedor aprovou protótipo interativo e catálogo de 11 widgets; layout responsivo compartilhado, drag and drop com controles acessíveis, três presets nativos e múltiplos layouts personalizados, última preferência de máscara persistida, confirmação explícita para exportar valores reais com máscara ativa, salvar/cancelar edição. Fonte: aprovação explícita nesta conversa. Protótipo usa dados fictícios e não constitui implementação Flutter. Ver design.md e specs/portfolio-overview/spec.md.

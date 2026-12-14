@@ -10,3 +10,6 @@ Leitura de main: pubspec.yaml declara Dart ^3.14.3, material_ui ^1.1.0, fl_chart
 5. P1/P2 por catálogo, sem inventar histórico; Design QA sete telas, ambos temas e três viewports, estados, offline, privacidade, regressão, Web/Android DEV. PR para revisão, sem merge/deploy/release.
 ## Gates e decisões abertas
 POC/ADR final, inventário e cobertura, fórmulas e tratamento de lacunas, licença/origem dos logos existentes e cobertura de instrumentos novos, fonte Focus, estratégia de integração com histórico. Proposta técnica: catálogo offline existente como padrão, sem novo provider remoto; dimensões 24/32/40 dp conforme contexto, validar visual e fallback. Não coletar dados financeiros ou credenciais. Não executar migração destrutiva. Preparação não autoriza implementação automática; mantenedor revisa decisões e plano.
+
+## Technical Readiness Review — aprovado 2026-12-14
+Implementação incremental; logos offline; analytics Dart puro; quality gates strict por pacote; PRs pequenos. Auditoria estática inicial em technical-audit.md e plano CNT-001–016 em codex-execution-plan.md. Baseline dinâmico, reconciliação integral, POC/ADR e testes pendentes; não iniciar implementação funcional antes dos gates.

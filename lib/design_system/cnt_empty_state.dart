@@ -2,16 +2,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// Título factual. A segunda linha, se existir, é seca. Sem piada.
+/// Título nomeia o vazio. A segunda linha pode ser o humor leve da tabela.
+/// Erro, importação e cotação bloqueada não usam este widget para piada.
 class CntEmptyState extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData icon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
   const CntEmptyState({
     super.key,
     required this.title,
     this.subtitle,
     this.icon = Icons.inbox_outlined,
+    this.actionLabel,
+    this.onAction,
   });
 
   @override
@@ -53,6 +58,10 @@ class CntEmptyState extends StatelessWidget {
                 color: t.textSecondary,
               ),
             ),
+          ],
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 12),
+            TextButton(onPressed: onAction, child: Text(actionLabel!)),
           ],
         ],
       ),

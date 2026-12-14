@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../empty_copy.dart';
 import '../bench.dart';
 import '../format.dart';
 import '../state.dart';
@@ -226,11 +227,12 @@ class _RentabCardState extends State<RentabCard> {
           SizedBox(
             height: wide ? 300 : 240,
             child: shown.isEmpty
-                ? Center(
-                    child: Text(
-                      'Selecione ao menos uma série',
-                      style: TextStyle(color: p.muted),
-                    ),
+                ? CntEmptyState(
+                    title: emptySerieGrafico.title,
+                    subtitle: emptySerieGrafico.subtitle,
+                    actionLabel: emptySerieGrafico.action,
+                    onAction: () => setState(() => visible.addAll(keys)),
+                    icon: Icons.show_chart_rounded,
                   )
                 : LineChart(
                     LineChartData(

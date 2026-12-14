@@ -162,7 +162,11 @@ void main() {
         ),
       ];
       await tester.pump();
-      expect(find.text('Nenhum evento futuro na carteira'), findsOneWidget);
+      expect(find.text('Nenhum evento futuro na carteira.'), findsOneWidget);
+      expect(
+        find.text('A agenda está mais quieta que o grupo. Ver agenda continua aí.'),
+        findsOneWidget,
+      );
       expect(find.text('ZZZZ'), findsNothing);
       expect(find.byKey(const Key('ver-agenda')), findsOneWidget);
       expect(find.text('Demonstração'), findsNothing);
@@ -216,6 +220,12 @@ void main() {
       await tester.enterText(find.byKey(const Key('eventos-search')), 'ZZZZ9');
       await tester.pump();
       expect(find.text('Nenhum evento com esse filtro.'), findsOneWidget);
+      expect(
+        find.text(
+          'O recorte ficou exigente. As datas dos proventos locais continuam na agenda quando o filtro deixa.',
+        ),
+        findsOneWidget,
+      );
       await tester.enterText(find.byKey(const Key('eventos-search')), 'PETR4');
       await tester.pump();
       expect(find.text('VALE3'), findsNothing);
@@ -226,9 +236,13 @@ void main() {
       await tester.tap(find.byKey(const Key('eventos-class-renda_fixa')));
       await tester.pump();
       expect(find.byKey(const Key('eventos-class-note')), findsOneWidget);
-      expect(find.textContaining('não tem protocolo CVM'), findsOneWidget);
+      expect(find.text('O topo não insiste. Essa classe fica de fora da CVM.'), findsOneWidget);
+      expect(find.text('Ver outras classes'), findsOneWidget);
       expect(find.textContaining('CORS'), findsNothing);
       expect(find.textContaining('erro de rede'), findsNothing);
+      await tester.tap(find.text('Ver outras classes'));
+      await tester.pump();
+      expect(find.byKey(const Key('eventos-class-note')), findsNothing);
 
       await tester.tap(find.byKey(const Key('eventos-class-todas')));
       await tester.pump();

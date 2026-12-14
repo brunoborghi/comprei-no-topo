@@ -1,14 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../empty_copy.dart';
 import '../events_projection.dart';
+import '../format.dart';
 import '../links.dart';
 import '../models.dart';
+import '../notice_router.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
 class EventosScaffold extends StatelessWidget {
-  const EventosScaffold({super.key});
+  final int initialSegment;
+  const EventosScaffold({super.key, this.initialSegment = 0});
 
   @override
   Widget build(BuildContext context) {
@@ -21,21 +25,41 @@ class EventosScaffold extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         title: const Text('Eventos'),
       ),
-      body: const EventosPage(inShell: false),
+      body: EventosPage(inShell: false, initialSegment: initialSegment),
     );
   }
 }
 
 class EventosPage extends StatefulWidget {
   final bool inShell;
-  const EventosPage({super.key, this.inShell = true});
+  final int initialSegment;
+  const EventosPage({super.key, this.inShell = true, this.initialSegment = 0});
 
   @override
   State<EventosPage> createState() => _EventosPageState();
 }
 
 class _EventosPageState extends State<EventosPage> {
-  int segment = 0;
+  late int segment;
+
+  @override
+  void initState() {
+    super.initState();
+    segment = NoticeRouter.segment ?? widget.initialSegment;
+    NoticeRouter.events.addListener(_onNoticeRoute);
+  }
+
+  @override
+  void dispose() {
+    NoticeRouter.events.removeListener(_onNoticeRoute);
+    super.dispose();
+  }
+
+  void _onNoticeRoute() {
+    final next = NoticeRouter.segment;
+    if (next == null || !mounted) return;
+    setState(() => segment = next);
+  }
   String query = '';
   String? assetClass;
   String? eventType;
@@ -117,6 +141,19 @@ class _EventosPageState extends State<EventosPage> {
                     ? null
                     : () => st.refreshFeed(previousYear: true),
                 child: const Text('Buscar ano anterior'),
+              ),
+            if (!st.feed.isWeb &&
+                st.s.workerUrl.trim().isEmpty &&
+                st.s.positions.any(
+                  (position) =>
+                      position.assetClass == 'fiis' && st.isActive(position),
+                ))
+              TextButton(
+                key: const Key('eventos-metered'),
+                onPressed: st.feed.refreshing
+                    ? null
+                    : () => st.refreshFeed(allowMeteredLarge: true),
+                child: const Text('Baixar agora nos dados móveis'),
               ),
           ],
         ),
@@ -287,10 +324,10 @@ class _EventosPageState extends State<EventosPage> {
     );
     final groups = groupAgenda(filtered, st.feed.clock, recorte: recorte);
     if (groups.upcoming.isEmpty && groups.recent.isEmpty) {
-      return const CntEmptyState(
-        key: Key('eventos-empty'),
-        title: 'Nenhum evento com esse filtro.',
-        subtitle: 'A projeção dos proventos locais continua na agenda quando o filtro permite.',
+      return CntEmptyState(
+        key: const Key('eventos-empty'),
+        title: emptyAgendaFiltro.title,
+        subtitle: emptyAgendaFiltro.subtitle,
         icon: Icons.event_busy_outlined,
       );
     }
@@ -329,20 +366,29 @@ class _EventosPageState extends State<EventosPage> {
       issuers: AppScope.of(context).feed.issuers,
     )..sort((a, b) => b.occursOn.compareTo(a.occursOn));
     if (docs.isEmpty) {
+      final copy = demo ? emptyDocsDemo : emptyDocsCache;
       return CntEmptyState(
         key: const Key('eventos-empty'),
-        title: demo
-            ? 'Nenhum documento de demonstração com esse filtro.'
-            : 'Nenhum documento CVM em cache.',
-        subtitle: demo
-            ? 'Os exemplos fictícios usam os tickers da carteira demo.'
-            : 'No Android, atualize para buscar o IPE. Na Web, o navegador não alcança a CVM.',
+        title: copy.title,
+        subtitle: copy.subtitle,
         icon: Icons.description_outlined,
+        actionLabel: copy.action,
+        onAction: copy.action == null
+            ? null
+            : () => AppScope.of(context).refreshFeed(allowMeteredLarge: false),
       );
     }
     return CntSectionCard(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Column(children: [for (final event in docs) _EventRow(event)]),
+      child: Column(
+        children: [
+          for (final event in docs)
+            if (event.eventType == 'informe_mensal')
+              _InformeCard(event)
+            else
+              _EventRow(event),
+        ],
+      ),
     );
   }
 
@@ -355,15 +401,19 @@ class _EventosPageState extends State<EventosPage> {
           item.title.toUpperCase().contains(needle);
     }).toList();
     if (visible.isEmpty) {
+      final filtered = needle.isNotEmpty || category != null;
+      final copy = filtered
+          ? emptyNoticiasFiltro
+          : (demo ? emptyNoticiasDemo : emptyNoticiasVazia);
       return CntEmptyState(
         key: const Key('eventos-empty'),
-        title: needle.isNotEmpty
-            ? 'Nenhuma manchete cita esse ticker.'
-            : 'Nenhuma notícia da carteira ativa.',
-        subtitle: demo
-            ? 'O exemplo só traz manchetes fictícias dos tickers da demo.'
-            : 'Atualize no Android para buscar o RSS. Na Web, o navegador não alcança o feed.',
+        title: copy.title,
+        subtitle: copy.subtitle,
         icon: Icons.newspaper_outlined,
+        actionLabel: copy.action,
+        onAction: copy.action == null
+            ? null
+            : () => AppScope.of(context).refreshFeed(),
       );
     }
     return CntSectionCard(
@@ -383,9 +433,11 @@ class _EventosPageState extends State<EventosPage> {
     final label = metaOf(assetClass).label;
     return CntEmptyState(
       key: const Key('eventos-class-note'),
-      title: '$label não tem protocolo CVM nesta agenda.',
-      subtitle: 'Não é uma falha de rede. As datas de provento, quando existem, aparecem nas outras classes.',
+      title: emptyClasseTitle(label),
+      subtitle: emptyClasseSubtitle,
       icon: Icons.info_outline_rounded,
+      actionLabel: emptyClasseAction,
+      onAction: () => setState(() => this.assetClass = null),
     );
   }
 
@@ -400,6 +452,64 @@ class _EventosPageState extends State<EventosPage> {
           color: context.cnt.textSecondary,
           letterSpacing: .4,
         ),
+      ),
+    );
+  }
+}
+
+class _InformeCard extends StatelessWidget {
+  final CorporateEvent event;
+  const _InformeCard(this.event);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.cnt;
+    final patrimonio = event.patrimonioLiquido == null
+        ? '—'
+        : brl(event.patrimonioLiquido!);
+    final resultado = event.resultadoTrimestral == null
+        ? '—'
+        : '${brl(event.resultadoTrimestral!)} · ${event.resultadoRotulo}';
+    final vacancia = switch (event.vacanciaEstado) {
+      'nao_aplica' => 'não se aplica',
+      'numero' when event.vacanciaPercent != null => pct(
+        event.vacanciaPercent!,
+        d: 1,
+      ),
+      _ => '—',
+    };
+    return Padding(
+      key: ValueKey('informe-${event.ticker}-${event.occursOn}'),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${event.ticker} · Informe mensal',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: theme.textPrimary,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            event.title,
+            style: TextStyle(
+              fontSize: 13,
+              color: theme.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Competência ${formatCalendarDate(event.occursOn)}',
+            style: numStyle(context, size: 13),
+          ),
+          Text('Patrimônio $patrimonio', style: numStyle(context, size: 13)),
+          Text('Resultado $resultado', style: numStyle(context, size: 13)),
+          Text('Vacância $vacancia', style: numStyle(context, size: 13)),
+        ],
       ),
     );
   }

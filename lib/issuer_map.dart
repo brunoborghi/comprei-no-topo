@@ -8,6 +8,7 @@ class Issuer {
   final String cnpj;
   final String cvmCode;
   final String shortName;
+  final String situation;
 
   const Issuer({
     required this.ticker,
@@ -15,6 +16,7 @@ class Issuer {
     required this.cnpj,
     required this.cvmCode,
     required this.shortName,
+    this.situation = '',
   });
 
   factory Issuer.fromJson(Map<String, dynamic> json) => Issuer(
@@ -23,6 +25,7 @@ class Issuer {
     cnpj: normalizeCnpj((json['cnpj'] ?? '').toString()),
     cvmCode: (json['cvmCode'] ?? '').toString().trim(),
     shortName: (json['shortName'] ?? '').toString().trim(),
+    situation: (json['situation'] ?? '').toString().trim(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -31,6 +34,7 @@ class Issuer {
     'cnpj': cnpj,
     'cvmCode': cvmCode,
     'shortName': shortName,
+    if (situation.isNotEmpty) 'situation': situation,
   };
 }
 

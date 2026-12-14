@@ -49,3 +49,26 @@ Future<void> clearFeed() async {
   final file = await _feedFile();
   if (await file.exists()) await file.delete();
 }
+
+Future<File> _noticeFile() async {
+  final dir = await getApplicationDocumentsDirectory();
+  return File('${dir.path}/comprei_no_topo_notices.json');
+}
+
+Future<String?> readNotices() async {
+  final file = await _noticeFile();
+  if (!await file.exists()) return null;
+  return file.readAsString();
+}
+
+Future<void> writeNotices(String data) async {
+  final file = await _noticeFile();
+  final tmp = File('${file.path}.tmp');
+  await tmp.writeAsString(data, flush: true);
+  await tmp.rename(file.path);
+}
+
+Future<void> clearNotices() async {
+  final file = await _noticeFile();
+  if (await file.exists()) await file.delete();
+}

@@ -1,0 +1,108 @@
+name: Worker
+
+on:
+  pull_request:
+    paths:
+      - "worker/**"
+      - "tool/fetch_fii_extract.py"
+      - ".github/workflows/worker.yml"
+  push:
+    branches: [main]
+    paths:
+      - "worker/**"
+      - ".github/workflows/worker.yml"
+      - "tool/fetch_fii_extract.py"
+  workflow_dispatch:
+    inputs:
+      deploy_worker:
+        description: "Autoriza o deploy do Worker em produção na Cloudflare"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic ${auth}"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            ref="refs/pull/${{ github.event.pull_request.number }}/head"
+          else
+            ref="refs/heads/${{ github.ref_name }}"
+          fi
+          git fetch --depth=1 origin "+${ref}:refs/remotes/origin/selected"
+          git checkout --detach refs/remotes/origin/selected
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Testes do Worker
+        working-directory: worker
+        run: npm test
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Self-test do extrator CVM
+        run: python3 tool/fetch_fii_extract.py --self-test
+
+  deploy:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_worker == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar segredos
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_AUTH_TOKEN: ${{ secrets.WORKER_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN ausente"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::CLOUDFLARE_ACCOUNT_ID ausente"; exit 1; }
+          test -n "$WORKER_AUTH_TOKEN" || { echo "::error::WORKER_AUTH_TOKEN ausente"; exit 1; }
+
+      - name: Checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic ${auth}"
+          ref="${{ github.ref_name }}"
+          git fetch --depth=1 origin "+refs/heads/${ref}:refs/remotes/origin/${ref}"
+          git checkout --detach "refs/remotes/origin/${ref}"
+
+      - name: Extrato público de FII
+        run: |
+          set -euo pipefail
+          python3 tool/fetch_fii_extract.py --download --year "$(date -u +%Y)" --out worker/src/fii-extract.js
+
+      - name: Publicar
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_AUTH_TOKEN: ${{ secrets.WORKER_AUTH_TOKEN }}
+          WRANGLER_LOG: warn
+        run: |
+          set -euo pipefail
+          cd worker
+          npx --yes wrangler@4.54.0 deploy 2>&1 | sed -E 's/[0-9a-fA-F]{32}/[redacted]/g'
+          printf '%s' "$WORKER_AUTH_TOKEN" | npx --yes wrangler@4.54.0 secret put WORKER_AUTH_TOKEN >/dev/null

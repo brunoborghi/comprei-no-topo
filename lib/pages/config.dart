@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
+import 'config_live.dart';
 import '../state.dart';
 import '../storage.dart' show storageLabel;
 import '../theme.dart';
@@ -295,6 +296,10 @@ class ConfigPage extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        const LiveDataCard(),
+        const SizedBox(height: 16),
+        const NoticesCard(),
         const SizedBox(height: 16),
         CntSectionCard(
           child: Column(

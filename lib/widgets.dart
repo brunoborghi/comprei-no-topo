@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'design_system/design_system.dart';
+import 'empty_copy.dart';
 import 'format.dart';
 import 'models.dart';
 import 'state.dart';
@@ -353,9 +354,9 @@ void showAssetSheet(BuildContext context, Position pos) {
             ),
             const SizedBox(height: 8),
             if (txns.isEmpty)
-              const CntEmptyState(
-                title: 'Nenhum lançamento.',
-                subtitle: 'Nada lançado neste ativo.',
+              CntEmptyState(
+                title: emptyFolhaLancamentos.title,
+                subtitle: emptyFolhaLancamentos.subtitle,
                 icon: Icons.receipt_long_outlined,
               ),
             for (final txn in txns.take(300)) ...[

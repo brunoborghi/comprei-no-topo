@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'design_system/brand_mark.dart';
 import 'design_system/cnt_app_shell.dart';
+import 'notice_bind.dart';
 import 'state.dart';
 import 'theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  installNoticeHooks();
   final st = AppState();
   st.load();
   runApp(AppScope(state: st, child: const CompreiApp()));

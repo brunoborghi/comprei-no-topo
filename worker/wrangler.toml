@@ -1,0 +1,8 @@
+name = "comprei-no-topo"
+main = "src/index.js"
+compatibility_date = "2026-12-13"
+workers_dev = true
+
+# Conta e bearer não ficam neste arquivo.
+# CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_API_TOKEN vêm do ambiente do workflow.
+# WORKER_AUTH_TOKEN é um secret, gravado com `wrangler secret put`.

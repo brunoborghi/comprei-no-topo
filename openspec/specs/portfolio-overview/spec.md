@@ -88,7 +88,7 @@ The user MUST be able to switch between the dark navy theme and the light theme 
 
 ### Requirement: Card de próximos eventos no Resumo
 
-O Resumo SHALL mostrar um card "Próximos eventos" imediatamente depois da grade de KPIs, na largura do conteúdo, no celular e no desktop. O card SHALL listar no máximo três eventos `isUpcoming` das posições ativas, o mais próximo primeiro. Cada linha SHALL mostrar a data, o ticker e o título. O card SHALL oferecer um controle "Ver agenda" que abre a tela Eventos definida na capacidade `events-calendar-and-news`. Enquanto `source.kind` é `demo` e os eventos exibidos vêm do exemplo embarcado, o card SHALL dizer que é demonstração. Se não houver evento futuro, o card SHALL dizer que não há evento futuro na carteira e SHALL manter o controle "Ver agenda". Falha de atualização SHALL NOT apagar o card se ainda existirem eventos para mostrar.
+O Resumo SHALL mostrar um card "Próximos eventos" imediatamente depois da grade de KPIs, na largura do conteúdo, no celular e no desktop. O card SHALL listar no máximo três eventos `isUpcoming` das posições ativas, o mais próximo primeiro. Cada linha SHALL mostrar a data, o ticker e o título. O card SHALL oferecer um controle "Ver agenda" que abre a tela Eventos definida na capacidade `events-calendar-and-news`. Enquanto `source.kind` é `demo` e os eventos exibidos vêm do exemplo embarcado, o card SHALL dizer que é demonstração. Se não houver evento futuro, o card SHALL usar o texto `resumo-eventos` da capacidade `design-system-and-branding`: título "Nenhum evento futuro na carteira." e segunda linha "A agenda está mais quieta que o grupo. Ver agenda continua aí." O controle "Ver agenda" SHALL permanecer. Falha de atualização SHALL NOT apagar o card se ainda existirem eventos para mostrar.
 
 #### Scenario: Três próximos na demo
 
@@ -100,7 +100,8 @@ O Resumo SHALL mostrar um card "Próximos eventos" imediatamente depois da grade
 
 - **GIVEN** uma carteira cujos eventos estão todos no passado
 - **WHEN** o Resumo está visível
-- **THEN** o card informa que não há evento futuro e o controle "Ver agenda" ainda abre Eventos
+- **THEN** o card mostra "Nenhum evento futuro na carteira." e "A agenda está mais quieta que o grupo. Ver agenda continua aí."
+- **THEN** o controle "Ver agenda" ainda abre Eventos
 
 #### Scenario: Posição inativa
 

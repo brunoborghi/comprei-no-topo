@@ -25,9 +25,9 @@ Estabelecer GitHub Actions como orquestrador de validação e publicação, Rend
 ## Objetivos
 
 - Validar em Pull Requests: Flutter analyze, Flutter tests, build Web, build APK, build AAB, testes do Worker e self-test do extrator CVM.
-- Publicar o site Flutter Web no Render somente após a validação da branch principal, usando um deploy hook guardado em GitHub Actions Secrets.
+- Publicar o site Flutter Web no Render somente após a validação completa e acionamento manual explícito em `workflow_dispatch` na branch principal, com confirmação booleana `deploy_web=true` e deploy hook guardado em GitHub Actions Secrets.
 - Manter o Render Static Site sem auto-deploy direto do Git, para que a publicação dependa do resultado do workflow.
-- Publicar o Cloudflare Worker somente após testes do Worker e validação do extrator; ausência de secrets deve falhar explicitamente.
+- Publicar o Cloudflare Worker somente após testes do Worker e validação do extrator, por acionamento manual explícito em `workflow_dispatch` na branch principal com confirmação booleana `deploy_worker=true`; ausência de secrets deve falhar explicitamente.
 - Gerar APKs assinados por ABI em GitHub Releases versionadas, com checksum e vínculo ao commit/tag.
 - Usar `com.compreinotopo.app` como applicationId Android, preservando-o após a adoção e evitando alterações futuras incompatíveis.
 - Configurar Gradle para aceitar keystore local ignorado pelo Git ou variáveis de ambiente, com modo estrito que falha se a assinatura de release for obrigatória e estiver ausente.
@@ -50,8 +50,8 @@ Estabelecer GitHub Actions como orquestrador de validação e publicação, Rend
 
 ## Arquitetura e fluxo propostos
 
-1. **Web:** Render Static Site no workspace já utilizado pelo AIS, conectado ao repositório `brunoborghi/comprei-no-topo`, branch `main`, build `bash tool/build_web_release.sh`, publish path `build/web`, auto-deploy desabilitado e domínio `compreinotopo.borghi.dev.br`. GitHub Actions dispara o deploy via deploy hook após todos os checks passarem.
-2. **Worker:** Cloudflare permanece independente do Render. Deploy apenas no push em `main` ou acionamento manual, sempre depois de testes. Secrets ficam exclusivamente no GitHub Actions.
+1. **Web:** Render Static Site no workspace já utilizado pelo AIS, conectado ao repositório `brunoborghi/comprei-no-topo`, branch `main`, build `bash tool/build_web_release.sh`, publish path `build/web`, auto-deploy desabilitado e domínio `compreinotopo.borghi.dev.br`. GitHub Actions só dispara o deploy via deploy hook após todos os checks passarem e uma execução manual em `workflow_dispatch` na branch `main` com `deploy_web=true`.
+2. **Worker:** Cloudflare permanece independente do Render. Deploy somente por acionamento manual em `workflow_dispatch` na branch `main` com `deploy_worker=true`, sempre depois de testes. Push em `main` não publica automaticamente. Secrets ficam exclusivamente no GitHub Actions.
 3. **Android / GitHub Releases:** tags versionadas geram APKs assinados por ABI, checksums e notas de release com commit de origem.
 4. **Android / Google Play readiness:** CI também gera AAB; signing config, versionamento, metadados e documentação de privacidade são preparados. Publicação na loja fica desabilitada até a conta, cadastro, trilha e autorização serem confirmados.
 5. **Ambientes:** validar primeiro em preview/ambiente de homologação, sem apontar `workerUrl` no snapshot demo nem habilitar integração automaticamente. Produção só após aprovação explícita.
@@ -59,8 +59,8 @@ Estabelecer GitHub Actions como orquestrador de validação e publicação, Rend
 ## Critérios de sucesso
 
 - Um PR sem sucesso em qualquer check não publica Web nem Worker.
-- Um push aprovado em `main` pode disparar a publicação Web no Render sem intervenção manual, usando um segredo de deploy hook.
-- A publicação do Worker falha de forma visível se faltar qualquer segredo ou se os testes/extrator falharem.
+- Uma execução manual de `workflow_dispatch` em `main` com `deploy_web=true` dispara a publicação Web no Render após os checks, usando um segredo de deploy hook.
+- A publicação do Worker exige `workflow_dispatch` em `main` com `deploy_worker=true` e falha de forma visível se faltar qualquer segredo ou se os testes/extrator falharem.
 - Uma tag `vX.Y.Z` gera APKs assinados por ABI, checksums e uma GitHub Release rastreável.
 - O applicationId dos artefatos Android é `com.compreinotopo.app`.
 - A chave permanente de release é gerada e armazenada fora do repositório, com acesso restrito, backup/recuperação documentados e sem exposição em logs; os testes de CI usam apenas uma chave temporária descartável.

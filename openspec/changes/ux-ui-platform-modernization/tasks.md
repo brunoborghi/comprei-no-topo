@@ -31,3 +31,7 @@
 
 - [x] Homologar HFD-02 (desktop, tablet/mobile, hierarquia, temas, iconografia, espaçamentos e contrato visual; 2026-12-14) e versionar referência textual/wireframe.
 - [ ] Homologar Carteira e Inteligência; validar implementação HFD-02 com Design QA.
+
+- [x] Aprovar direção funcional HFP-01/HFI-01 e cinco decisões (2026-12-14).
+- [ ] Corrigir títulos brancos no tema claro, verificar foreground por superfície/estado, contraste WCAG 2.2 AA e reapresentar HFP/HFI para homologação visual final.
+- [ ] Implementar posições adaptativas, detalhe adaptativo, quatro abas analíticas, insights contextuais e preferências locais de colunas após homologação.

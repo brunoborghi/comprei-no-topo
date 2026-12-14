@@ -1,27 +1,72 @@
-# Assinatura Android de release
+# Assinatura Android: DEV e produção
 
 ## Identidade do aplicativo
 
-- `applicationId`: `com.compreinotopo.app`
-- `namespace`: `com.compreinotopo.app`
-- A classe `MainActivity` já utiliza o pacote Kotlin correspondente.
-- Não altere o applicationId depois da primeira distribuição pública: ele identifica o aplicativo para Android e para a Google Play.
+- Produção: `applicationId=com.compreinotopo.app`.
+- DEV: `applicationId=com.compreinotopo.app.dev`, aplicado automaticamente ao build Android `debug`.
+- O sufixo DEV permite manter as duas instalações lado a lado no mesmo aparelho.
+- Não altere o applicationId de produção depois da primeira distribuição pública.
 
 ## Política de chaves
 
-A chave de release permanente será gerada no Windows do mantenedor, em ambiente sob seu controle, e armazenada fora do repositório. Mantenha o arquivo em diretório protegido, uma cópia de backup criptografada em local independente e as senhas em um gerenciador de segredos. Não gere a chave permanente em runners efêmeros do GitHub Actions.
+Há duas identidades criptográficas independentes:
 
-O repositório ignora `android/key.properties`, arquivos `.jks` e `.keystore`. Nunca faça commit desses arquivos, não os anexe a issues/PRs e não imprima senhas ou conteúdo Base64 em logs.
+1. **DEV:** chave estável e dedicada a builds de desenvolvimento. Pode ser usada no computador Windows e no GitHub Actions para que APKs sucessivos atualizem a instalação DEV sem reinstalação. Não reutilizar em produção.
+2. **Produção:** chave definitiva, mantida sob controle do mantenedor e gerada no Windows antes da primeira distribuição pública. Nunca gerar em runners efêmeros.
 
-## Gerar a chave permanente no Windows
+O repositório ignora `android/key.properties`, `android/dev-key.properties`, arquivos `.jks` e `.keystore`. Nunca faça commit desses arquivos, não os anexe a issues/PRs e não imprima senhas ou conteúdo Base64 em logs.
 
-Pré-requisitos: JDK 17 instalado e `keytool` disponível no PATH. No PowerShell, confirme:
+## Gerar a chave DEV no Windows
+
+Pré-requisitos: JDK 17 instalado e `keytool` disponível no PATH. No PowerShell:
 
 ```powershell
 keytool -help
+$secureDir = Join-Path $env:USERPROFILE "secure"
+New-Item -ItemType Directory -Force -Path $secureDir | Out-Null
+icacls $secureDir /inheritance:r
+icacls $secureDir /grant:r "$($env:USERNAME):(OI)(CI)F"
+$devKeystore = Join-Path $secureDir "comprei-no-topo-dev.jks"
+keytool -genkeypair -v -keystore "$devKeystore" -storetype JKS -keyalg RSA -keysize 3072 -validity 10000 -alias compreinotopo-dev
 ```
 
-Crie um diretório fora do clone do repositório e restrinja as permissões ao seu usuário:
+O `keytool` solicita as senhas interativamente. Não as coloque na linha de comando. Guarde o JKS e as senhas em locais protegidos; faça backup criptografado. A chave DEV não deve ser usada para assinar builds de produção.
+
+Crie localmente `android/dev-key.properties` no clone do repositório:
+
+```properties
+storeFile=C:/Users/SEU_USUARIO/secure/comprei-no-topo-dev.jks
+storePassword=SENHA_DO_KEYSTORE
+keyAlias=compreinotopo-dev
+keyPassword=SENHA_DA_CHAVE
+```
+
+O arquivo é ignorado pelo Git. Com ele, `flutter build apk --debug` gera o app DEV assinado com a chave estável. Sem ele, o Android usa a debug key local da máquina; essa instalação só é update-compatible enquanto a mesma debug key for reutilizada.
+
+## GitHub Actions — APK DEV
+
+O workflow gera um APK DEV separado, com applicationId `com.compreinotopo.app.dev`, e publica o artefato `android-dev` com retenção de 30 dias.
+
+Para que os APKs DEV gerados pelo CI sejam atualizáveis entre execuções, configure manualmente os seguintes GitHub Actions repository secrets (ou secrets equivalentes em um Environment usado pelo workflow):
+
+- `ANDROID_DEV_KEYSTORE_BASE64`: conteúdo Base64 do JKS DEV.
+- `ANDROID_DEV_KEYSTORE_PASSWORD`: senha do keystore.
+- `ANDROID_DEV_KEY_ALIAS`: alias `compreinotopo-dev`.
+- `ANDROID_DEV_KEY_PASSWORD`: senha da chave.
+
+O workflow falha se apenas parte dos quatro secrets estiver configurada. Se nenhum estiver configurado, o build DEV usa a debug key efêmera do runner: serve para validação e instalação inicial, mas APKs de execuções diferentes podem não atualizar a mesma instalação. Nenhum secret foi criado por esta mudança.
+
+Para gerar o Base64 no Windows sem imprimir o conteúdo no terminal:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes($devKeystore)) | Set-Clipboard
+```
+
+Cole o conteúdo diretamente no secret do GitHub. Não o envie nesta conversa, em issues ou PRs.
+
+## Chave permanente de produção
+
+Pré-requisitos: JDK 17 instalado e `keytool` disponível no PATH. No PowerShell:
 
 ```powershell
 $secureDir = Join-Path $env:USERPROFILE "secure"
@@ -29,23 +74,12 @@ New-Item -ItemType Directory -Force -Path $secureDir | Out-Null
 icacls $secureDir /inheritance:r
 icacls $secureDir /grant:r "$($env:USERNAME):(OI)(CI)F"
 $keystore = Join-Path $secureDir "comprei-no-topo-release.jks"
-```
-
-Gere o keystore. O `keytool` solicitará as senhas interativamente; não as coloque na linha de comando:
-
-```powershell
 keytool -genkeypair -v -keystore "$keystore" -storetype JKS -keyalg RSA -keysize 4096 -validity 10000 -alias compreinotopo
 ```
 
-Confira se a chave foi criada e se o alias está correto. O comando solicitará a senha do keystore:
+Faça backup criptografado do arquivo JKS em local independente. Guarde as senhas em um gerenciador de segredos. Perder a chave pode impedir atualizações compatíveis de APK distribuídos diretamente. A estratégia de assinatura da Google Play deve ser definida com cuidado antes do primeiro envio à loja.
 
-```powershell
-keytool -list -v -keystore "$keystore" -alias compreinotopo
-```
-
-Faça backup criptografado do arquivo JKS em local independente. Guarde as senhas em um gerenciador de segredos. Perder a chave pode impedir atualizações compatíveis de APK distribuídos diretamente; a estratégia de assinatura da Google Play deve ser definida com cuidado antes do primeiro envio à loja.
-
-Crie localmente `android/key.properties` no clone do repositório (o arquivo já é ignorado pelo Git). Use barras normais no caminho Windows para evitar problemas de escape no arquivo Properties:
+Crie localmente `android/key.properties`:
 
 ```properties
 storeFile=C:/Users/SEU_USUARIO/secure/comprei-no-topo-release.jks
@@ -54,32 +88,21 @@ keyAlias=compreinotopo
 keyPassword=SENHA_DA_CHAVE
 ```
 
-Substitua os valores de exemplo localmente. Não compartilhe esse arquivo, as senhas nem o keystore. Não cole esses valores nesta conversa.
+## GitHub Actions — assinatura de produção
 
-## GitHub Actions — configuração futura
+Quando houver autorização para preparar o pipeline de produção, configure secrets protegidos:
 
-Quando houver autorização para preparar o pipeline com a chave permanente, configure secrets no ambiente protegido de release:
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
 
-- `ANDROID_KEYSTORE_BASE64`: conteúdo Base64 do arquivo JKS.
-- `ANDROID_KEYSTORE_PASSWORD`: senha do keystore.
-- `ANDROID_KEY_ALIAS`: alias da chave.
-- `ANDROID_KEY_PASSWORD`: senha da chave.
-
-O workflow de release deverá decodificar o JKS em `$RUNNER_TEMP`, configurar `ANDROID_KEYSTORE_PATH` e as demais variáveis, executar Gradle com `REQUIRE_ANDROID_RELEASE_SIGNING=true`, e apagar o material temporário em um passo `if: always()`. Restringir o ambiente protegido a revisores/autorizadores apropriados. Nunca imprimir os valores dos secrets. A configuração dos secrets depende de autorização explícita e não faz parte desta etapa.
-
-## CI e builds locais
-
-O workflow de validação gera uma chave temporária e descartável no runner para provar que APK e AAB podem ser assinados. Os artefatos são nomeados `android-ci-validation-only`, expiram por sete dias e **não são releases de distribuição**. Essa chave não é reutilizada e não deve ser confundida com a chave permanente do aplicativo.
-
-Todos os builds Gradle do tipo `release` exigem configuração de keystore (`android/key.properties` ou variáveis `ANDROID_KEYSTORE_*`). Não existe fallback para a chave debug. Builds locais de desenvolvimento continuam disponíveis pelo tipo `debug`; builds release sem keystore falham intencionalmente.
-
-O Gradle aceita `android/key.properties` ou variáveis de ambiente. A assinatura de release é obrigatória por padrão, inclusive em builds locais; a chave debug nunca é usada como fallback para release.
+A configuração desses secrets, GitHub Releases e publicação na Google Play continuam fora desta etapa e exigem autorização explícita. O pipeline de validação usa uma chave temporária descartável apenas para provar que APK e AAB podem ser assinados; esses artefatos são `android-ci-validation-only`, expiram em sete dias e não são releases de distribuição.
 
 ## Estado desta mudança
 
-- Geração da chave permanente no Windows aprovada pelo mantenedor, mas ainda não executada.
-- A chave permanente não será substituída depois de uma distribuição pública direta de APK sem avaliar a perda de compatibilidade de atualização; a decisão de chave final deve ocorrer antes da primeira GitHub Release.
-- Nenhuma chave permanente foi gerada por esta automação.
-- Nenhum secret foi cadastrado no GitHub.
-- Nenhuma GitHub Release foi criada ou publicada.
-- Nenhum AAB foi enviado à Google Play.
+- Estratégia DEV com chave separada e applicationId distinto aprovada em 2026-12-14.
+- Gradle e CI preparados para assinar DEV com chave estável quando os quatro secrets estiverem configurados.
+- Geração da chave DEV e configuração manual dos secrets ainda pendentes; sem isso, o CI usa uma chave debug efêmera.
+- A chave permanente de produção ainda não foi gerada e deverá ser definida antes da primeira distribuição pública.
+- Nenhum secret foi cadastrado, nenhuma GitHub Release foi criada e nenhum AAB foi enviado à Google Play.

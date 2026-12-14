@@ -45,3 +45,7 @@
 - [ ] Homologar financial-analytics-catalog.md, inventariar dados, validar fórmulas e fases; reconciliar specs baseline.
 - [ ] Validar fonte oficial Focus, schema, cache e correspondência com publicação; homologar painel macro.
 - [ ] Homologar HFS-01 e revisar todas as telas com profundidade analítica; manter gate visual e contraste.
+
+- [x] Registrar seis decisões de homologação Financial Analytics Catalog/HFS-01 (2026-12-14).
+- [ ] Homologar individualmente HFD-03/HFP-02/HFI-02/HFR-02/HFT-02/HFE-02/HFS-02, ambos temas, três viewports e estados; versionar referências finais após aprovação.
+- [ ] Validar fórmulas e cobertura P0/P1/P2, Focus integrado, BRL e moedas originais, preferências e metodologia versionada; reconciliar specs e executar validação OpenSpec.

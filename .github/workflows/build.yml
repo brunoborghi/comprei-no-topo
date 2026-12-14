@@ -32,7 +32,9 @@ jobs:
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git config http.https://github.com/.extraheader "AUTHORIZATION: basic ${auth}"
           if [ -n "$PR_NUMBER" ]; then
-            ref="refs/pull/${PR_NUMBER}/head"
+            # Build the PR merge ref so validation includes changes already merged
+            # into the base branch (for example, the Worker added by PR #8).
+            ref="refs/pull/${PR_NUMBER}/merge"
           else
             ref="refs/heads/${BRANCH_NAME}"
           fi

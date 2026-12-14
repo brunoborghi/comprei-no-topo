@@ -12,6 +12,7 @@ import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'rentab.dart';
+import 'intelligence.dart';
 
 class ResumoPage extends StatelessWidget {
   const ResumoPage({super.key});
@@ -39,6 +40,8 @@ class ResumoPage extends StatelessWidget {
                   const SizedBox(height: 16),
                   const _KpiGrid(),
                   const SizedBox(height: 16),
+                  const IntelligenceCard(),
+                  const SizedBox(height: 16),
                   const ProximosEventosCard(),
                   const SizedBox(height: 16),
                   row(const [RentabCard(), _Top5Card()], const [3, 2]),
@@ -51,6 +54,8 @@ class ResumoPage extends StatelessWidget {
                   _Hero(),
                   SizedBox(height: 16),
                   _KpiGrid(),
+                  SizedBox(height: 16),
+                  IntelligenceCard(),
                   SizedBox(height: 16),
                   ProximosEventosCard(),
                   SizedBox(height: 16),

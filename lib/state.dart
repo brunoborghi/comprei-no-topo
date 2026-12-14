@@ -10,6 +10,7 @@ import 'bench.dart';
 import 'feed.dart';
 import 'format.dart';
 import 'issuer_map.dart';
+import 'history/history.dart';
 import 'models.dart';
 import 'notices.dart';
 import 'quotes.dart';
@@ -25,6 +26,7 @@ class AporteItem {
 }
 
 class AppState extends ChangeNotifier {
+  late final History history;
   Snapshot? _snap;
   Bench? bench;
   Snapshot get s => _snap!;
@@ -35,6 +37,7 @@ class AppState extends ChangeNotifier {
   // O nome público do parâmetro fica `persist`; o campo é privado.
   // ignore: prefer_initializing_formals
   AppState({bool persist = true}) : _persist = persist {
+    history = History();
     feed = FeedController(persist: persist);
     feed.onChanged = notifyListeners;
   }
@@ -44,6 +47,7 @@ class AppState extends ChangeNotifier {
   AppState.preview(
     Snapshot snapshot, {
     ThemeMode mode = ThemeMode.dark,
+    History? localHistory,
     DateTime Function()? now,
     FeedRuntime? feedRuntime,
     FeedGet? feedHttp,
@@ -53,6 +57,7 @@ class AppState extends ChangeNotifier {
     List<PortfolioNewsItem>? demoNews,
     List<Issuer>? issuers,
   }) : _persist = false {
+    history = localHistory ?? History();
     _snap = snapshot;
     loading = false;
     themeMode = mode;
@@ -176,6 +181,10 @@ class AppState extends ChangeNotifier {
       await feed.attach(_snap!);
     } catch (_) {
       // Cache de eventos ilegível não pode impedir a abertura da carteira.
+    }
+    if (_persist) {
+      await history.load();
+      if (error == null) await history.capture(s, DateTime.now());
     }
     loading = false;
     _memo.clear();
@@ -487,29 +496,75 @@ class AppState extends ChangeNotifier {
   // ---------- Cotações ao vivo (Yahoo Finance) ----------
   static String? yahooSymbol(Position p) => AppStateSymbol.yahoo(p);
 
-  Future<void> refreshQuotes() async {
+  Future<void> checkDailyCapture() async {
+    if (!loading &&
+        !refreshing &&
+        error == null &&
+        history.pending(DateTime.now())) {
+      await history.capture(s, DateTime.now());
+    }
+  }
+
+  Future<void> refreshQuotes() => _refresh(false);
+  Future<void> manualCapture() => _refresh(true);
+
+  Future<void> _refresh(bool manual) async {
     if (refreshing) return;
     refreshing = true;
     quoteMsg = 'Atualizando cotações (Yahoo Finance)…';
     notifyListeners();
-    final result = await refreshQuoteBatch(
-      positions: s.positions,
-      isWeb: kIsWeb,
-      workerUrl: s.workerUrl,
-      workerToken: workerToken,
-      transport: httpQuoteTransport,
-    );
-    if (result.fx != null) {
-      fx = result.fx!;
-      fxAt = DateTime.now();
+    if (manual &&
+        !s.positions.any(
+          (p) => p.currency == 'USD' || AppStateSymbol.yahoo(p) != null,
+        )) {
+      await history.capture(s, DateTime.now(), manual: true);
+      quoteMsg = "Sem ativos cotáveis ou câmbio necessário.";
+      refreshing = false;
+      _changed(persist: false);
+      return;
     }
-    quotesOk = result.ok;
-    quotesFail = result.fail;
-    quoteMsg = result.message;
-    if (result.ok > 0) quotesAt = DateTime.now();
-    if (workerBase(s.workerUrl).isNotEmpty) liveStatus = result.message;
-    refreshing = false;
-    _changed();
+    final before = s;
+    final start = DateTime.now();
+    try {
+      final input = jsonEncode(s.toJson());
+      final copy = Snapshot.fromJson(jsonDecode(input));
+      final result = await refreshQuoteBatch(
+        positions: copy.positions,
+        isWeb: kIsWeb,
+        workerUrl: s.workerUrl,
+        workerToken: workerToken,
+        transport: httpQuoteTransport,
+      );
+      if (before != s || input != jsonEncode(s.toJson())) {
+        quoteMsg = 'Carteira alterada. Atualize novamente.';
+        return;
+      }
+      for (final (i, p) in copy.positions.indexed) {
+        s.positions[i].currentPrice = p.currentPrice;
+        s.positions[i].dayChangePct = p.dayChangePct;
+      }
+      if (result.fx != null) {
+        fx = result.fx!;
+        fxAt = DateTime.now();
+      }
+      quotesOk = result.ok;
+      quotesFail = result.fail;
+      quoteMsg = result.message;
+      if (result.ok > 0) quotesAt = DateTime.now();
+      if (workerBase(s.workerUrl).isNotEmpty) liveStatus = result.message;
+      final now = DateTime.now();
+      if (isoDate(start) == isoDate(now) &&
+          start.timeZoneOffset == now.timeZoneOffset) {
+        await history.capture(copy, now, result: result, manual: manual);
+      } else {
+        quoteMsg = 'Data local alterada. Atualize novamente.';
+      }
+    } catch (_) {
+      quoteMsg = 'Falha na atualização. Captura não salva.';
+    } finally {
+      refreshing = false;
+      _changed();
+    }
   }
 
   // ---------- Backup ----------
@@ -577,11 +632,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> persistNoticeKeys() async {
     if (!_persist) return;
-    await writeNotices(
-      jsonEncode({
-        'keys': seenNoticeKeys.toList(),
-      }),
-    );
+    await writeNotices(jsonEncode({'keys': seenNoticeKeys.toList()}));
   }
 
   void setWorker({required String url, required String token}) {

@@ -22,12 +22,18 @@ class QuoteBatchResult {
   final int ok;
   final int fail;
   final double? fx;
+  final int? fxTime;
+  final Map<Position, int> times;
+  final Set<Position> notTrading;
   final int? statusCode;
   const QuoteBatchResult({
     required this.message,
     required this.ok,
     required this.fail,
     this.fx,
+    this.fxTime,
+    this.times = const {},
+    this.notTrading = const {},
     this.statusCode,
   });
 }
@@ -46,10 +52,24 @@ class QuoteBatchResult {
         ((price != null && prev != null && prev > 0)
             ? (price / prev - 1) * 100
             : null);
-    if (price == null || price <= 0) return null;
+    if (price == null || !price.isFinite || price <= 0) return null;
     return (price, change);
   } catch (_) {
     return null;
+  }
+}
+
+bool fresh(int? seconds, DateTime now) {
+  if (seconds == null) return false;
+  final elapsed = now.millisecondsSinceEpoch - seconds * 1000;
+  return elapsed >= 0 && elapsed <= 900000;
+}
+
+Map _meta(String body) {
+  try {
+    return jsonDecode(body)['chart']['result'].first['meta'] as Map;
+  } catch (_) {
+    return const {};
   }
 }
 
@@ -71,11 +91,7 @@ Future<QuoteBatchResult> refreshQuoteBatch({
   final token = workerToken.trim();
   final useWorker = isWeb && base.isNotEmpty && token.isNotEmpty;
   if (isWeb && base.isEmpty) {
-    return const QuoteBatchResult(
-      message: yahooCorsMessage,
-      ok: 0,
-      fail: 0,
-    );
+    return const QuoteBatchResult(message: yahooCorsMessage, ok: 0, fail: 0);
   }
   if (isWeb && base.isNotEmpty && token.isEmpty) {
     return const QuoteBatchResult(
@@ -95,6 +111,9 @@ Future<QuoteBatchResult> refreshQuoteBatch({
     return _yahooDirect(symbol, transport);
   }
 
+  final times = <Position, int>{};
+  final notTrading = <Position>{};
+  int? fxTime;
   var halted = 0;
   final fxResponse = await fetchSymbol('BRL=X');
   if (fxResponse.statusCode == 401 || fxResponse.statusCode == 429) {
@@ -102,6 +121,8 @@ Future<QuoteBatchResult> refreshQuoteBatch({
   }
   double? fx;
   if (halted == 0 && fxResponse.statusCode == 200) {
+    final stamp = _meta(fxResponse.body)['regularMarketTime'];
+    if (stamp is int) fxTime = stamp;
     fx = parseYahooChart(fxResponse.body)?.$1;
   }
 
@@ -122,6 +143,21 @@ Future<QuoteBatchResult> refreshQuoteBatch({
           fail++;
           return;
         }
+        final meta = response.statusCode == 200
+            ? _meta(response.body)
+            : const {};
+        final trading = meta['currentTradingPeriod'];
+        final regular = trading is Map ? trading['regular'] : null;
+        final seconds = clock.millisecondsSinceEpoch ~/ 1000;
+        final outside =
+            regular is Map &&
+            regular['start'] is int &&
+            regular['end'] is int &&
+            (seconds < regular['start'] || seconds >= regular['end']);
+        if (outside ||
+            ['CLOSED', 'HALTED', 'PRE', 'POST'].contains(meta['marketState'])) {
+          notTrading.add(position);
+        }
         final parsed = response.statusCode == 200
             ? parseYahooChart(response.body)
             : null;
@@ -129,6 +165,8 @@ Future<QuoteBatchResult> refreshQuoteBatch({
           fail++;
           return;
         }
+        final stamp = meta['regularMarketTime'];
+        if (stamp is int) times[position] = stamp;
         position.currentPrice = parsed.$1;
         position.dayChangePct = parsed.$2;
         ok++;
@@ -141,6 +179,9 @@ Future<QuoteBatchResult> refreshQuoteBatch({
       ok: ok,
       fail: fail,
       fx: fx,
+      times: times,
+      notTrading: notTrading,
+      fxTime: fxTime,
       statusCode: 401,
     );
   }
@@ -150,6 +191,9 @@ Future<QuoteBatchResult> refreshQuoteBatch({
       ok: ok,
       fail: fail,
       fx: fx,
+      times: times,
+      notTrading: notTrading,
+      fxTime: fxTime,
       statusCode: 429,
     );
   }
@@ -160,6 +204,9 @@ Future<QuoteBatchResult> refreshQuoteBatch({
       ok: ok,
       fail: fail,
       fx: fx,
+      times: times,
+      notTrading: notTrading,
+      fxTime: fxTime,
     );
   }
   return QuoteBatchResult(
@@ -167,10 +214,16 @@ Future<QuoteBatchResult> refreshQuoteBatch({
     ok: 0,
     fail: fail,
     fx: fx,
+    times: times,
+    notTrading: notTrading,
+    fxTime: fxTime,
   );
 }
 
-Future<QuoteResponse> _yahooDirect(String symbol, QuoteTransport transport) async {
+Future<QuoteResponse> _yahooDirect(
+  String symbol,
+  QuoteTransport transport,
+) async {
   QuoteResponse? last;
   for (final host in ['query1', 'query2']) {
     try {

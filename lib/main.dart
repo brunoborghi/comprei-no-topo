@@ -13,6 +13,7 @@ void main() {
   installNoticeHooks();
   final st = AppState();
   st.load();
+  AppLifecycleListener(onResume: st.checkDailyCapture);
   runApp(AppScope(state: st, child: const CompreiApp()));
 }
 

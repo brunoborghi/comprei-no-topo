@@ -3,11 +3,15 @@
 - [x] Aprovar conceito C e painel de identidade v2.0 (2026-12-14).
 - [x] Versionar fontes SVG e tokens iniciais em assets/brand/v2.
 - [ ] Validar geometria, variantes, contraste, fonte licenciada e exportações PNG/ICO; integrar ativos preservando nome e IDs.
-- [ ] Aprovar catálogo, defaults e interações dos widgets; política de máscara e persistência; breakpoints e destinos.
+- [x] Aprovar protótipo, catálogo de 11 widgets, presets, layout responsivo, edição acessível, máscara persistente, confirmação de exportação e salvar/cancelar (2026-12-14).
+- [ ] Validar e aprovar breakpoints e destinos; esclarecer estado inicial da máscara e detalhes de gestão de layouts personalizados.
 - [ ] Comparar bibliotecas de gráficos e aprovar ADR.
 - [ ] Implementar tokens, IBM Plex Sans licenciada, temas, densidade e componentes.
 - [ ] Implementar navegação adaptativa e compatibilidade de links.
-- [ ] Implementar dashboard personalizável e máscara global.
+- [ ] Implementar registry dos 11 widgets e presets nativos; estados vazios/indisponíveis.
+- [ ] Implementar múltiplos layouts locais, reflow, drag and drop e controles acessíveis; edição transacional com salvar/cancelar e reset.
+- [ ] Implementar máscara global persistente e confirmação por operação de exportação real.
+- [ ] Testar persistência, cancelamento, resize, equivalência de controles, ausência de dados, máscara antes da renderização e exportação cancelada/confirmada.
 - [ ] Redesenhar Carteira, Proventos, Lançamentos, Eventos/Documentos/Notícias, Config e inteligência patrimonial existente.
 - [ ] Validar acessibilidade, golden tests, resize, offline, migração de preferências, regressão de cálculos e privacidade.
 - [ ] Executar flutter analyze/test, builds Web e Android DEV; documentar evidências e pendências; abrir PR para revisão quando autorizado. Sem merge/deploy/release.

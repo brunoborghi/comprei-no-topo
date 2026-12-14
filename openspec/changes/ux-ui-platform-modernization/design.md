@@ -50,3 +50,6 @@ HFD-03, HFP-02, HFI-02, HFT-02, HFE-02 pendentes; HFR-02 e HFS-02 requerem refin
 
 ## Refinement Review — homologado 2026-12-14
 Mantenedor aprovou HFR-03, heatmap, HFS-03 e profundidade adicional, sem ajustes. Referência textual: references/refinement-03.md. HFR-03 e HFS-03 substituem candidatos 02; manter evidência histórica. Cinco telas restantes HFD-03/HFP-02/HFI-02/HFT-02/HFE-02 pendentes. Aprovação visual não comprova implementação, acessibilidade, fórmulas ou cobertura. Próxima revisão proposta: dashboard executivo, carteira e inteligência com drilldown; lançamentos com reconciliação e eventos com Focus integrado.
+
+## Final Design Review — homologado 2026-12-14
+HFD-04, HFP-03, HFI-03, HFT-03 e HFE-03 aprovados; HFR-03 e HFS-03 previamente aprovados. Feedback: “Lembre de colocar os logos das empresas nos tickers.” Referência references/final-review.md. Gate de aprovação visual concluído; validação técnica permanece pendente. Logos transversais com catálogo offline existente, resolução por identidade do instrumento e fallback; sem novas consultas externas vinculadas à carteira. Ver implementation-readiness.md.

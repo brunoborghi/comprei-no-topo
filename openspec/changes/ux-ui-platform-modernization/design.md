@@ -53,3 +53,6 @@ Mantenedor aprovou HFR-03, heatmap, HFS-03 e profundidade adicional, sem ajustes
 
 ## Final Design Review — homologado 2026-12-14
 HFD-04, HFP-03, HFI-03, HFT-03 e HFE-03 aprovados; HFR-03 e HFS-03 previamente aprovados. Feedback: “Lembre de colocar os logos das empresas nos tickers.” Referência references/final-review.md. Gate de aprovação visual concluído; validação técnica permanece pendente. Logos transversais com catálogo offline existente, resolução por identidade do instrumento e fallback; sem novas consultas externas vinculadas à carteira. Ver implementation-readiness.md.
+
+## Technical Readiness Review — aprovado 2026-12-14
+Implementação incremental; logos offline; analytics Dart puro; quality gates strict por pacote; PRs pequenos. Auditoria estática inicial em technical-audit.md e plano CNT-001–016 em codex-execution-plan.md. Baseline dinâmico, reconciliação integral, POC/ADR e testes pendentes; não iniciar implementação funcional antes dos gates. 

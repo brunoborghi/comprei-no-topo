@@ -50,3 +50,6 @@ Aparência (sistema/claro/escuro, densidade, movimento reduzido); privacidade (m
 
 ## Homologação de direção — 2026-12-14
 Mantenedor aprovou catálogo completo P0/P1/P2, Focus integrado Dashboard/Agenda/Documentos/Inteligência, consolidação BRL preservando moedas originais, metodologias versionadas e consultáveis, preferências avançadas e direção HFS-01, sem ajustes adicionais. Fórmulas continuam sujeitas a validação técnica, cobertura e reconciliação. Revisão visual integral obrigatória.
+
+## Refinamento visual de renda — candidato HFR-03 (2026-12-14)
+Matriz ativo x mês de pagamentos efetivos, agregação por classe/ano quando disponível; total por linha/coluna e cobertura. Escala sequencial de cinco faixas positivas proporcionais ao máximo do recorte (totais excluídos), zero neutro e indisponível distinto; escala por linha opcional rotulada, não comparável entre linhas. Ajustes negativos exigem escala divergente ou indicação separada. Seleção de célula mostra pagamentos e origem; filtros de período/classe/bruto-líquido consistentes; não confundir renda efetiva com renda anual de referência de posições atuais. Máscara suprime valores e geometria. Propostas adicionais: regularidade de pagamentos, concentração de renda e progresso de meta configurável, sujeitos a cobertura e metodologia. Não aprovados ainda.

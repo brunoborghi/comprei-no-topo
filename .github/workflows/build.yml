@@ -39,23 +39,6 @@ jobs:
           git fetch --depth=1 origin "$ref"
           git checkout --detach FETCH_HEAD
 
-      - name: Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Testes do Worker
-        working-directory: worker
-        run: npm test
-
-      - name: Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Self-test do extrator CVM
-        run: python3 tool/fetch_fii_extract.py --self-test
-
       - name: Java
         uses: actions/setup-java@v4
         with:

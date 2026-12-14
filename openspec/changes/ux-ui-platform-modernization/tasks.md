@@ -49,3 +49,8 @@
 - [x] Registrar seis decisões de homologação Financial Analytics Catalog/HFS-01 (2026-12-14).
 - [ ] Homologar individualmente HFD-03/HFP-02/HFI-02/HFR-02/HFT-02/HFE-02/HFS-02, ambos temas, três viewports e estados; versionar referências finais após aprovação.
 - [ ] Validar fórmulas e cobertura P0/P1/P2, Focus integrado, BRL e moedas originais, preferências e metodologia versionada; reconciliar specs e executar validação OpenSpec.
+
+- [x] Registrar feedback Advanced Design Review de 2026-12-14: HFR-02/HFS-02 refine; demais cinco pending.
+- [ ] Homologar HFR-03 com matriz de intensidade variável, legenda, zero versus indisponível, totais, filtros, detalhe, DY/YoC, renda recebida versus anunciada/estimada, máscara e responsividade.
+- [ ] Homologar HFS-03 com navegação, busca, preferências, fontes, metodologias, privacidade, layouts e backup; confirmar refinamentos propostos com mantenedor.
+- [ ] Obter aprovação das cinco referências restantes; não iniciar implementação sem gate visual respectivo.

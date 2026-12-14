@@ -41,3 +41,6 @@ Proventos em abas Visão geral, Calendário e Histórico; calendário mensal e l
 
 ## Advanced Investment Intelligence e HFE-01 — direção aprovada 2026-12-14
 Profundidade avançada; CNT Analytics Engine centralizado; matrizes recebimentos, rentabilidade, correlação e aportes; relevância contextual local por ativo/setor/exposição; watchlist e favoritos locais; agenda corporativa e macroeconômica; revisitar todas as telas. Incluir Boletim Focus conforme solicitação. Catálogo e Configurações propostos em financial-analytics-catalog.md, sujeitos a homologação de metodologia e visual. Preservar HFD-02 como referência histórica.
+
+## Financial Analytics Catalog e HFS-01 — direção homologada 2026-12-14
+Catálogo phased P0/P1/P2; Focus integrado Dashboard, Agenda, Documentos e Inteligência; BRL com moedas originais preservadas; metodologia versionada, documentada e consultável; preferências avançadas; Control Center aprovado. Sem ajustes adicionais. Revisar HFD-03, HFP-02, HFI-02, HFR-02, HFT-02, HFE-02, HFS-02 antes de implementação. Preservar contratos anteriores e gate visual; aprovação funcional não valida cálculos ou dados.

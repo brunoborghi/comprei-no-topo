@@ -9,3 +9,5 @@ Identidade, tokens, componentes, navegação, Resumo, Carteira, Proventos, Lanç
 Sem backend, login, analytics, sincronização, transmissão de snapshots, alteração de cálculos financeiros, IDs de aplicação, signing, infraestrutura ou deploy. Preservar contratos locais e links existentes. Nenhum dado real em testes ou evidências.
 ## Gates
 Aprovar logotipo final, composição e regras de personalização do dashboard, breakpoints e escolha de gráficos antes das respectivas implementações. Não confundir aprovação da direção com aprovação desses detalhes. Submeter proposta ao mantenedor antes de editar código. Atualizar diretrizes conflitantes de openspec/project.md e specs baseline quando aprovado e arquivado.
+## Aprovação de identidade — 2026-12-14
+Conceito C Topo em Destaque e painel v2.0 aprovados pelo mantenedor. Fontes vetoriais em assets/brand/v2; integração e validação técnica pendentes. Gates de dashboard, breakpoints, máscara e gráficos permanecem.

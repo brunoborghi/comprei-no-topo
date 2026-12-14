@@ -6,7 +6,8 @@
 - [x] Aprovar protótipo, catálogo de 11 widgets, presets, layout responsivo, edição acessível, máscara persistente, confirmação de exportação e salvar/cancelar (2026-12-14).
 - [x] Aprovar Adaptive Experience e oito decisões funcionais (2026-12-14).
 - [ ] Validar breakpoints, links legados, destinos e overlays em Web/Android.
-- [ ] Produzir Visual Design System de alta fidelidade e validar Lucide/licença.
+- [x] Aprovar direção Precision Fintech, geometria moderada, densidade confortável, animações sutis e galeria DEV (2026-12-14).
+- [ ] Validar componentes, contraste, fonte e Lucide/licença; implementar galeria DEV com dados fictícios e verificar ausência em builds públicos.
 - [ ] Produzir designs de alta fidelidade por tela, tema, viewport e estados; obter aprovação explícita antes da implementação respectiva.
 - [ ] Registrar referências versionadas e evidências de aprovação; não copiar protótipos conceituais como especificação final.
 - [x] Registrar avaliação documental, arquitetura e ADR preliminar aprovados (2026-12-14).

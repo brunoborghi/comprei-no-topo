@@ -16,3 +16,10 @@ O dashboard MUST oferecer controles de reordenação e tamanho equivalentes ao d
 - GIVEN usuário em modo edição usando teclado ou leitor de tela
 - WHEN utiliza controles de mover e redimensionar e salva
 - THEN obtém configuração equivalente à edição por arraste, sem depender de gesto.
+
+### Requirement: Controles contextuais acessíveis
+Botões de ícone MUST ter nome acessível, foco visível e identificação contextual; ações financeiras ou destrutivas MUST ter identificação explícita. Menus e overlays MUST permitir fechamento e retorno de foco; transições MUST respeitar preferência de movimento reduzido.
+#### Scenario: Ação utilitária
+- GIVEN controle de privacidade representado por ícone
+- WHEN usuário navega por teclado ou leitor de tela
+- THEN identifica ação e estado e consegue acioná-la.

@@ -36,3 +36,10 @@ O app MUST aplicar superfícies sóbrias, geometria moderada, densidade confort�
 - GIVEN preferência de movimento reduzido
 - WHEN um controle ou painel muda de estado
 - THEN animações não essenciais são reduzidas ou suprimidas.
+
+### Requirement: Contrato visual HFD-02
+A implementação do dashboard MUST seguir a referência references/hfd-02.md, com tokens de espaçamento e tipografia, iconografia Lucide oficial validada, alinhamento e reflow acessível; MUST NOT sobrepor títulos, controles ou valores.
+#### Scenario: Espaço reduzido
+- GIVEN dashboard com texto ampliado ou largura reduzida
+- WHEN cards e controles são renderizados
+- THEN conteúdo reflui sem sobreposição ou perda de informação, preservando alvos de toque e máscara.

@@ -22,7 +22,7 @@
 - [x] Implementar suporte Gradle a `android/key.properties` e variáveis de ambiente, com modo estrito `REQUIRE_ANDROID_RELEASE_SIGNING=true` que impede fallback para assinatura debug.
 - [ ] Configurar os segredos necessários no GitHub Actions Environment/Secrets sem commitar keystore, senhas ou material privado (aguarda geração local e autorização explícita).
 - [x] Configurar CI para gerar APKs e AAB assinados com chave temporária descartável, remover o material ao final e reter artefatos de validação por sete dias (workflow executado com sucesso no PR #9 em 2026-12-14).
-- [ ] Gerar APKs assinados por ABI, checksums SHA-256 e GitHub Release em tags `v*` (não executar até autorização explícita).
+- [ ] Gerar APKs assinados por ABI, checksums SHA-256 e GitHub Release em tags `v*` (não executar até autorização explícita e definição da chave permanente final).
 - [x] Gerar AAB em CI e validar o artefato de validação; não publicar na Google Play nesta fase.
 - [ ] Preparar checklist de Google Play: Play App Signing, ficha da loja, ícones, screenshots, descrição, classificação de conteúdo, política de privacidade, Data safety e trilha de testes.
 - [ ] Confirmar conta Play Console, identidade do app e requisitos aplicáveis antes de habilitar qualquer integração de publicação na loja.

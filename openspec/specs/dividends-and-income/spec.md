@@ -1,5 +1,7 @@
 # Dividends and income
 
+## Purpose
+
 Proventos tracks cash income separately from price variation: a monthly history for the charts, and an itemized list of dividends, JCP, and FII distributions.
 
 ## Requirements

@@ -1,5 +1,7 @@
 # Holdings and rebalancing
 
+## Purpose
+
 Carteira lists every open position inside its sleeve and compares the sleeve, and each asset, with the targets stored on the snapshot.
 
 ## Requirements

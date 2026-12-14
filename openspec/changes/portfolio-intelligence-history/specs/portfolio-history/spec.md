@@ -1,10 +1,14 @@
-# Portfolio history
-
 ## ADDED Requirements
 
 ### Requirement: Local historical snapshots
 
-The app MUST store historical portfolio snapshots exclusively in local storage on the current device or browser. The app MUST NOT send snapshot contents, positions, balances, transactions, dividends, or exported financial history to a remote service. Each record MUST contain an independent copy of the portfolio snapshot and the metadata needed to interpret it: stable record ID, capture instant, device-local date context and timezone, capture origin (automatic or manual), quote-refresh status, unavailable-quote exceptions, and the FX rate used for BRL conversion when applicable.
+The app MUST store historical portfolio snapshots exclusively in local storage on the current device or browser.
+
+#### Scenario: Capture metadata
+
+- **GIVEN** an eligible portfolio
+- **WHEN** the app writes an observation
+- **THEN** The app MUST NOT send snapshot contents, positions, balances, transactions, dividends, or exported financial history to a remote service. Each record MUST contain an independent copy of the portfolio snapshot and the metadata needed to interpret it: stable record ID, capture instant, device-local date context and timezone, capture origin (automatic or manual), quote-refresh status, unavailable-quote exceptions, and the FX rate used for BRL conversion when applicable.
 
 #### Scenario: Local-only persistence
 
@@ -43,7 +47,13 @@ The app MUST attempt automatic capture at the first app opening of each device-l
 
 ### Requirement: Quote and FX freshness gate
 
-Automatic capture MUST wait until every position for which a quote is available has been refreshed successfully in the current refresh attempt. Positions for which no quote is available or which are not trading at that moment MUST be identified separately and MUST NOT block capture. If a quoteable position fails to refresh, the app MUST NOT create an automatic snapshot from stale prices for that attempt; it MAY retry after a later successful refresh during the same local date.
+Automatic capture MUST wait until every position for which a quote is available has been refreshed successfully in the current refresh attempt.
+
+#### Scenario: Currency freshness
+
+- **GIVEN** a portfolio with USD positions
+- **WHEN** the app evaluates a daily capture
+- **THEN** Positions for which no quote is available or which are not trading at that moment MUST be identified separately and MUST NOT block capture. If a quoteable position fails to refresh, the app MUST NOT create an automatic snapshot from stale prices for that attempt; it MAY retry after a later successful refresh during the same local date.
 
 If the portfolio contains USD-denominated positions, automatic capture MUST also require a valid, updated USD/BRL exchange rate from the current refresh cycle. If that FX update is unavailable or fails, automatic capture MUST be blocked; a stale FX rate MUST NOT be used.
 
@@ -93,7 +103,13 @@ Each snapshot MUST preserve total portfolio wealth and value by asset class; ind
 
 ### Requirement: Immutable records and retention
 
-Historical snapshots MUST be immutable after creation. The app MUST NOT edit snapshot values when the current portfolio changes, quotes refresh, or retroactive transactions are imported. The user MAY delete a record only after explicit confirmation. The app MUST NOT provide an action to edit snapshot values.
+Historical snapshots MUST be immutable after creation.
+
+#### Scenario: Capacity and retention
+
+- **GIVEN** a history store approaching capacity
+- **WHEN** a new snapshot is attempted
+- **THEN** The app MUST NOT edit snapshot values when the current portfolio changes, quotes refresh, or retroactive transactions are imported. The user MAY delete a record only after explicit confirmation. The app MUST NOT provide an action to edit snapshot values.
 
 The app MUST NOT automatically delete historical records. It MUST monitor available local storage capacity where the platform exposes that information, warn when storage approaches its limit, and preserve all existing records if a new write fails. A failed write MUST be reported without silently discarding older records.
 
@@ -134,7 +150,13 @@ The app MUST plot actual saved portfolio snapshots as historical observations. I
 
 ### Requirement: Local JSON export and conflict-safe restore
 
-The app MUST generate a complete, versioned JSON archive locally, including stable record IDs and all history metadata. Restore MUST be a local merge, not replacement: records with different IDs are added; matching IDs are treated as the same record and are not duplicated; existing destination records MUST NOT be overwritten. If a matching ID has different content, the destination record MUST be preserved and the conflict reported. Before applying the merge, the app MUST show a preview of records to add, already present, and conflicting. Export and restore MUST NOT transmit financial data to a remote service.
+The app MUST generate a complete, versioned JSON archive locally, including stable record IDs and all history metadata.
+
+#### Scenario: Restore preview
+
+- **GIVEN** a local JSON backup
+- **WHEN** the user starts a merge
+- **THEN** Restore MUST be a local merge, not replacement: records with different IDs are added; matching IDs are treated as the same record and are not duplicated; existing destination records MUST NOT be overwritten. If a matching ID has different content, the destination record MUST be preserved and the conflict reported. Before applying the merge, the app MUST show a preview of records to add, already present, and conflicting. Export and restore MUST NOT transmit financial data to a remote service.
 
 #### Scenario: JSON backup
 
@@ -160,7 +182,11 @@ The app MUST generate a complete, versioned JSON archive locally, including stab
 
 The app MUST generate CSV and PDF exports locally without sending financial data to a remote service.
 
-CSV export MUST be a ZIP containing `snapshots.csv`, `positions.csv`, `transactions.csv`, `dividends.csv`, `monthly_dividends.csv`, and `benchmarks.csv`. The files MUST use UTF-8, be compatible with Excel, include stable identifiers for relationships, and identify currency explicitly for monetary values.
+#### Scenario: Report contents
+
+- **GIVEN** a saved history
+- **WHEN** the user requests a local report
+- **THEN** CSV export MUST be a ZIP containing `snapshots.csv`, `positions.csv`, `transactions.csv`, `dividends.csv`, `monthly_dividends.csv`, and `benchmarks.csv`. The files MUST use UTF-8, be compatible with Excel, include stable identifiers for relationships, and identify currency explicitly for monetary values.
 
 PDF export MUST be a locally generated executive report containing wealth summary, performance and available benchmark comparison, allocation, dividends, capture history/metadata, and explicit data-quality caveats.
 

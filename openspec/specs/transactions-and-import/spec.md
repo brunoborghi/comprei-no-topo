@@ -1,12 +1,20 @@
 # Transactions and import
 
+## Purpose
+
 Lançamentos is the trade blotter. Config is the only way in or out of a full snapshot. Both stay on the device.
 
 ## Requirements
 
 ### Requirement: Record a trade
 
-The user MUST be able to add a compra or a venda with date, ticker, class, quantity, unit price, currency, and an optional note. The trade MUST be stored on the snapshot and MUST update the matching position: buys increase quantity and recompute average price; sells decrease quantity and MUST NOT take it below zero. Renda Fixa and Previdência MUST move `balance` by the cash amount instead of a share count. A new ticker MUST create a position. The source label of a trade entered in the app MUST be "App Comprei no Topo".
+The user MUST be able to add a compra or a venda with date, ticker, class, quantity, unit price, currency, and an optional note.
+
+#### Scenario: Trade attribution
+
+- **GIVEN** a valid new trade
+- **WHEN** the app records its origin
+- **THEN** The trade MUST be stored on the snapshot and MUST update the matching position: buys increase quantity and recompute average price; sells decrease quantity and MUST NOT take it below zero. Renda Fixa and Previdência MUST move `balance` by the cash amount instead of a share count. A new ticker MUST create a position. The source label of a trade entered in the app MUST be "App Comprei no Topo".
 
 #### Scenario: Buy more of an existing stock
 
@@ -32,7 +40,13 @@ The list MUST show trades newest first and MUST filter by text (ticker or note),
 
 ### Requirement: JSON import and export
 
-Config MUST import a snapshot from a `.json` file or from pasted text, replace the in-memory portfolio, recompute USD/BRL from the file when it can, and persist the result locally. The file MUST be rejected with a visible error when it is not an object or has no `positions` array. Export MUST write the current snapshot, pretty-printed, under the file name `comprei-no-topo-YYYY-MM-DD.json`, and MUST copy that JSON to the clipboard when the save dialog cannot run. Copy MUST always put the same JSON on the clipboard.
+Config MUST import a snapshot from a `.json` file or from pasted text, replace the in-memory portfolio, recompute USD/BRL from the file when it can, and persist the result locally.
+
+#### Scenario: Platform file access
+
+- **GIVEN** a local snapshot
+- **WHEN** the user imports or exports through the platform picker
+- **THEN** The file MUST be rejected with a visible error when it is not an object or has no `positions` array. Export MUST write the current snapshot, pretty-printed, under the file name `comprei-no-topo-YYYY-MM-DD.json`, and MUST copy that JSON to the clipboard when the save dialog cannot run. Copy MUST always put the same JSON on the clipboard.
 
 Import and export MUST work on Web and on Android through the platform file picker. Bytes MUST be read with `readAsBytes` so the web build does not depend on a filesystem path.
 

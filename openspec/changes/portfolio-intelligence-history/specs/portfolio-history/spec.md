@@ -4,7 +4,7 @@
 
 ### Requirement: Local historical snapshots
 
-The app MUST store historical portfolio snapshots exclusively in local storage on the current device or browser. The app MUST NOT send snapshot contents, positions, balances, transactions, dividends, or exported financial history to a remote service. Each record MUST contain an independent copy of the portfolio snapshot and the metadata needed to interpret it: stable record ID, capture instant, device-local date context, capture origin (automatic or manual), quote-refresh status, unavailable-quote exceptions, and the FX rate used for BRL conversion when applicable.
+The app MUST store historical portfolio snapshots exclusively in local storage on the current device or browser. The app MUST NOT send snapshot contents, positions, balances, transactions, dividends, or exported financial history to a remote service. Each record MUST contain an independent copy of the portfolio snapshot and the metadata needed to interpret it: stable record ID, capture instant, device-local date context and timezone, capture origin (automatic or manual), quote-refresh status, unavailable-quote exceptions, and the FX rate used for BRL conversion when applicable.
 
 #### Scenario: Local-only persistence
 
@@ -17,7 +17,7 @@ The app MUST store historical portfolio snapshots exclusively in local storage o
 
 - **GIVEN** the portfolio contains USD-denominated positions
 - **WHEN** a historical snapshot is created
-- **THEN** the record preserves the FX rate used to express the portfolio value in BRL
+- **THEN** the record preserves the valid FX rate used to express the portfolio value in BRL
 
 ### Requirement: Once-daily automatic capture
 
@@ -26,7 +26,7 @@ The app MUST attempt automatic capture at the first app opening of each device-l
 #### Scenario: First opening of the day
 
 - **GIVEN** no automatic snapshot exists for the device-local date
-- **WHEN** the app opens and the quote-refresh condition is satisfied
+- **WHEN** the app opens and all quote and FX freshness conditions are satisfied
 - **THEN** one automatic snapshot is created and tagged as automatic
 
 #### Scenario: Automatic snapshot already exists
@@ -41,13 +41,16 @@ The app MUST attempt automatic capture at the first app opening of each device-l
 - **WHEN** the daily automatic capture condition is later satisfied
 - **THEN** the app creates the daily automatic snapshot as a separate record
 
-### Requirement: Quote freshness gate
+### Requirement: Quote and FX freshness gate
 
 Automatic capture MUST wait until every position for which a quote is available has been refreshed successfully in the current refresh attempt. Positions for which no quote is available or which are not trading at that moment MUST be identified separately and MUST NOT block capture. If a quoteable position fails to refresh, the app MUST NOT create an automatic snapshot from stale prices for that attempt; it MAY retry after a later successful refresh during the same local date.
 
-#### Scenario: All quoteable positions refreshed
+If the portfolio contains USD-denominated positions, automatic capture MUST also require a valid, updated USD/BRL exchange rate from the current refresh cycle. If that FX update is unavailable or fails, automatic capture MUST be blocked; a stale FX rate MUST NOT be used.
+
+#### Scenario: All quoteable positions and FX refreshed
 
 - **GIVEN** every position with an available quote is refreshed successfully in the current attempt
+- **AND** every required USD/BRL conversion rate is valid and updated in the current refresh cycle
 - **WHEN** the daily automatic capture is evaluated
 - **THEN** the app may create the automatic snapshot
 
@@ -63,6 +66,14 @@ Automatic capture MUST wait until every position for which a quote is available 
 - **WHEN** the daily automatic capture is evaluated
 - **THEN** no automatic snapshot is created from that attempt
 - **THEN** the daily capture remains eligible for a later successful refresh on the same local date
+
+#### Scenario: Required FX refresh fails
+
+- **GIVEN** the portfolio contains USD-denominated positions
+- **AND** the current USD/BRL refresh fails or returns an invalid rate
+- **WHEN** the daily automatic capture is evaluated
+- **THEN** no automatic snapshot is created
+- **THEN** the app may retry after a later successful FX refresh during the same local date
 
 ### Requirement: Approved snapshot content
 
@@ -80,9 +91,11 @@ Each snapshot MUST preserve total portfolio wealth and value by asset class; ind
 - **WHEN** the historical record is displayed
 - **THEN** the metric is marked unavailable and is not replaced with an invented value
 
-### Requirement: Immutable records
+### Requirement: Immutable records and retention
 
 Historical snapshots MUST be immutable after creation. The app MUST NOT edit snapshot values when the current portfolio changes, quotes refresh, or retroactive transactions are imported. The user MAY delete a record only after explicit confirmation. The app MUST NOT provide an action to edit snapshot values.
+
+The app MUST NOT automatically delete historical records. It MUST monitor available local storage capacity where the platform exposes that information, warn when storage approaches its limit, and preserve all existing records if a new write fails. A failed write MUST be reported without silently discarding older records.
 
 #### Scenario: Later portfolio update
 
@@ -95,6 +108,13 @@ Historical snapshots MUST be immutable after creation. The app MUST NOT edit sna
 - **GIVEN** a historical snapshot exists
 - **WHEN** the user requests deletion
 - **THEN** the app asks for explicit confirmation before removing the record
+
+#### Scenario: Storage limit reached
+
+- **GIVEN** local storage cannot accept another snapshot
+- **WHEN** a new capture is attempted
+- **THEN** all existing snapshots remain preserved
+- **THEN** the app informs the user that the new capture was not saved and suggests local export to free space
 
 ### Requirement: Historical evolution without fabricated observations
 
@@ -112,24 +132,46 @@ The app MUST plot actual saved portfolio snapshots as historical observations. I
 - **WHEN** the user selects that period
 - **THEN** the app communicates that historical data is unavailable for that range
 
-### Requirement: Local export and restore
+### Requirement: Local JSON export and conflict-safe restore
 
-The app MUST generate JSON, CSV, and PDF exports locally. JSON MUST contain the complete historical archive and stable record IDs and MUST support restoring the archive on another device. CSV MUST expose the historical records in a documented tabular schema. PDF MUST provide a visual report generated locally. Export and restore MUST NOT transmit financial data to a remote service.
+The app MUST generate a complete, versioned JSON archive locally, including stable record IDs and all history metadata. Restore MUST be a local merge, not replacement: records with different IDs are added; matching IDs are treated as the same record and are not duplicated; existing destination records MUST NOT be overwritten. If a matching ID has different content, the destination record MUST be preserved and the conflict reported. Before applying the merge, the app MUST show a preview of records to add, already present, and conflicting. Export and restore MUST NOT transmit financial data to a remote service.
 
 #### Scenario: JSON backup
 
 - **GIVEN** one or more historical snapshots exist
 - **WHEN** the user exports JSON
-- **THEN** a complete archive is generated locally with record IDs and metadata
+- **THEN** a complete archive is generated locally with stable record IDs and metadata
 
 #### Scenario: Restore on another device
 
 - **GIVEN** a valid JSON archive exported from another device
-- **WHEN** the user restores the archive
-- **THEN** the historical records and their metadata become available locally on the destination device
+- **WHEN** the user previews and confirms restoration
+- **THEN** new records become available locally on the destination device without replacing its existing history
 
-#### Scenario: CSV and PDF export
+#### Scenario: Duplicate and conflict handling
+
+- **GIVEN** the destination contains a record with the same ID as an imported record
+- **WHEN** the restore preview is calculated
+- **THEN** equal records are classified as already present
+- **AND** records with different content are classified as conflicts
+- **THEN** neither category overwrites the destination record
+
+### Requirement: Local CSV and PDF export
+
+The app MUST generate CSV and PDF exports locally without sending financial data to a remote service.
+
+CSV export MUST be a ZIP containing `snapshots.csv`, `positions.csv`, `transactions.csv`, `dividends.csv`, `monthly_dividends.csv`, and `benchmarks.csv`. The files MUST use UTF-8, be compatible with Excel, include stable identifiers for relationships, and identify currency explicitly for monetary values.
+
+PDF export MUST be a locally generated executive report containing wealth summary, performance and available benchmark comparison, allocation, dividends, capture history/metadata, and explicit data-quality caveats.
+
+#### Scenario: CSV archive
 
 - **GIVEN** historical snapshots exist
-- **WHEN** the user exports CSV or PDF
-- **THEN** the requested file is generated locally and contains no data from outside the local portfolio history
+- **WHEN** the user exports CSV
+- **THEN** a ZIP containing all six approved CSV files is generated locally
+
+#### Scenario: PDF report
+
+- **GIVEN** historical snapshots exist
+- **WHEN** the user exports PDF
+- **THEN** the executive report is generated locally and identifies unavailable or estimated data

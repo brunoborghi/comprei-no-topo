@@ -1,6 +1,8 @@
 # Tasks
 - [ ] Inventariar telas, componentes, specs e mudanças recentes; baseline visual Web/Android com demo; registrar achados reproduzíveis.
-- [ ] Aprovar logo, variantes, paleta acessível e ativos; preservar nome e IDs.
+- [x] Aprovar conceito C e painel de identidade v2.0 (2026-12-14).
+- [x] Versionar fontes SVG e tokens iniciais em assets/brand/v2.
+- [ ] Validar geometria, variantes, contraste, fonte licenciada e exportações PNG/ICO; integrar ativos preservando nome e IDs.
 - [ ] Aprovar catálogo, defaults e interações dos widgets; política de máscara e persistência; breakpoints e destinos.
 - [ ] Comparar bibliotecas de gráficos e aprovar ADR.
 - [ ] Implementar tokens, IBM Plex Sans licenciada, temas, densidade e componentes.

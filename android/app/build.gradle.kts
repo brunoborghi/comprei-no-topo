@@ -1,17 +1,45 @@
 import java.util.Properties
 import java.io.FileInputStream
 
+plugins {
+    id("com.android.application")
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id("dev.flutter.flutter-gradle-plugin")
+}
+
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-plugins {
-    id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
-    id("dev.flutter.flutter-gradle-plugin")
+val devKeystoreProperties = Properties()
+val devKeystorePropertiesFile = rootProject.file("dev-key.properties")
+if (devKeystorePropertiesFile.exists()) {
+    devKeystoreProperties.load(FileInputStream(devKeystorePropertiesFile))
 }
+
+val releaseStoreFile = keystoreProperties.getProperty("storeFile") ?: System.getenv("ANDROID_KEYSTORE_PATH")
+val releaseStorePassword = keystoreProperties.getProperty("storePassword") ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val releaseKeyAlias = keystoreProperties.getProperty("keyAlias") ?: System.getenv("ANDROID_KEY_ALIAS")
+val releaseKeyPassword = keystoreProperties.getProperty("keyPassword") ?: System.getenv("ANDROID_KEY_PASSWORD")
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
+
+val devStoreFile = devKeystoreProperties.getProperty("storeFile") ?: System.getenv("ANDROID_DEV_KEYSTORE_PATH")
+val devStorePassword = devKeystoreProperties.getProperty("storePassword") ?: System.getenv("ANDROID_DEV_KEYSTORE_PASSWORD")
+val devKeyAlias = devKeystoreProperties.getProperty("keyAlias") ?: System.getenv("ANDROID_DEV_KEY_ALIAS")
+val devKeyPassword = devKeystoreProperties.getProperty("keyPassword") ?: System.getenv("ANDROID_DEV_KEY_PASSWORD")
+val hasDevSigning = listOf(
+    devStoreFile,
+    devStorePassword,
+    devKeyAlias,
+    devKeyPassword
+).all { !it.isNullOrBlank() }
 
 android {
     namespace = "com.compreinotopo.app"
@@ -25,34 +53,48 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.compreinotopo.app"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
+        // Flutter adds an ABI-specific offset to split APK version codes.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
     signingConfigs {
         create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String?
-            keyPassword = keystoreProperties["keyPassword"] as String?
-            storeFile = keystoreProperties["storeFile"]?.let { file(it as String) }
-            storePassword = keystoreProperties["storePassword"] as String?
+            if (hasReleaseSigning) {
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+            }
+        }
+        create("dev") {
+            if (hasDevSigning) {
+                keyAlias = devKeyAlias
+                keyPassword = devKeyPassword
+                storeFile = file(devStoreFile!!)
+                storePassword = devStorePassword
+            }
         }
     }
 
     buildTypes {
+        debug {
+            // Development installs are a separate app and can coexist with production.
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            // If the stable DEV keystore is configured, CI and local DEV APKs remain
+            // update-compatible. Otherwise Android's machine-local debug key is used.
+            if (hasDevSigning) {
+                signingConfig = signingConfigs.getByName("dev")
+            }
+        }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            // Release builds must never fall back to the Android debug signing key.
+            // Without a configured keystore, Gradle fails the release packaging task.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

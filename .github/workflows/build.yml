@@ -1,29 +1,45 @@
-name: Build
+name: Build and Validate
 
 on:
   push:
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      deploy_web:
+        description: "Autoriza o deploy Web em produção no Render"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # This repo stores SHA-256 commits. actions/checkout fetches the raw
-      # commit id, and GitHub does not advertise those ids as refs, so the
-      # fetch fails before Flutter starts. Fetch the branch by name instead.
       - name: Checkout
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH_NAME: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           git init --object-format=sha256
-          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git remote add origin "https://github.com/${REPOSITORY}.git"
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git config http.https://github.com/.extraheader "AUTHORIZATION: basic ${auth}"
-          ref="${{ github.head_ref || github.ref_name }}"
-          git fetch --depth=1 origin "+refs/heads/${ref}:refs/remotes/origin/${ref}"
-          git checkout --detach "refs/remotes/origin/${ref}"
+          if [ -n "$PR_NUMBER" ]; then
+            # Build the PR merge ref so validation includes changes already merged
+            # into the base branch (for example, the Worker added by PR #8).
+            ref="refs/pull/${PR_NUMBER}/merge"
+          else
+            ref="refs/heads/${BRANCH_NAME}"
+          fi
+          git fetch --depth=1 origin "$ref"
+          git checkout --detach FETCH_HEAD
 
       - name: Node
         uses: actions/setup-node@v4
@@ -48,11 +64,26 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Flutter stable
+      - name: Flutter 3.50.3
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: "3.50.3"
           cache: true
+
+      - name: Free unused runner disk space
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Disk space before cleanup:"
+          df -h /
+          # These preinstalled tools and emulator images are not needed for
+          # Flutter's Android APK/AAB builds. Keep Android platforms, build-tools,
+          # platform-tools and NDK installations intact.
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          sudo rm -rf "$ANDROID_HOME/system-images" "$ANDROID_HOME/emulator"
+          sudo apt-get clean
+          echo "Disk space after cleanup:"
+          df -h /
 
       - name: Dependencies
         run: flutter pub get
@@ -64,11 +95,71 @@ jobs:
         run: flutter test
 
       - name: Web release
-        run: flutter build web --release
+        run: bash tool/build_web_release.sh
 
-      - name: Android APK (split per ABI)
+      - name: Create temporary CI signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          keystore_path="$RUNNER_TEMP/android-ci-signing.jks"
+          password="$(openssl rand -hex 24)"
+          keytool -genkeypair -v \
+            -keystore "$keystore_path" \
+            -storetype JKS \
+            -storepass "$password" \
+            -keypass "$password" \
+            -alias ci-validation \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Comprei no Topo CI Validation"
+          {
+            echo "storeFile=$keystore_path"
+            echo "storePassword=$password"
+            echo "keyAlias=ci-validation"
+            echo "keyPassword=$password"
+          } > android/key.properties
+
+      - name: Configure stable DEV signing key (when available)
+        shell: bash
+        env:
+          ANDROID_DEV_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEV_KEYSTORE_BASE64 }}
+          ANDROID_DEV_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEV_KEYSTORE_PASSWORD }}
+          ANDROID_DEV_KEY_ALIAS: ${{ secrets.ANDROID_DEV_KEY_ALIAS }}
+          ANDROID_DEV_KEY_PASSWORD: ${{ secrets.ANDROID_DEV_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          values=("$ANDROID_DEV_KEYSTORE_BASE64" "$ANDROID_DEV_KEYSTORE_PASSWORD" "$ANDROID_DEV_KEY_ALIAS" "$ANDROID_DEV_KEY_PASSWORD")
+          configured=0
+          present=0
+          for value in "${values[@]}"; do
+            if [ -n "$value" ]; then present=$((present + 1)); fi
+          done
+          if [ "$present" -eq 4 ]; then
+            printf '%s' "$ANDROID_DEV_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/android-dev-signing.jks"
+            {
+              echo "storeFile=$RUNNER_TEMP/android-dev-signing.jks"
+              echo "storePassword=$ANDROID_DEV_KEYSTORE_PASSWORD"
+              echo "keyAlias=$ANDROID_DEV_KEY_ALIAS"
+              echo "keyPassword=$ANDROID_DEV_KEY_PASSWORD"
+            } > android/dev-key.properties
+            configured=1
+          elif [ "$present" -ne 0 ]; then
+            echo "DEV signing secrets are incomplete; refusing partial configuration." >&2
+            exit 1
+          fi
+          echo "ANDROID_DEV_SIGNING_CONFIGURED=$configured" >> "$GITHUB_ENV"
+
+      - name: Android DEV APK (debuggable, separate application ID)
+        run: flutter build apk --debug --split-per-abi
+
+      - name: Android APK (split per ABI, temporary CI release key)
+        env:
+          REQUIRE_ANDROID_RELEASE_SIGNING: "true"
         run: flutter build apk --release --split-per-abi
 
+      # Upload APKs before the AAB build so usable validation artifacts remain
+      # available even if BundleTool exhausts the runner's remaining disk space.
       - name: Upload Web
         uses: actions/upload-artifact@v4
         with:
@@ -76,9 +167,55 @@ jobs:
           path: build/web
           if-no-files-found: error
 
-      - name: Upload APKs
+      - name: Upload Android DEV APK
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk
-          path: build/app/outputs/flutter-apk/*.apk
+          name: android-dev
+          path: build/app/outputs/flutter-apk/*-debug.apk
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Android release APK validation artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-apk-validation-only
+          path: build/app/outputs/flutter-apk/*-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Android App Bundle (temporary CI release key)
+        env:
+          REQUIRE_ANDROID_RELEASE_SIGNING: "true"
+        run: flutter build appbundle --release
+
+      - name: Upload Android App Bundle validation artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-aab-validation-only
+          path: build/app/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Remove temporary signing material
+        if: always()
+        run: |
+          rm -f android/key.properties android/dev-key.properties \
+            "$RUNNER_TEMP/android-ci-signing.jks" "$RUNNER_TEMP/android-dev-signing.jks"
+
+  deploy-web:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_web == true
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+    steps:
+      - name: Trigger Render deploy
+        if: env.RENDER_DEPLOY_HOOK_URL != ''
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 "$RENDER_DEPLOY_HOOK_URL"
+
+      - name: Report deployment gate
+        if: env.RENDER_DEPLOY_HOOK_URL == ''
+        run: |
+          echo "Render deploy not activated: configure RENDER_DEPLOY_HOOK_URL after the Render service and production domain are approved."

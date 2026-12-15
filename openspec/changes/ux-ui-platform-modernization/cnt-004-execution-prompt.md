@@ -1,0 +1,5 @@
+# Codex — Executar CNT-004
+Execute exclusivamente CNT-004 — Asset Identity & Offline Logos na branch codex/cnt-004-asset-identity.
+Leia AGENTS.md, openspec/AGENTS.md, deltas aprovados e os quatro documentos cnt-004-readiness.md, cnt-004-implementation-plan.md, cnt-004-test-matrix.md e cnt-004-ownership.md deste diretório. Mantenedor confirmou conclusão dos gates anteriores em 15/12/2026 e autorizou preparação. Não repita descoberta histórica; confirme SHA, estado local, conflitos e evidências residuais relevantes. Se houver blocker real, reporte.
+Implemente o plano incrementalmente, preserve contratos financeiros, execute todos os gates e registre evidências reais em cnt-004.md. Atualize tasks.md apenas com comprovação. Abra PR pequena para homologação com SHA, testes, evidências visuais, licenças, limitações, riscos e rollback. Status READY FOR REVIEW ou BLOCKED.
+Não implemente CNT-005/006/007, não use dados pessoais, não introduza rede para logos, não fabrique evidências, não faça merge/deploy/release. Respeite ownership e solicite decisão apenas para bloqueios ou mudança de escopo.

@@ -129,6 +129,32 @@ class _GalleryAppState extends State<GalleryApp> {
                           ],
                         ),
                       ),
+                      if (saved) ...[
+                        gap,
+                        Wrap(
+                          spacing: CntTheme.gridGap,
+                          runSpacing: CntTheme.iconGap,
+                          children: [
+                            for (final (symbol, market, size) in const [
+                              ('PETR4', 'B3', 24.0),
+                              ('GOOG', 'US', 32.0),
+                              ('DEMO', 'B3', 40.0),
+                            ])
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  CntAssetLogo(
+                                    symbol,
+                                    market: market,
+                                    size: size,
+                                  ),
+                                  const SizedBox(width: CntTheme.iconGap),
+                                  Text(symbol),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),

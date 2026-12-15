@@ -1,0 +1,2 @@
+# CNT-007 — Ownership
+Proprietário: núcleo lib/analytics/ (proposto), adaptadores isolados, test/analytics/ e documentação cnt-007*. Não alterar shell, páginas, logos, PrivacyGuard, persistência, backup, Worker, dependências ou renderer sem autorização específica. AppState somente leitura via adapter; se mudança compartilhada indispensável, registrar proposta e coordenar antes. tasks.md consolidado apenas pelo integrador. CNT-008–014 consomem contratos versionados após aceite; nenhuma implementação concorrente de fórmulas nas telas. Sem merge/deploy/release.

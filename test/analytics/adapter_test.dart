@@ -15,6 +15,72 @@ Snapshot fixture() => Snapshot.fromJson({
 });
 
 void main() {
+  test('A08 A09 A16 agregado de origem inclui pendência e não fecha caixa', () {
+    final s = Snapshot.fromJson({
+      'positions': [],
+      'monthlyDividendsHistory': [
+        {'year': 2026, 'month': 1, 'total': 15},
+      ],
+      'dividends': [
+        for (final paid in [true, false])
+          {
+            'ticker': 'TEST',
+            'assetClass': 'fiis',
+            'payDate': '2026-01-20',
+            'exDate': '2025-12-27',
+            'type': paid ? 'DIV' : 'JCP',
+            'status': paid ? 'PAGO' : 'A receber',
+            'quantity': 10,
+            'unitAmount': paid ? 1 : 0.5,
+            'grossAmount': paid ? 12 : 6,
+            'netAmount': paid ? 10 : 5,
+          },
+      ],
+    });
+    final input = AnalyticsInput.snapshot(s, date);
+    s.dividends.clear();
+    final asset = input.payments.first.asset;
+    final jan = DateTime.utc(2026, 1);
+    IncomeMatrix matrix(bool pending) => IncomeMatrix(
+      input.portfolio.context,
+      input.payments,
+      assets: {asset},
+      firstMonth: jan,
+      months: 1,
+      pending: pending,
+    );
+    expect(s.monthly.single.total, 15);
+    expect(matrix(false).total().value, Amount.of(10));
+    expect(matrix(true).total().value, Amount.of(5));
+    expect(matrix(false).total().status, Status.partial);
+    expect(matrix(false).total().base, 'BRL');
+    expect(() => input.payments.clear(), throwsUnsupportedError);
+  });
+
+  test('A16 saldos, Tesouro e fallback sem custo inferido', () {
+    final s = Snapshot.fromJson({
+      'positions': [
+        {'ticker': 'FIX', 'assetClass': 'renda_fixa', 'balance': 100},
+        {'ticker': 'PREV', 'assetClass': 'previdencia', 'balance': 200},
+        {
+          'ticker': 'T',
+          'assetClass': 'tesouro',
+          'quantity': 0.25,
+          'currentPrice': 1000,
+        },
+        {'ticker': 'M', 'marketValue': 50, 'variationPercent': 25},
+        {'ticker': 'Z', 'quantity': 0, 'marketValue': 100},
+      ],
+    });
+    final state = AppState.preview(s);
+    final p = AnalyticsInput.snapshot(s, date).portfolio;
+    expect(p.assets, hasLength(4));
+    expect(state.total, 600);
+    expect(p.evaluate(Metric.nav).value, Amount.of(600));
+    expect(state.totalCost, 590);
+    expect(p.evaluate(Metric.cost).status, Status.unavailable);
+  });
+
   test('A02 A03 A16 negociações internas e paridade de posição', () {
     final state = AppState.preview(fixture());
     state.addTransaction(

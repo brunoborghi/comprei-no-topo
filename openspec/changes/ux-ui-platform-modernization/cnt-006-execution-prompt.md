@@ -1,0 +1,3 @@
+# CNT-006 — execution-prompt
+
+Execute exclusivamente CNT-006 — Privacy Guard na branch codex/cnt-006-privacy-guard. Leia AGENTS.md e OpenSpec, e os documentos cnt-006-readiness.md, cnt-006-implementation-plan.md, cnt-006-test-matrix.md, cnt-006-ownership.md. GO do mantenedor para desenvolvimento. Confirme baseline, conflitos e referências visuais residuais; não repita descoberta sem divergência. Implemente incrementalmente, rode gates, documente evidências em cnt-006.md, atualize tasks.md somente com evidência e abra PR pequena para homologação. Status READY FOR REVIEW ou BLOCKED. Não implemente outros pacotes, não use dados pessoais, não faça merge/deploy/release. Coordene contrato compartilhado antes de editar; se indisponível, reporte blocker de integração.

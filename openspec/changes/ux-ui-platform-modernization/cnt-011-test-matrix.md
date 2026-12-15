@@ -1,0 +1,11 @@
+# CNT-011 — Matriz de testes
+- 011-T01: cinco tons e legenda; fixture sintética, assert explícito conforme HFR-03.
+- 011-T02: zero/N/D; fixture sintética, assert explícito conforme HFR-03.
+- 011-T03: totais fora escala; fixture sintética, assert explícito conforme HFR-03.
+- 011-T04: colisões; fixture sintética, assert explícito conforme HFR-03.
+- 011-T05: bruto/líquido; fixture sintética, assert explícito conforme HFR-03.
+- 011-T06: recebido/anunciado/estimado; fixture sintética, assert explícito conforme HFR-03.
+- 011-T07: calendário e detalhe; fixture sintética, assert explícito conforme HFR-03.
+- Privacidade: máscara inicial, alternância, ausência de valor/geometria/semântica e exportação confirmada.
+- Visual: claro/escuro, 420/800/1100px, texto 200%, teclado/toque, estados vazio/parcial/erro.
+- Gates: dart format --output=none --set-exit-if-changed lib test; flutter analyze; flutter test; openspec validate --all --strict; Web e Android DEV/Release/AAB via CI. Registrar SHA, comandos, resultados e limitações; falha ou gate ausente bloqueia aceite.

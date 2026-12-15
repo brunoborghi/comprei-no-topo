@@ -30,3 +30,7 @@ O histórico retém os cenários originais de metas e benchmarks. A navegação 
 ## Continuidade
 
 Revisar separadamente a normalização OpenSpec (c6b7ebb), o build Web (74211fe), os deltas (3e884c8) e os testes (d2d2662). Proposta de PR para codex/ux-ui-platform-modernization. Exigir execução bem-sucedida de Build and Validate na revisão candidata e comprovação do APK DEV. Manter a validação em aparelho separada do build. Não iniciar CNT-002 até aceite e integração revisada. Para desfazer, reverter os commits correspondentes em ordem inversa.
+
+
+## Homologação do mantenedor — 2026-12-15
+CNT-001: reconciliação técnica aceita com ressalvas; CI integrada e builds Android comprovados, homologação visual em aparelho permanece gate de entrega. CNT-002: FL Chart aprovado como motor definitivo desta onda, sem troca de dependência; Android GPU real, TalkBack, retenção prolongada e tamanho/licenças de distribuição permanecem validações de entrega, não evidências concluídas. CNT-007: metodologia v1 de cnt-007.md aprovada integralmente, incluindo universo, janelas, deduplicação, FX, cobertura, precisão e N/D; sem aprovação de fórmulas futuras ou dados insuficientes. Ownership paralelo aprovado: preservar interfaces públicas de intelligence.dart consumidas por resumo.dart; rentab.dart reservado ao integrador. PR #19 autorizada somente após CI e revisão aprovadas. Fixar SHA comum após merge; sem deploy. Nenhum gate de teste pode ser marcado aprovado sem evidência.

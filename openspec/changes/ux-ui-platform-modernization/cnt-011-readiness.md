@@ -1,0 +1,9 @@
+# CNT-011 — Readiness
+Status: homologação condicional concedida; execução aguarda integração documental e CI.
+Referência HFR-03; dependências CNT-002, CNT-004, CNT-006, CNT-007. CNT-007 presente na main, mas aceite metodológico e reconciliação CNT-001 concedidos com ressalvas; FL Chart aprovado; evidências Android complementares pendentes.
+Ler AGENTS.md, openspec/AGENTS.md, codex-execution-plan.md, financial-analytics-catalog.md, cnt-007.md, referências homologadas e deltas aplicáveis. Fixar SHA de main após gates e usar worktree exclusiva. PrivacyGuard/presentAnalytics antes de qualquer modelo, histórico, renderer, geometria ou semântica; ramo neutro constante. Sem dados reais, rede nova, sync, dependências, deploy ou merge. P1/P2 sem cobertura ficam N/D. Não modificar contratos compartilhados.
+Confirmar CI e SHA final, fórmulas aprovadas e ownership antes de iniciar. Referências textuais não substituem homologação Flutter.
+
+
+## Homologação do mantenedor — 2026-12-15
+CNT-001: reconciliação técnica aceita com ressalvas; CI integrada e builds Android comprovados, homologação visual em aparelho permanece gate de entrega. CNT-002: FL Chart aprovado como motor definitivo desta onda, sem troca de dependência; Android GPU real, TalkBack, retenção prolongada e tamanho/licenças de distribuição permanecem validações de entrega, não evidências concluídas. CNT-007: metodologia v1 de cnt-007.md aprovada integralmente, incluindo universo, janelas, deduplicação, FX, cobertura, precisão e N/D; sem aprovação de fórmulas futuras ou dados insuficientes. Ownership paralelo aprovado: preservar interfaces públicas de intelligence.dart consumidas por resumo.dart; rentab.dart reservado ao integrador. PR #19 autorizada somente após CI e revisão aprovadas. Fixar SHA comum após merge; sem deploy. Nenhum gate de teste pode ser marcado aprovado sem evidência.

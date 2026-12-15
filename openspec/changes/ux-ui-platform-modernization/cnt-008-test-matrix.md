@@ -1,0 +1,11 @@
+# CNT-008 — Matriz de testes
+- 008-T01: registry 11; fixture sintética, assert explícito conforme HFD-04.
+- 008-T02: presets; fixture sintética, assert explícito conforme HFD-04.
+- 008-T03: persistência e migração; fixture sintética, assert explícito conforme HFD-04.
+- 008-T04: cancelar sem mutação; fixture sintética, assert explícito conforme HFD-04.
+- 008-T05: reset/exclusão confirmada; fixture sintética, assert explícito conforme HFD-04.
+- 008-T06: reflow e teclado; fixture sintética, assert explícito conforme HFD-04.
+- 008-T07: KPIs e cobertura; fixture sintética, assert explícito conforme HFD-04.
+- Privacidade: máscara inicial, alternância, ausência de valor/geometria/semântica e exportação confirmada.
+- Visual: claro/escuro, 420/800/1100px, texto 200%, teclado/toque, estados vazio/parcial/erro.
+- Gates: dart format --output=none --set-exit-if-changed lib test; flutter analyze; flutter test; openspec validate --all --strict; Web e Android DEV/Release/AAB via CI. Registrar SHA, comandos, resultados e limitações; falha ou gate ausente bloqueia aceite.

@@ -84,3 +84,10 @@ Implementação incremental; logos offline; analytics Dart puro; quality gates s
 - [x] Homologação H01–H07 pelo mantenedor; CI integrada 49635289813 aprovada. Ver cnt-005.md e cnt-006.md.
 - [x] Consolidar CI da revisão final e comprovar formatação Dart global. CI final integrada [49669710550](https://github.com/brunoborghi/comprei-no-topo/actions/runs/49669710550) aprovada (Analyze, Test, Web, Android DEV, APK Release, AAB); [auditoria 49669699825](https://github.com/brunoborghi/comprei-no-topo/actions/runs/49669699825): 81 arquivos, zero mudanças. Push 49669699851 falhou por HTTP 429 Maven Central; PR passou sem alteração de dependências. PR #14 merge 19541c3; PR #17 merge abc5d8a, 2026-12-15. Sem deploy.
 - [ ] CNT-016 / UX-PRIVACY-01: revisar experiência de alternância da máscara após todas as ondas, preservando proteção e repetir N14/P17 com homologação.
+
+
+## Homologação do mantenedor — 2026-12-15
+CNT-001: reconciliação técnica aceita com ressalvas; CI integrada e builds Android comprovados, homologação visual em aparelho permanece gate de entrega. CNT-002: FL Chart aprovado como motor definitivo desta onda, sem troca de dependência; Android GPU real, TalkBack, retenção prolongada e tamanho/licenças de distribuição permanecem validações de entrega, não evidências concluídas. CNT-007: metodologia v1 de cnt-007.md aprovada integralmente, incluindo universo, janelas, deduplicação, FX, cobertura, precisão e N/D; sem aprovação de fórmulas futuras ou dados insuficientes. Ownership paralelo aprovado: preservar interfaces públicas de intelligence.dart consumidas por resumo.dart; rentab.dart reservado ao integrador. PR #19 autorizada somente após CI e revisão aprovadas. Fixar SHA comum após merge; sem deploy. Nenhum gate de teste pode ser marcado aprovado sem evidência.
+
+- [x] Homologação do mantenedor dos gates CNT-001/002/007 e ownership paralelo.
+- [ ] Validar Android visual, TalkBack, retenção e distribuição conforme ressalvas; manter gates de entrega.

@@ -1,5 +1,5 @@
-# ADR preliminar — CNT Charting Engine
-Data: 2026-12-14. Status: direção aprovada pelo mantenedor, seleção final condicionada à POC; não é autorização para trocar dependências ou deploy.
+# ADR — CNT Charting Engine
+Data: 2026-12-14. Status: FL Chart aprovado pelo mantenedor em 2026-12-15 para esta onda; texto original abaixo preserva contexto histórico. Ressalvas de entrega na homologação ao final.
 Contexto: dashboard personalizável Flutter Web/Android, dados locais, identidade v2.0. Alternativas: FL Chart, Graphic, Syncfusion, Apache ECharts (ver charting-evaluation.md).
 Decisão: manter FL Chart como motor inicial; POC open source FL Chart versus Graphic; catálogo progressivo P0/P1/P2; interação avançada zoom, pan, crosshair, tooltip, seleção de séries. Adapter próprio, sem quatro motores simultâneos. Graphic alternativa se evidência justificar; Syncfusion exige gate de licença e ECharts adiciona bridge JS.
 Consequências: menor migração inicial, controle de tema e privacidade; custo de manter componentes próprios e implementar interações ausentes; abstração limitada às necessidades reais, não framework genérico.
@@ -10,3 +10,7 @@ Gate: executar POC, verificar licenças, documentar resultados e aprovar ADR fin
 ## Evidência CNT-002 — Web
 
 A [POC isolada](cnt-002-web.md) compara FL Chart 1.3.2 e Graphic 2.7.0 na matriz completa de linhas Web. Recomenda-se conservar o motor atual enquanto o processo de revisão permanece aberto. FL Chart apresentou menor P95 de zoom em todos os pares, com vantagens menos uniformes em outras operações. Ambos precisam de atenção para movimentação de séries densas. A projeção visual preserva extremos e mantém a consulta nos registros originais. A decisão final exige revisão de Android, acessibilidade em aparelho, memória, licenças e aceite do mantenedor. Nenhuma troca foi realizada.
+
+
+## Homologação do mantenedor — 2026-12-15
+CNT-001: reconciliação técnica aceita com ressalvas; CI integrada e builds Android comprovados, homologação visual em aparelho permanece gate de entrega. CNT-002: FL Chart aprovado como motor definitivo desta onda, sem troca de dependência; Android GPU real, TalkBack, retenção prolongada e tamanho/licenças de distribuição permanecem validações de entrega, não evidências concluídas. CNT-007: metodologia v1 de cnt-007.md aprovada integralmente, incluindo universo, janelas, deduplicação, FX, cobertura, precisão e N/D; sem aprovação de fórmulas futuras ou dados insuficientes. Ownership paralelo aprovado: preservar interfaces públicas de intelligence.dart consumidas por resumo.dart; rentab.dart reservado ao integrador. PR #19 autorizada somente após CI e revisão aprovadas. Fixar SHA comum após merge; sem deploy. Nenhum gate de teste pode ser marcado aprovado sem evidência.

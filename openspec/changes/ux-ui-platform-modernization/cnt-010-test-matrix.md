@@ -1,0 +1,11 @@
+# CNT-010 — Matriz de testes
+- 010-T01: quatro abas; fixture sintética, assert explícito conforme HFI-03.
+- 010-T02: imutabilidade; fixture sintética, assert explícito conforme HFI-03.
+- 010-T03: lacunas; fixture sintética, assert explícito conforme HFI-03.
+- 010-T04: benchmark alinhado; fixture sintética, assert explícito conforme HFI-03.
+- 010-T05: P1 N/D; fixture sintética, assert explícito conforme HFI-03.
+- 010-T06: exposição e FX; fixture sintética, assert explícito conforme HFI-03.
+- 010-T07: histórico e privacidade; fixture sintética, assert explícito conforme HFI-03.
+- Privacidade: máscara inicial, alternância, ausência de valor/geometria/semântica e exportação confirmada.
+- Visual: claro/escuro, 420/800/1100px, texto 200%, teclado/toque, estados vazio/parcial/erro.
+- Gates: dart format --output=none --set-exit-if-changed lib test; flutter analyze; flutter test; openspec validate --all --strict; Web e Android DEV/Release/AAB via CI. Registrar SHA, comandos, resultados e limitações; falha ou gate ausente bloqueia aceite.

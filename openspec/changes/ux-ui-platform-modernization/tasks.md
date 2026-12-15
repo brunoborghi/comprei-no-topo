@@ -73,3 +73,9 @@ Implementação incremental; logos offline; analytics Dart puro; quality gates s
 - [x] CNT-001 — Validar OpenSpec global, testes sintéticos e inicialização Web sem recursos externos conforme [revisão](cnt-001-revisao.md).
 - [ ] CNT-001 — Comprovar Android DEV e CI da revisão candidata.
 - [ ] CNT-001 — Validar o baseline completo e obter aceite da reconciliação. Consultar os bloqueios no relatório antes de CNT-002.
+
+## CNT-002 — Evidências independentes
+
+- [x] Isolar a POC de linhas dos dois motores, fixar versões e testar projeção sintética, cursor, teclado, toque e máscara.
+- [x] Registrar [18 casos Web com medições brutas e limitações](cnt-002-web.md), conferir licenças dos motores e preservar a dependência do produto.
+- [ ] Revisar evidências Android, TalkBack, retenção prolongada e custo individual de distribuição. Obter aprovação explícita do ADR final.

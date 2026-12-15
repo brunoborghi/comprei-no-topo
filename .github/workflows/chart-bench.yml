@@ -1,0 +1,47 @@
+name: CNT-002 Android benchmark
+on:
+  pull_request:
+    paths:
+      - "tool/chart_bench/**"
+      - ".github/workflows/chart-bench.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout SHA-256 merge ref
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git fetch --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          cache: true
+      - name: Check isolated project and build profile APK
+        run: |
+          bash tool/chart_bench/prepare.sh
+          cd build/chart_bench
+          flutter analyze --no-pub
+          flutter test --no-pub
+          flutter build apk --no-pub --profile --target-platform android-x64 --dart-define=BENCH_AUTO=true
+      - name: Run on disposable x86_64 emulator
+        run: bash tool/chart_bench/android_ci.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cnt002-android-profile
+          path: |
+            build/chart_bench/metrics.jsonl
+            build/chart_bench/environment.txt
+          if-no-files-found: warn

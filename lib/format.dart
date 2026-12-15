@@ -1,14 +1,24 @@
 import 'package:intl/intl.dart';
 
-final _brl = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$', decimalDigits: 2);
-final _usd = NumberFormat.currency(locale: 'pt_BR', symbol: 'US\$', decimalDigits: 2);
+final _brl = NumberFormat.currency(
+  locale: 'pt_BR',
+  symbol: 'R\$',
+  decimalDigits: 2,
+);
+final _usd = NumberFormat.currency(
+  locale: 'pt_BR',
+  symbol: 'US\$',
+  decimalDigits: 2,
+);
 
 String brl(num v) => _brl.format(v);
 String usd(num v) => _usd.format(v);
 String money(num v, String cur) => cur == 'USD' ? usd(v) : brl(v);
 
-String dec(num v, [int d = 2]) =>
-    NumberFormat.decimalPatternDigits(locale: 'pt_BR', decimalDigits: d).format(v);
+String dec(num v, [int d = 2]) => NumberFormat.decimalPatternDigits(
+  locale: 'pt_BR',
+  decimalDigits: d,
+).format(v);
 
 String brlCompact(num v) {
   final a = v.abs();
@@ -43,7 +53,11 @@ String hhmm(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
 double? parseNum(String s) {
-  var t = s.replaceAll('R\$', '').replaceAll('US\$', '').replaceAll(' ', '').trim();
+  var t = s
+      .replaceAll('R\$', '')
+      .replaceAll('US\$', '')
+      .replaceAll(' ', '')
+      .trim();
   if (t.isEmpty) return null;
   if (t.contains(',')) {
     t = t.replaceAll('.', '').replaceAll(',', '.');
@@ -51,4 +65,17 @@ double? parseNum(String s) {
   return double.tryParse(t);
 }
 
-const monthsShort = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const monthsShort = [
+  'Jan',
+  'Fev',
+  'Mar',
+  'Abr',
+  'Mai',
+  'Jun',
+  'Jul',
+  'Ago',
+  'Set',
+  'Out',
+  'Nov',
+  'Dez',
+];

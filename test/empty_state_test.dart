@@ -105,7 +105,10 @@ void main() {
       find.byKey(const Key('notices-master')),
     );
     expect(master.value, isFalse);
-    expect(find.textContaining('Permissão de notificação negada'), findsOneWidget);
+    expect(
+      find.textContaining('Permissão de notificação negada'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('na Web a seção de avisos não pede permissão', (tester) async {

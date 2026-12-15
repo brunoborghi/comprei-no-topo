@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
+import '../format.dart';
 import '../notice_router.dart';
 import '../notices.dart';
 import '../pages/carteira.dart';
@@ -307,14 +308,91 @@ class _Frame extends StatelessWidget {
 // Privacy Guard owns masked presentation. Never pass raw values into this placeholder.
 class _PortfolioPanel extends StatelessWidget {
   const _PortfolioPanel();
+
   @override
-  Widget build(BuildContext context) => const ListTile(
-    leading: Icon(Icons.lock_outline, color: CntTheme.navyMuted),
-    title: Text(
-      'Patrimônio protegido',
-      style: TextStyle(color: Colors.white, fontSize: 14),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final st = AppScope.of(context);
+    return st.privacy.present<Widget>(
+      neutral: const ListTile(
+        leading: Icon(Icons.lock_outline, color: CntTheme.navyMuted),
+        title: Text(
+          'Patrimônio protegido',
+          style: TextStyle(color: Colors.white, fontSize: 14),
+        ),
+      ),
+      financial: () {
+        final target = st.s.portfolio.targetPatrimony;
+        return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: const LinearGradient(
+                colors: [CntTheme.sidebarPanelTop, CntTheme.sidebarPanelBottom],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              border: Border.all(color: CntTheme.sidebarPanelBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Patrimônio',
+                  style: TextStyle(
+                    color: CntTheme.navyMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'R\$ ${dec(st.total / 1000, 1)}k',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: tnum,
+                    letterSpacing: -.5,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${pct(st.officialReturn, d: 2, sign: true)} desde Mar/20',
+                  style: TextStyle(
+                    color: st.officialReturn < 0
+                        ? CntTheme.dark.negative
+                        : CntTheme.dark.positive,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: tnum,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: st.patProgress.clamp(0, 1).toDouble(),
+                    minHeight: 6,
+                    backgroundColor: CntTheme.sidebarTrack,
+                    color: CntTheme.dark.primary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${pct(st.patProgress * 100)} da meta de ${brlCompact(target)}',
+                  style: const TextStyle(
+                    color: CntTheme.navyMuted,
+                    fontSize: 11,
+                    fontFeatures: tnum,
+                  ),
+                ),
+              ],
+            ),
+          );
+      },
+    );
+  }
 }
 
 class _Sidebar extends StatelessWidget {

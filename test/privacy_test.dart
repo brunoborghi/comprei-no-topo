@@ -162,8 +162,6 @@ void main() {
   testWidgets('masked tree omits shell, chart geometry, text and semantics', (
     tester,
   ) async {
-    final handle = tester.ensureSemantics();
-    addTearDown(handle.dispose);
     final st = fixture();
     await tester.pumpWidget(AppScope(state: st, child: const CompreiApp()));
     expect(find.byType(CntAppShell, skipOffstage: false), findsNothing);
@@ -172,6 +170,7 @@ void main() {
     expect(find.byType(Tooltip), findsNothing);
     final secret = RegExp('SENTINELA|924[.]?681');
     expect(find.textContaining(secret, skipOffstage: false), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('Máscara ativa')), findsOneWidget);
     expect(find.bySemanticsLabel(secret), findsNothing);
     await tester.tap(find.text('Mostrar carteira'));
     await tester.pumpAndSettle();

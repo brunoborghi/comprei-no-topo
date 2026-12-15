@@ -1,5 +1,5 @@
-# ADR preliminar — CNT Charting Engine
-Data: 2026-12-14. Status: direção aprovada pelo mantenedor, seleção final condicionada à POC; não é autorização para trocar dependências ou deploy.
+# ADR — CNT Charting Engine
+Data: 2026-12-14. Status: FL Chart aprovado pelo mantenedor em 2026-12-15 para esta onda; texto original abaixo preserva contexto histórico. Ressalvas de entrega na homologação ao final.
 Contexto: dashboard personalizável Flutter Web/Android, dados locais, identidade v2.0. Alternativas: FL Chart, Graphic, Syncfusion, Apache ECharts (ver charting-evaluation.md).
 Decisão: manter FL Chart como motor inicial; POC open source FL Chart versus Graphic; catálogo progressivo P0/P1/P2; interação avançada zoom, pan, crosshair, tooltip, seleção de séries. Adapter próprio, sem quatro motores simultâneos. Graphic alternativa se evidência justificar; Syncfusion exige gate de licença e ECharts adiciona bridge JS.
 Consequências: menor migração inicial, controle de tema e privacidade; custo de manter componentes próprios e implementar interações ausentes; abstração limitada às necessidades reais, não framework genérico.

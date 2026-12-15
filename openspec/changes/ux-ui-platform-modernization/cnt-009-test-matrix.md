@@ -1,0 +1,11 @@
+# CNT-009 — Matriz de testes
+- 009-T01: busca/filtros; fixture sintética, assert explícito conforme HFP-03.
+- 009-T02: CRUD; fixture sintética, assert explícito conforme HFP-03.
+- 009-T03: colunas persistentes; fixture sintética, assert explícito conforme HFP-03.
+- 009-T04: preço médio versus cotação; fixture sintética, assert explícito conforme HFP-03.
+- 009-T05: BRL/USD; fixture sintética, assert explícito conforme HFP-03.
+- 009-T06: metas e logos; fixture sintética, assert explícito conforme HFP-03.
+- 009-T07: DY/YoC N/D; fixture sintética, assert explícito conforme HFP-03.
+- Privacidade: máscara inicial, alternância, ausência de valor/geometria/semântica e exportação confirmada.
+- Visual: claro/escuro, 420/800/1100px, texto 200%, teclado/toque, estados vazio/parcial/erro.
+- Gates: dart format --output=none --set-exit-if-changed lib test; flutter analyze; flutter test; openspec validate --all --strict; Web e Android DEV/Release/AAB via CI. Registrar SHA, comandos, resultados e limitações; falha ou gate ausente bloqueia aceite.

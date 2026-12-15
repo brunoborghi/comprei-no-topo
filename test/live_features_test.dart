@@ -71,82 +71,87 @@ void main() {
     );
   });
 
-  test('cotação na Web sem URL não chama e com token pede um símbolo', () async {
-    final calls = <Uri>[];
-    Future<QuoteResponse> transport(
-      Uri uri,
-      Map<String, String> headers,
-    ) async {
-      calls.add(uri);
-      expect(headers['Authorization'], 'Bearer segredo');
-      expect(uri.toString(), isNot(contains('segredo')));
-      return QuoteResponse(
-        200,
-        jsonEncode({
-          'chart': {
-            'result': [
-              {
-                'meta': {'regularMarketPrice': 10, 'previousClose': 9},
-              },
-            ],
-          },
-        }),
-      );
-    }
-
-    final blocked = await refreshQuoteBatch(
-      positions: [_position('PETR4', 'acoes_br')],
-      isWeb: true,
-      workerUrl: '',
-      workerToken: '',
-      transport: transport,
-    );
-    expect(calls, isEmpty);
-    expect(blocked.message, yahooCorsMessage);
-
-    final missing = await refreshQuoteBatch(
-      positions: [_position('PETR4', 'acoes_br')],
-      isWeb: true,
-      workerUrl: 'https://cnt.workers.dev',
-      workerToken: '',
-      transport: transport,
-    );
-    expect(calls, isEmpty);
-    expect(missing.message, missingWorkerTokenMessage);
-
-    final book = [
-      _position('PETR4', 'acoes_br'),
-      _position('BTC', 'cripto'),
-      _position('CDB', 'renda_fixa'),
-    ];
-    final ok = await refreshQuoteBatch(
-      positions: book,
-      isWeb: true,
-      workerUrl: 'https://cnt.workers.dev',
-      workerToken: 'segredo',
-      transport: transport,
-    );
-    expect(ok.ok, 2);
-    final symbols = calls.map((uri) => uri.queryParameters['symbol']).toList();
-    expect(symbols, contains('PETR4.SA'));
-    expect(symbols, contains('BTC-BRL'));
-    expect(symbols, contains('BRL=X'));
-    expect(calls.every((uri) => uri.path == '/v1/quote'), isTrue);
-    expect(book.first.currentPrice, 10);
-
-    calls.clear();
-    await refreshQuoteBatch(
-      positions: [_position('PETR4', 'acoes_br')],
-      isWeb: false,
-      workerUrl: 'https://cnt.workers.dev',
-      workerToken: 'segredo',
-      transport: (uri, _) async {
+  test(
+    'cotação na Web sem URL não chama e com token pede um símbolo',
+    () async {
+      final calls = <Uri>[];
+      Future<QuoteResponse> transport(
+        Uri uri,
+        Map<String, String> headers,
+      ) async {
         calls.add(uri);
-        return const QuoteResponse(500, '');
-      },
-    );
-    expect(calls.first.host, contains('finance.yahoo.com'));
-  });
+        expect(headers['Authorization'], 'Bearer segredo');
+        expect(uri.toString(), isNot(contains('segredo')));
+        return QuoteResponse(
+          200,
+          jsonEncode({
+            'chart': {
+              'result': [
+                {
+                  'meta': {'regularMarketPrice': 10, 'previousClose': 9},
+                },
+              ],
+            },
+          }),
+        );
+      }
+
+      final blocked = await refreshQuoteBatch(
+        positions: [_position('PETR4', 'acoes_br')],
+        isWeb: true,
+        workerUrl: '',
+        workerToken: '',
+        transport: transport,
+      );
+      expect(calls, isEmpty);
+      expect(blocked.message, yahooCorsMessage);
+
+      final missing = await refreshQuoteBatch(
+        positions: [_position('PETR4', 'acoes_br')],
+        isWeb: true,
+        workerUrl: 'https://cnt.workers.dev',
+        workerToken: '',
+        transport: transport,
+      );
+      expect(calls, isEmpty);
+      expect(missing.message, missingWorkerTokenMessage);
+
+      final book = [
+        _position('PETR4', 'acoes_br'),
+        _position('BTC', 'cripto'),
+        _position('CDB', 'renda_fixa'),
+      ];
+      final ok = await refreshQuoteBatch(
+        positions: book,
+        isWeb: true,
+        workerUrl: 'https://cnt.workers.dev',
+        workerToken: 'segredo',
+        transport: transport,
+      );
+      expect(ok.ok, 2);
+      final symbols = calls
+          .map((uri) => uri.queryParameters['symbol'])
+          .toList();
+      expect(symbols, contains('PETR4.SA'));
+      expect(symbols, contains('BTC-BRL'));
+      expect(symbols, contains('BRL=X'));
+      expect(calls.every((uri) => uri.path == '/v1/quote'), isTrue);
+      expect(book.first.currentPrice, 10);
+
+      calls.clear();
+      await refreshQuoteBatch(
+        positions: [_position('PETR4', 'acoes_br')],
+        isWeb: false,
+        workerUrl: 'https://cnt.workers.dev',
+        workerToken: 'segredo',
+        transport: (uri, _) async {
+          calls.add(uri);
+          return const QuoteResponse(500, '');
+        },
+      );
+      expect(calls.first.host, contains('finance.yahoo.com'));
+    },
+  );
 
   test('401 mantém o preço e o status é literal', () async {
     final position = _position('PETR4', 'acoes_br')..currentPrice = 42;
@@ -313,7 +318,9 @@ FII;00.000.000/0001-91;FUNDO;2026-01-01;2026-01-02;REGUL FDO;https://fnet.exampl
     expect(edital.eventType, 'assembleia');
     expect(edital.impactTag, 'alto');
     expect(edital.occursOn, '2026-05-20');
-    final ata = events.singleWhere((event) => event.documentUrl.endsWith('ata'));
+    final ata = events.singleWhere(
+      (event) => event.documentUrl.endsWith('ata'),
+    );
     expect(ata.occursOn, '2026-05-21');
     expect(events.any((event) => event.documentUrl.endsWith('reg')), isFalse);
 
@@ -361,55 +368,58 @@ FII;00.000.000/0001-91;FUNDO;2026-01-01;2026-01-02;REGUL FDO;https://fnet.exampl
     );
   });
 
-  test('data com de JCP não leva valor e dezesseis pagamentos viram quatro avisos', () {
-    final now = DateTime.utc(2026, 12, 13, 15);
-    final plan = planNotices(
-      now: now,
-      demo: true,
-      prefs: const NoticePrefs(
-        master: true,
-        shaped: true,
-        pagamento: true,
-        dataCom: true,
-      ),
-      seen: {},
-      events: [
-        const CorporateEvent(
-          ticker: 'PETR4',
-          assetClass: 'acoes_br',
-          eventType: 'data_com',
-          title: 'Data com — JCP · R\$ 1.234,56',
-          occursOn: '2026-12-13',
-          source: 'snapshot',
+  test(
+    'data com de JCP não leva valor e dezesseis pagamentos viram quatro avisos',
+    () {
+      final now = DateTime.utc(2026, 12, 13, 15);
+      final plan = planNotices(
+        now: now,
+        demo: true,
+        prefs: const NoticePrefs(
+          master: true,
+          shaped: true,
+          pagamento: true,
+          dataCom: true,
         ),
-        for (var i = 0; i < 16; i++)
-          CorporateEvent(
-            ticker: 'P${i.toString().padLeft(2, '0')}',
-            eventType: 'pagamento',
-            title: 'Pagamento — Dividendo · R\$ 9,00',
+        seen: {},
+        events: [
+          const CorporateEvent(
+            ticker: 'PETR4',
+            assetClass: 'acoes_br',
+            eventType: 'data_com',
+            title: 'Data com — JCP · R\$ 1.234,56',
             occursOn: '2026-12-13',
             source: 'snapshot',
           ),
-      ],
-    );
-    final data = plan.post.singleWhere(
-      (draft) => draft.title.contains('Data com'),
-    );
-    expect(data.text, isNot(contains('R\$')));
-    expect(data.text, isNot(contains('1.234')));
-    expect(data.body, 'JCP');
-    expect(data.title, startsWith('Demonstração'));
-    final individuals = plan.post
-        .where((draft) => draft.title.contains('Pagamento ·'))
-        .toList();
-    final summary = plan.post.singleWhere(
-      (draft) => draft.title.contains('mais 13'),
-    );
-    expect(individuals, hasLength(3));
-    expect(summary.title, contains('Demonstração'));
-    expect(summary.title, contains('hoje'));
-    expect(summary.payload, 'agenda');
-  });
+          for (var i = 0; i < 16; i++)
+            CorporateEvent(
+              ticker: 'P${i.toString().padLeft(2, '0')}',
+              eventType: 'pagamento',
+              title: 'Pagamento — Dividendo · R\$ 9,00',
+              occursOn: '2026-12-13',
+              source: 'snapshot',
+            ),
+        ],
+      );
+      final data = plan.post.singleWhere(
+        (draft) => draft.title.contains('Data com'),
+      );
+      expect(data.text, isNot(contains('R\$')));
+      expect(data.text, isNot(contains('1.234')));
+      expect(data.body, 'JCP');
+      expect(data.title, startsWith('Demonstração'));
+      final individuals = plan.post
+          .where((draft) => draft.title.contains('Pagamento ·'))
+          .toList();
+      final summary = plan.post.singleWhere(
+        (draft) => draft.title.contains('mais 13'),
+      );
+      expect(individuals, hasLength(3));
+      expect(summary.title, contains('Demonstração'));
+      expect(summary.title, contains('hoje'));
+      expect(summary.payload, 'agenda');
+    },
+  );
 
   test('fato avisado uma vez e outros documentos viram um resumo', () {
     final now = DateTime.utc(2026, 12, 13, 15);
@@ -517,7 +527,10 @@ FII;00.000.000/0001-91;FUNDO;2026-01-01;2026-01-02;REGUL FDO;https://fnet.exampl
       scheduled: true,
     );
     expect(http.uris.any((uri) => uri.host == 'news.google.com'), isFalse);
-    expect(http.uris.any((uri) => uri.host == 'feeds.finance.yahoo.com'), isFalse);
+    expect(
+      http.uris.any((uri) => uri.host == 'feeds.finance.yahoo.com'),
+      isFalse,
+    );
   });
 
   test('a primeira execução marca o histórico antigo como visto', () {

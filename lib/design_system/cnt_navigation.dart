@@ -28,3 +28,41 @@ void openEventosScreen(BuildContext context) {
   Navigator.of(context)
       .push(MaterialPageRoute<void>(builder: (_) => const EventosScaffold()));
 }
+
+enum CntDestination {
+  home('Início', Icons.space_dashboard_outlined, Icons.space_dashboard_rounded),
+  portfolio(
+    'Carteira',
+    Icons.account_balance_wallet_outlined,
+    Icons.account_balance_wallet_rounded,
+  ),
+  analysis('Análises', Icons.insights_outlined, Icons.insights_rounded),
+  income('Proventos', Icons.payments_outlined, Icons.payments_rounded),
+  events(
+    'Eventos',
+    Icons.calendar_month_outlined,
+    Icons.calendar_month_rounded,
+  ),
+  transactions(
+    'Lançamentos',
+    Icons.receipt_long_outlined,
+    Icons.receipt_long_rounded,
+  ),
+  settings('Configurações', Icons.tune_outlined, Icons.tune_rounded);
+
+  const CntDestination(this.label, this.icon, this.selectedIcon);
+  final String label;
+  final IconData icon, selectedIcon;
+
+  static const primary = [home, portfolio, analysis, income];
+  static const more = [transactions, events, settings];
+
+  static CntDestination fromUri(Uri uri) =>
+      switch (int.tryParse(uri.queryParameters['tab'] ?? '')) {
+        1 => portfolio,
+        2 => income,
+        3 => transactions,
+        4 => settings,
+        _ => home,
+      };
+}

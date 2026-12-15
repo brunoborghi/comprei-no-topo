@@ -1,0 +1,4 @@
+# CNT-005 — test-matrix
+
+N01 larguras 599/600/601/1023/1024/1025; N02 resize bidirecional com estado de formulário/scroll/destino; N03 links tab válidos e inválidos; N04 view=eventos em três níveis; N05 notificação com segmento não zero; N06 back/Escape e histórico; N07 foco/tab/teclado; N08 toque/mouse; N09 overlays sem clipping e restauração de foco; N10 safe area e texto 200%; N11 temas e goldens em três viewports; N12 regressão de cntWide e gutters nas páginas existentes; N13 lifecycle/permissão de notificações; N14 painel protegido com CNT-006 (gate de integração); N15 galeria DEV isolada. Cada caso deve registrar resultado esperado/real, comando, SHA e evidência.
+Gates: dart format, flutter analyze, flutter test, goldens aplicáveis, build Web e Android DEV pelos scripts oficiais, OpenSpec strict, GitHub Actions. Registrar comando, SHA, ambiente, resultado e artefatos. Não flexibilizar gates nem declarar READY FOR REVIEW com gate obrigatório pendente.

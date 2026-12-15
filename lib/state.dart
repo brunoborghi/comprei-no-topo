@@ -13,6 +13,7 @@ import 'issuer_map.dart';
 import 'history/history.dart';
 import 'models.dart';
 import 'notices.dart';
+import 'privacy.dart';
 import 'quotes.dart';
 import 'storage.dart';
 import 'worker_config.dart';
@@ -31,6 +32,32 @@ class AppState extends ChangeNotifier {
   Bench? bench;
   Snapshot get s => _snap!;
   bool loading = true;
+  PrivacyGuard _privacy = const PrivacyGuard();
+  bool changingPrivacy = false;
+  String? privacyError;
+  PrivacyGuard get privacy =>
+      loading || error != null ? const PrivacyGuard() : _privacy;
+
+  Future<void> setMasked(bool masked) async {
+    if (changingPrivacy || loading || error != null) return;
+    changingPrivacy = true;
+    privacyError = null;
+    final next = PrivacyGuard(masked: masked);
+    if (masked) _privacy = next;
+    notifyListeners();
+    try {
+      if (_persist) await next.persist();
+      _privacy = next;
+    } catch (_) {
+      _privacy = const PrivacyGuard();
+      privacyError =
+          'Preferência não salva. Verifique a máscara antes de reiniciar.';
+    } finally {
+      changingPrivacy = false;
+      notifyListeners();
+    }
+  }
+
   final bool _persist;
   late final FeedController feed;
 
@@ -130,6 +157,14 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    loading = true;
+    notifyListeners();
+    try {
+      _privacy = _persist ? await PrivacyGuard.read() : const PrivacyGuard();
+    } catch (_) {
+      _privacy = const PrivacyGuard();
+      privacyError = 'Preferência indisponível. Máscara ativa.';
+    }
     bench = await Bench.load();
     try {
       final raw = await readState();
@@ -157,14 +192,14 @@ class AppState extends ChangeNotifier {
           quoteMsg = 'Última atualização ao vivo em ${hhmm(quotesAt!)}';
         }
       }
-    } catch (e) {
-      error = 'Dados locais inválidos, snapshot inicial recarregado ($e)';
+    } catch (_) {
+      error = 'Dados locais inválidos. Não foi possível abrir a carteira.';
       _snap = null;
     }
     if (_snap == null) {
       _snap = await _initial();
       fx = _fxFromSource(_snap!);
-      await save();
+      if (error == null) await save();
     }
     if (_persist) {
       try {
@@ -214,8 +249,9 @@ class AppState extends ChangeNotifier {
     });
     try {
       await writeState(data);
-    } catch (e) {
-      error = 'Falha ao salvar localmente: $e';
+    } catch (_) {
+      error = 'Falha ao salvar localmente.';
+      notifyListeners();
     }
   }
 

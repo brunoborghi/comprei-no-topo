@@ -28,7 +28,10 @@ void main() {
       'tesouro',
       'cripto',
     };
-    expect(snap.positions.map((p) => p.assetClass).toSet(), containsAll(required));
+    expect(
+      snap.positions.map((p) => p.assetClass).toSet(),
+      containsAll(required),
+    );
 
     final again = Snapshot.fromJson(snap.toJson());
     expect(again.positions.length, snap.positions.length);

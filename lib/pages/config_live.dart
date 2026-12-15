@@ -105,8 +105,7 @@ class _LiveDataCardState extends State<LiveDataCard> {
               final accepted = acceptedWorkerUrl(_url.text);
               if (accepted == null) {
                 setState(() {
-                  _error =
-                      'O endereço precisa ser https, sem usuário e senha na URL.';
+                  _error = 'O endereço precisa ser https, sem usuário e senha na URL.';
                 });
                 return;
               }

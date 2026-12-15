@@ -250,11 +250,15 @@ List<CorporateEvent> parseInformeCsvs({
   final mensal = _table(complementoCsv, informeMensalColumns);
   final tickerByCnpj = _tickerByCnpj(issuers, assetClassByTicker);
   final resultado = <String, (double?, String)>{};
-  if (trimestralLido && resultadoCsv != null && resultadoCsv.trim().isNotEmpty) {
+  if (trimestralLido &&
+      resultadoCsv != null &&
+      resultadoCsv.trim().isNotEmpty) {
     final table = _table(resultadoCsv, informeResultadoColumns);
     for (final row in table.rows) {
       final cnpj = normalizeCnpj(table.cell(row, 'CNPJ_Fundo_Classe'));
-      final key = quarterKey(normalizeIpeDate(table.cell(row, 'Data_Referencia')));
+      final key = quarterKey(
+        normalizeIpeDate(table.cell(row, 'Data_Referencia')),
+      );
       if (cnpj.isEmpty || key == null) continue;
       final value = parseCvmNumber(
         table.cell(row, 'Resultado_Trimestral_Liquido_Financeiro'),
@@ -271,7 +275,9 @@ List<CorporateEvent> parseInformeCsvs({
     final table = _table(imovelCsv, informeImovelColumns);
     for (final row in table.rows) {
       final cnpj = normalizeCnpj(table.cell(row, 'CNPJ_Fundo_Classe'));
-      final key = quarterKey(normalizeIpeDate(table.cell(row, 'Data_Referencia')));
+      final key = quarterKey(
+        normalizeIpeDate(table.cell(row, 'Data_Referencia')),
+      );
       if (cnpj.isEmpty || key == null) continue;
       final id = '$cnpj|$key';
       imoveis.add(id);
@@ -290,7 +296,8 @@ List<CorporateEvent> parseInformeCsvs({
     if (ticker == null) continue;
     final competencia = normalizeIpeDate(mensal.cell(row, 'Data_Referencia'));
     if (competencia == null) continue;
-    final versao = int.tryParse(mensal.cell(row, 'Versao').split('.').first) ?? 0;
+    final versao =
+        int.tryParse(mensal.cell(row, 'Versao').split('.').first) ?? 0;
     final identity = '$ticker|$competencia';
     if (bestVersion.containsKey(identity) && versao < bestVersion[identity]!) {
       continue;
@@ -383,7 +390,8 @@ List<CorporateEvent> eventsFromFiiExtract(
       if (ticker == null) continue;
       final competencia = normalizeIpeDate('${row['competencia'] ?? ''}');
       if (competencia == null) continue;
-      final estado = '${row['vacanciaEstado'] ?? (trimestral ? 'traco' : 'traco')}';
+      final estado =
+          '${row['vacanciaEstado'] ?? (trimestral ? 'traco' : 'traco')}';
       events.add(
         CorporateEvent(
           ticker: ticker,
@@ -425,10 +433,7 @@ List<Issuer> applyRegistroCsv(List<Issuer> issuers, String csv) {
       : (index.containsKey('Situacao_Classe') ? 'Situacao_Classe' : null);
   if (cnpjColumn == null || situacaoColumn == null) {
     throw FormatException(
-      'Cabeçalho do cadastro mudou: falta ${[
-        if (cnpjColumn == null) 'CNPJ_Classe',
-        if (situacaoColumn == null) 'Situacao',
-      ].join(', ')}.',
+      'Cabeçalho do cadastro mudou: falta ${[if (cnpjColumn == null) 'CNPJ_Classe', if (situacaoColumn == null) 'Situacao'].join(', ')}.',
     );
   }
   String cell(List<String> row, String column) {

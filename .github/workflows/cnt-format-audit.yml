@@ -1,0 +1,35 @@
+name: CNT formatting audit
+on:
+  push:
+    branches: [codex/cnt-005-006-integration]
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout SHA256 repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          cache: true
+      - run: flutter pub get
+      - name: Generate formatting patch
+        run: |
+          dart format lib test
+          git diff --check
+          git diff -- lib test | tee "$RUNNER_TEMP/dart-format.patch"
+          dart format --output=none --set-exit-if-changed lib test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dart-format-patch
+          path: ${{ runner.temp }}/dart-format.patch

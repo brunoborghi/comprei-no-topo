@@ -140,7 +140,8 @@ class FeedController extends ChangeNotifier {
 
   bool get isDemo => _snap?.source['kind'] == 'demo';
 
-  bool get showDemoEvents => isDemo &&
+  bool get showDemoEvents =>
+      isDemo &&
       !cachedEvents.any(
         (event) =>
             event.source == 'cvm-ipe' ||
@@ -563,7 +564,14 @@ class FeedController extends ChangeNotifier {
     return _FiiUpdate(events, sources);
   }
 
-  Future<({String? complemento, String? resultado, String? imovel, bool trimestralLido})?>
+  Future<
+    ({
+      String? complemento,
+      String? resultado,
+      String? imovel,
+      bool trimestralLido,
+    })?
+  >
   _informeTexts(int year) async {
     final mensal = await _conditionalZip(
       informeMensalZipUri(year),
@@ -581,10 +589,7 @@ class FeedController extends ChangeNotifier {
         : csvBytesNamed(mensal, (name) => name.contains('complemento'));
     final resultadoBytes = trimestral == null
         ? null
-        : csvBytesNamed(
-            trimestral,
-            (name) => name.contains('resultado'),
-          );
+        : csvBytesNamed(trimestral, (name) => name.contains('resultado'));
     final imovelBytes = trimestral == null
         ? null
         : csvBytesNamed(trimestral, (name) => name.contains('imovel'));
@@ -867,7 +872,9 @@ class FeedController extends ChangeNotifier {
       if (json['version'] != 1) throw const FormatException('feed');
       cvmFetchedAt = DateTime.tryParse('${json['cvmFetchedAt'] ?? ''}');
       fiiFetchedAt = DateTime.tryParse('${json['fiiFetchedAt'] ?? ''}');
-      registroFetchedAt = DateTime.tryParse('${json['registroFetchedAt'] ?? ''}');
+      registroFetchedAt = DateTime.tryParse(
+        '${json['registroFetchedAt'] ?? ''}',
+      );
       ipeEtag = _nullable(json['ipeEtag']);
       eventualEtag = _nullable(json['eventualEtag']);
       informeMensalEtag = _nullable(json['informeMensalEtag']);

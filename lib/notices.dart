@@ -148,10 +148,20 @@ bool noticeQuiet(DateTime wall) {
 }
 
 /// Converte um relógio de São Paulo (UTC−3, sem horário de verão) para UTC.
-DateTime saoPauloClockToUtc(int year, int month, int day, int hour, int minute) {
-  return DateTime.utc(year, month, day, hour, minute).add(
-    const Duration(hours: 3),
-  );
+DateTime saoPauloClockToUtc(
+  int year,
+  int month,
+  int day,
+  int hour,
+  int minute,
+) {
+  return DateTime.utc(
+    year,
+    month,
+    day,
+    hour,
+    minute,
+  ).add(const Duration(hours: 3));
 }
 
 DateTime? nextNoticeResume(DateTime now) {
@@ -161,10 +171,18 @@ DateTime? nextNoticeResume(DateTime now) {
   if (wall.hour < hour) {
     return saoPauloClockToUtc(wall.year, wall.month, wall.day, hour, 0);
   }
-  final tomorrow = DateTime.utc(wall.year, wall.month, wall.day).add(
-    const Duration(days: 1),
+  final tomorrow = DateTime.utc(
+    wall.year,
+    wall.month,
+    wall.day,
+  ).add(const Duration(days: 1));
+  return saoPauloClockToUtc(
+    tomorrow.year,
+    tomorrow.month,
+    tomorrow.day,
+    hour,
+    0,
   );
-  return saoPauloClockToUtc(tomorrow.year, tomorrow.month, tomorrow.day, hour, 0);
 }
 
 String noticeDetail(String title) {
@@ -230,7 +248,9 @@ NoticePlan planNotices({
       return !mark.contains(eventIdentity(event));
     }).toList();
     if (prefs.fatos) {
-      for (final event in fresh.where((event) => event.eventType == 'fato_relevante')) {
+      for (final event in fresh.where(
+        (event) => event.eventType == 'fato_relevante',
+      )) {
         final key = eventIdentity(event);
         post.add(
           NoticeDraft(
@@ -268,7 +288,9 @@ NoticePlan planNotices({
 
   if (!quiet && !beforeEight) {
     if (prefs.dataCom) {
-      post.addAll(_dateBatch(events, 'data_com', 'Data com', today, demo, mark));
+      post.addAll(
+        _dateBatch(events, 'data_com', 'Data com', today, demo, mark),
+      );
     }
     if (prefs.pagamento) {
       post.addAll(
@@ -298,8 +320,7 @@ List<NoticeDraft> _dateBatch(
     final day = calendarDate(event.occursOn);
     if (day == null || day != today) return false;
     return !mark.contains(eventIdentity(event));
-  }).toList()
-    ..sort((a, b) => a.ticker.compareTo(b.ticker));
+  }).toList()..sort((a, b) => a.ticker.compareTo(b.ticker));
   if (todays.isEmpty) return const [];
   final individual = todays.take(3).toList();
   final rest = todays.length - individual.length;

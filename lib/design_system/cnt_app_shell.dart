@@ -14,6 +14,7 @@ import '../state.dart';
 import '../theme.dart';
 import 'brand_mark.dart';
 import 'cnt_navigation.dart';
+import 'cnt_theme_selector.dart';
 import 'layout.dart';
 
 const cntNav = [
@@ -253,7 +254,6 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
-    final dark = st.themeMode != ThemeMode.light;
     final target = st.s.portfolio.targetPatrimony;
     return Container(
       key: const Key('cnt-sidebar'),
@@ -289,7 +289,7 @@ class _Sidebar extends StatelessWidget {
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -.3,
-                          fontFamily: 'PlusJakartaSans',
+                          fontFamily: CntTheme.fontFamily,
                         ),
                       ),
                       Text(
@@ -297,7 +297,7 @@ class _Sidebar extends StatelessWidget {
                         style: const TextStyle(
                           color: CntTheme.navyMuted,
                           fontSize: 11,
-                          fontFamily: 'PlusJakartaSans',
+                          fontFamily: CntTheme.fontFamily,
                         ),
                       ),
                     ],
@@ -344,8 +344,10 @@ class _Sidebar extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   '${pct(st.officialReturn, d: 2, sign: true)} desde Mar/20',
-                  style: const TextStyle(
-                    color: kEmerald,
+                  style: TextStyle(
+                    color: st.officialReturn < 0
+                        ? CntTheme.dark.negative
+                        : CntTheme.dark.positive,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     fontFeatures: tnum,
@@ -358,7 +360,7 @@ class _Sidebar extends StatelessWidget {
                     value: st.patProgress.clamp(0, 1).toDouble(),
                     minHeight: 6,
                     backgroundColor: CntTheme.sidebarTrack,
-                    color: kEmerald,
+                    color: CntTheme.dark.primary,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -400,7 +402,7 @@ class _Sidebar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   onTap: () => onSelect(item),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
+                    duration: CntTheme.transition(context),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -408,11 +410,11 @@ class _Sidebar extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
                       color: _selected(item)
-                          ? kEmerald.withValues(alpha: .14)
+                          ? CntTheme.dark.primary.withValues(alpha: .14)
                           : null,
                       border: Border.all(
                         color: _selected(item)
-                            ? kEmerald.withValues(alpha: .40)
+                            ? CntTheme.dark.primary.withValues(alpha: .40)
                             : Colors.transparent,
                       ),
                     ),
@@ -422,7 +424,7 @@ class _Sidebar extends StatelessWidget {
                           _selected(item) ? item.selectedIcon : item.icon,
                           size: 20,
                           color: _selected(item)
-                              ? kEmerald
+                              ? CntTheme.dark.accent
                               : CntTheme.navyMuted,
                         ),
                         const SizedBox(width: 12),
@@ -449,8 +451,8 @@ class _Sidebar extends StatelessWidget {
                                 : null,
                             width: 6,
                             height: 6,
-                            decoration: const BoxDecoration(
-                              color: kEmerald,
+                            decoration: BoxDecoration(
+                              color: CntTheme.dark.accent,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -461,55 +463,10 @@ class _Sidebar extends StatelessWidget {
               ),
             ),
           const Spacer(),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: CntTheme.sidebarToggle,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: CntTheme.sidebarToggleBorder),
-            ),
-            child: Row(
-              children: [
-                for (final o in const [
-                  (false, 'Claro', Icons.light_mode_rounded),
-                  (true, 'Escuro', Icons.dark_mode_rounded),
-                ])
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () =>
-                          st.setTheme(o.$1 ? ThemeMode.dark : ThemeMode.light),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: dark == o.$1 ? CntTheme.sidebarToggleOn : null,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              o.$3,
-                              size: 15,
-                              color: dark == o.$1 ? kGold : CntTheme.navyMuted,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              o.$2,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: dark == o.$1
-                                    ? Colors.white
-                                    : CntTheme.navyMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          CntThemeSelector(
+            mode: st.themeMode,
+            onChanged: st.setTheme,
+            onBrandField: true,
           ),
           const SizedBox(height: 8),
           Text(

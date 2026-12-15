@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart'
+    show LicenseRegistry, LicenseEntryWithLineBreaks;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +13,16 @@ import 'theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    for (final (name, file) in const [
+      ('IBM Plex Sans', 'assets/fonts/plex/LICENSE.txt'),
+      ('Lucide', 'assets/icons/lucide/LICENSE.txt'),
+    ]) {
+      yield LicenseEntryWithLineBreaks([
+        name,
+      ], await rootBundle.loadString(file));
+    }
+  });
   installNoticeHooks();
   final st = AppState();
   st.load();
@@ -23,6 +36,7 @@ class CompreiApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
     return MaterialApp(
+      themeAnimationDuration: CntTheme.transition(context),
       title: 'Comprei no Topo',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(CntTheme.light),
@@ -42,29 +56,32 @@ class CompreiApp extends StatelessWidget {
 class _Splash extends StatelessWidget {
   const _Splash();
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     backgroundColor: CntTheme.navy,
     body: Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          BrandMark(height: 96),
-          SizedBox(height: 16),
-          Text(
+          const BrandMark(height: 96),
+          const SizedBox(height: 24),
+          const Text(
             'Comprei no Topo',
             style: TextStyle(
               fontSize: 24,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: Colors.white,
-              fontFamily: 'PlusJakartaSans',
+              fontFamily: CntTheme.fontFamily,
               letterSpacing: -.3,
             ),
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 24),
           SizedBox(
             width: 28,
             height: 28,
-            child: CircularProgressIndicator(strokeWidth: 2.5, color: kEmerald),
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: CntTheme.dark.primary,
+            ),
           ),
         ],
       ),

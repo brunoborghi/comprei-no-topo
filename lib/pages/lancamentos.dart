@@ -18,8 +18,7 @@ class _LancamentosPageState extends State<LancamentosPage> {
   String? cls;
   String type = 'todos';
 
-  bool get _filtered =>
-      q.trim().isNotEmpty || cls != null || type != 'todos';
+  bool get _filtered => q.trim().isNotEmpty || cls != null || type != 'todos';
 
   @override
   Widget build(BuildContext context) {
@@ -419,8 +418,8 @@ class _NovoFormState extends State<_NovoForm> {
           const SizedBox(height: 16),
           FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: context.cnt.brandEmerald,
-              foregroundColor: context.cnt.textOnEmerald,
+              backgroundColor: context.cnt.primary,
+              foregroundColor: context.cnt.onPrimary,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),

@@ -35,66 +35,48 @@ const _classLight = <String, Color>{
   'cripto': Color(0xFFA16207),
 };
 
-/// Tokens semânticos Dark e Light. Os comentários registram o contraste medido
-/// (WCAG, luminância relativa) contra a superfície em que o token é usado.
+/// Tokens do conceito C, verificados contra assets/brand/v2/tokens.json.
 class CntTheme extends ThemeExtension<CntTheme> {
+  static const fontFamily = 'IBM Plex Sans';
+  static const controlRadius = 8.0;
+  static const cardRadius = 12.0;
+  static const dialogRadius = 16.0;
+  static const cardPadding = 16.0;
+  static const pagePadding = 24.0;
+  static const iconGap = 8.0;
+  static const sectionGap = 12.0;
+  static const gridGap = 16.0;
+  static const touchTarget = 48.0;
+
+  static Duration transition(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : const Duration(milliseconds: 150);
+
   final Brightness brightness;
-
-  /// Canvas. Escuro `#060B16` (texto `#E2E8F0` 15,96:1). Claro `#F4F7FB`.
+  final Color primary;
+  final Color onPrimary;
+  final Color accent;
+  final Color info;
   final Color surfaceCanvas;
-
-  /// Card. Escuro `#0D1526` (`#E2E8F0` 14,78:1). Claro `#FFFFFF`.
   final Color surfaceCard;
-
-  /// Elevado. Escuro `#131E35`. Claro `#F8FAFC`.
   final Color surfaceElevated;
-
-  /// Sidebar e campo da marca, nos dois temas. `#080E1C`.
   final Color sidebarBg;
-
-  /// Preenchimento esmeralda. `#10B981` nos dois temas. Não é cor de texto no claro (2,54:1 no branco).
   final Color brandEmerald;
-
-  /// Só o ponto do pico e o brilho desse ponto. `#00E599`. Proibido em texto de UI.
   final Color brandEmeraldBright;
-
-  /// Ícone, traço e preenchimento cobalto. `#2563EB` (3,53:1 no card escuro, 5,17:1 no branco).
   final Color brandCobalt;
-
-  /// Texto e ícone de ganho. Escuro `#10B981` (7,18:1 no card). Claro `#047857` (5,48:1 no branco, 5,10:1 no canvas).
   final Color positive;
-
-  /// Texto e ícone de perda. Escuro `#F43F5E` (4,96:1 no card). Claro `#BE123C` (5,85:1 no canvas, 6,29:1 no branco).
   final Color negative;
-
-  /// Texto, ícone e linha de meta. Escuro `#F59E0B` (8,49:1 no card). Claro `#B45309` (4,67:1 no canvas, 5,02:1 no branco).
   final Color warning;
-
-  /// Texto principal. Escuro `#E2E8F0`. Claro `#0B1220` (17,42:1 no canvas, 18,72:1 no branco).
   final Color textPrimary;
-
-  /// Texto secundário. Escuro `#94A3B8` (7,11:1 no card, 7,67:1 no canvas). Claro `#334155` (9,64:1 no canvas).
   final Color textSecondary;
-
-  /// Borda. Escuro `#1C2840`. Claro `#E2E8F0`.
   final Color borderSubtle;
-
-  /// Rótulo sobre preenchimento `#10B981`. `#06281C` (6,23:1). Branco no mesmo verde é 2,54:1.
   final Color textOnEmerald;
-
-  /// Texto da sidebar. `#FFFFFF` (19,27:1 em `#080E1C`).
   final Color sidebarText;
-
-  /// Texto mudo da sidebar, MENU e status. `#94A3B8` (7,51:1 em `#080E1C`). Substitui `#52627F` (3,13:1).
   final Color sidebarMuted;
-
-  /// Cobalto em texto pequeno. Escuro `#60A5FA` (7,17:1 no card). Claro `#1D4ED8` (6,70:1 no branco).
   final Color textCobalt;
 
-  /// Preenchimento destrutivo. `#BE123C` nos dois temas: branco sobre ele é 6,29:1.
-  /// Branco sobre `#F43F5E` fica em 3,67:1.
   final Color dangerFill;
-
   final Color ibov;
   final Color ifix;
   final Color ivvb;
@@ -106,6 +88,10 @@ class CntTheme extends ThemeExtension<CntTheme> {
 
   const CntTheme({
     required this.brightness,
+    required this.primary,
+    required this.onPrimary,
+    required this.accent,
+    required this.info,
     required this.surfaceCanvas,
     required this.surfaceCard,
     required this.surfaceElevated,
@@ -165,7 +151,12 @@ class CntTheme extends ThemeExtension<CntTheme> {
 
   /// Acento de ícone/traço no tema claro, quando a tela ainda passa o hex escuro.
   Color tone(Color accent) {
-    if (isDark) return accent;
+    if (isDark) {
+      if (accent == kEmerald) return positive;
+      if (accent == kRose) return negative;
+      if (accent == kGold) return warning;
+      return accent;
+    }
     const map = <int, int>{
       0xFF10B981: 0xFF047857,
       0xFFF43F5E: 0xFFBE123C,
@@ -185,49 +176,54 @@ class CntTheme extends ThemeExtension<CntTheme> {
 
   /// Texto sobre um preenchimento. Branco só quando o par passa de 4,5:1.
   Color onFill(Color fill) {
+    if (fill == primary) return onPrimary;
     final white = (1.05) / (fill.computeLuminance() + 0.05);
     return white >= 4.5 ? const Color(0xFFFFFFFF) : textOnEmerald;
   }
 
   /// Cores literais para contextos `const`. Os tokens da instância repetem estes valores.
-  static const navy = Color(0xFF080E1C);
-  static const navyMuted = Color(0xFF94A3B8);
+  static const navy = Color(0xFF151126);
+  static const navyMuted = Color(0xFFBEB5D2);
 
   static const heroGradient = <Color>[
-    Color(0xFF0A1630),
-    Color(0xFF0F2A5F),
-    Color(0xFF0B3B4A),
+    Color(0xFF201536),
+    Color(0xFF2C1D50),
+    Color(0xFF261D3D),
   ];
 
-  static const sidebarWash = Color(0xFF0A1428);
-  static const sidebarEdge = Color(0xFF16213A);
-  static const sidebarPanelTop = Color(0xFF0F2148);
-  static const sidebarPanelBottom = Color(0xFF0B2E3A);
-  static const sidebarPanelBorder = Color(0xFF1E3A6B);
-  static const sidebarTrack = Color(0xFF1B2A47);
-  static const sidebarToggle = Color(0xFF0F182C);
-  static const sidebarToggleBorder = Color(0xFF1B2741);
-  static const sidebarToggleOn = Color(0xFF1C2A47);
-  static const sidebarItem = Color(0xFFB4C1D8);
+  static const sidebarWash = Color(0xFF211833);
+  static const sidebarEdge = Color(0xFF392B51);
+  static const sidebarPanelTop = Color(0xFF332353);
+  static const sidebarPanelBottom = Color(0xFF251C3F);
+  static const sidebarPanelBorder = Color(0xFF554076);
+  static const sidebarTrack = Color(0xFF48375F);
+  static const sidebarToggle = Color(0xFF211931);
+  static const sidebarToggleBorder = Color(0xFF483764);
+  static const sidebarToggleOn = Color(0xFF443461);
+  static const sidebarItem = Color(0xFFDBD3F0);
 
   static const dark = CntTheme(
     brightness: Brightness.dark,
-    surfaceCanvas: Color(0xFF060B16),
-    surfaceCard: Color(0xFF0D1526),
-    surfaceElevated: Color(0xFF131E35),
-    sidebarBg: Color(0xFF080E1C),
+    primary: Color(0xFF9D7BFF),
+    onPrimary: Color(0xFF151126),
+    accent: Color(0xFFC4B5FD),
+    info: Color(0xFF38BDF8),
+    surfaceCanvas: Color(0xFF151126),
+    surfaceCard: Color(0xFF231B38),
+    surfaceElevated: Color(0xFF281F3E),
+    sidebarBg: Color(0xFF151126),
     brandEmerald: Color(0xFF10B981),
     brandEmeraldBright: Color(0xFF00E599),
     brandCobalt: Color(0xFF2563EB),
-    positive: Color(0xFF10B981),
-    negative: Color(0xFFF43F5E),
-    warning: Color(0xFFF59E0B),
-    textPrimary: Color(0xFFE2E8F0),
-    textSecondary: Color(0xFF94A3B8),
-    borderSubtle: Color(0xFF1C2840),
+    positive: Color(0xFF34D399),
+    negative: Color(0xFFFB7185),
+    warning: Color(0xFFFBBF24),
+    textPrimary: Color(0xFFF5F3FF),
+    textSecondary: Color(0xFFBEB5D2),
+    borderSubtle: Color(0xFF43365B),
     textOnEmerald: Color(0xFF06281C),
     sidebarText: Color(0xFFFFFFFF),
-    sidebarMuted: Color(0xFF94A3B8),
+    sidebarMuted: navyMuted,
     textCobalt: Color(0xFF60A5FA),
     dangerFill: Color(0xFFBE123C),
     ibov: Color(0xFF38BDF8),
@@ -242,22 +238,26 @@ class CntTheme extends ThemeExtension<CntTheme> {
 
   static const light = CntTheme(
     brightness: Brightness.light,
-    surfaceCanvas: Color(0xFFF4F7FB),
+    primary: Color(0xFF6335C9),
+    onPrimary: Color(0xFFFFFFFF),
+    accent: Color(0xFF5933A6),
+    info: Color(0xFF0369A1),
+    surfaceCanvas: Color(0xFFF5F3FF),
     surfaceCard: Color(0xFFFFFFFF),
-    surfaceElevated: Color(0xFFF8FAFC),
-    sidebarBg: Color(0xFF080E1C),
+    surfaceElevated: Color(0xFFF9F8FF),
+    sidebarBg: Color(0xFF151126),
     brandEmerald: Color(0xFF10B981),
     brandEmeraldBright: Color(0xFF00E599),
     brandCobalt: Color(0xFF2563EB),
     positive: Color(0xFF047857),
     negative: Color(0xFFBE123C),
-    warning: Color(0xFFB45309),
-    textPrimary: Color(0xFF0B1220),
+    warning: Color(0xFF92400E),
+    textPrimary: Color(0xFF151126),
     textSecondary: Color(0xFF334155),
-    borderSubtle: Color(0xFFE2E8F0),
+    borderSubtle: Color(0xFFDFD8F3),
     textOnEmerald: Color(0xFF06281C),
     sidebarText: Color(0xFFFFFFFF),
-    sidebarMuted: Color(0xFF94A3B8),
+    sidebarMuted: navyMuted,
     textCobalt: Color(0xFF1D4ED8),
     dangerFill: Color(0xFFBE123C),
     ibov: Color(0xFF0369A1),

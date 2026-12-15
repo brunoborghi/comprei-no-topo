@@ -78,23 +78,26 @@ flutter:
     - assets/news_demo.json
     - assets/issuer_map.json
     - assets/logos/
-    - assets/brand/
+    - assets/brand/v2/logo-mark.svg
+    - assets/brand/v2/logo-mark-on-light.svg
+    - assets/brand/v2/logo-mark-simple.svg
+    - assets/brand/v2/logo-mark-mono-light.svg
+    - assets/brand/v2/logo-mark-mono-dark.svg
+    - assets/icons/lucide/
+    - assets/fonts/plex/LICENSE.txt
+    # Preserva a fonte usada na geração de PDF offline.
+    - assets/fonts/PlusJakartaSans-400.ttf
   fonts:
-    - family: PlusJakartaSans
+    - family: IBM Plex Sans
       fonts:
-        - asset: assets/fonts/PlusJakartaSans-400.ttf
+        - asset: assets/fonts/plex/IBMPlexSans-Regular.ttf
           weight: 400
-        - asset: assets/fonts/PlusJakartaSans-500.ttf
+        - asset: assets/fonts/plex/IBMPlexSans-Medium.ttf
           weight: 500
-        - asset: assets/fonts/PlusJakartaSans-600.ttf
+        - asset: assets/fonts/plex/IBMPlexSans-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/PlusJakartaSans-700.ttf
+        - asset: assets/fonts/plex/IBMPlexSans-Bold.ttf
           weight: 700
-        - asset: assets/fonts/PlusJakartaSans-800.ttf
-          weight: 800
-        - asset: assets/fonts/PlusJakartaSans-800.ttf
-          weight: 900
-
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.

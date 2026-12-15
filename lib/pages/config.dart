@@ -363,23 +363,7 @@ class ConfigPage extends StatelessWidget {
                 color: kViolet,
               ),
               const SizedBox(height: 6),
-              SwitchListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                activeThumbColor: context.cnt.positive,
-                title: Text(
-                  'Tema escuro',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: p.text),
-                ),
-                subtitle: Text(
-                  st.themeMode == ThemeMode.dark
-                      ? 'Navy executivo'
-                      : 'Modo claro',
-                  style: TextStyle(color: p.muted, fontSize: 12),
-                ),
-                value: st.themeMode == ThemeMode.dark,
-                onChanged: (v) =>
-                    st.setTheme(v ? ThemeMode.dark : ThemeMode.light),
-              ),
+              CntThemeSelector(mode: st.themeMode, onChanged: st.setTheme),
               action(
                 Icons.flag_rounded,
                 kGold,

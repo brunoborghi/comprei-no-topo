@@ -16,73 +16,101 @@ TextStyle numStyle(
   fontWeight: w,
   color: color ?? c.cnt.textPrimary,
   fontFeatures: tnum,
-  letterSpacing: -0.2,
+  letterSpacing: 0,
 );
 
 ThemeData buildTheme(CntTheme t) {
   final b = t.brightness;
-  final cs = ColorScheme.fromSeed(seedColor: t.brandCobalt, brightness: b)
-      .copyWith(
-        primary: t.brandEmerald,
-        onPrimary: t.textOnEmerald,
-        secondary: t.brandCobalt,
-        surface: t.surfaceCard,
-        onSurface: t.textPrimary,
-        outline: t.borderSubtle,
-        outlineVariant: t.borderSubtle,
-        error: t.negative,
-        onError: const Color(0xFFFFFFFF),
-      );
+  final cs = ColorScheme.fromSeed(seedColor: t.primary, brightness: b).copyWith(
+    primary: t.primary,
+    onPrimary: t.onPrimary,
+    secondary: t.accent,
+    surface: t.surfaceCard,
+    onSurface: t.textPrimary,
+    outline: t.borderSubtle,
+    outlineVariant: t.borderSubtle,
+    error: t.negative,
+    onError: t.isDark ? t.surfaceCanvas : Colors.white,
+  );
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: cs,
     brightness: b,
-    fontFamily: 'PlusJakartaSans',
+    fontFamily: CntTheme.fontFamily,
   );
-  final controlRadius = BorderRadius.circular(12);
+  final controlRadius = BorderRadius.circular(CntTheme.controlRadius);
+  final typography = base.textTheme.apply(
+    bodyColor: t.textPrimary,
+    displayColor: t.textPrimary,
+    fontFamily: CntTheme.fontFamily,
+  );
   return base.copyWith(
     scaffoldBackgroundColor: t.surfaceCanvas,
     canvasColor: t.surfaceCanvas,
     dividerColor: t.borderSubtle,
     extensions: [t],
-    textTheme: base.textTheme.apply(
-      bodyColor: t.textPrimary,
-      displayColor: t.textPrimary,
-      fontFamily: 'PlusJakartaSans',
+    textTheme: typography.copyWith(
+      bodySmall: typography.bodySmall!.copyWith(fontSize: 12, height: 18 / 12),
+      bodyMedium: typography.bodyMedium!.copyWith(
+        fontSize: 14,
+        height: 20 / 14,
+      ),
+      headlineSmall: typography.headlineSmall!.copyWith(
+        fontSize: 26,
+        height: 34 / 26,
+        fontWeight: FontWeight.w700,
+      ),
+      displaySmall: typography.displaySmall!.copyWith(
+        fontSize: 30,
+        height: 40 / 30,
+        fontWeight: FontWeight.w700,
+        fontFeatures: tnum,
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(CntTheme.dialogRadius),
+      ),
     ),
     primaryTextTheme: base.primaryTextTheme.apply(
-      fontFamily: 'PlusJakartaSans',
+      fontFamily: CntTheme.fontFamily,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: t.brandEmerald,
-        foregroundColor: t.textOnEmerald,
+        backgroundColor: t.primary,
+        foregroundColor: t.onPrimary,
+        minimumSize: const Size(64, CntTheme.touchTarget),
         textStyle: const TextStyle(
-          fontWeight: FontWeight.w800,
-          fontFamily: 'PlusJakartaSans',
+          fontWeight: FontWeight.w700,
+          fontFamily: CntTheme.fontFamily,
         ),
         shape: RoundedRectangleBorder(borderRadius: controlRadius),
       ),
     ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: t.primary,
+        minimumSize: const Size(64, CntTheme.touchTarget),
+        shape: RoundedRectangleBorder(borderRadius: controlRadius),
+      ),
+    ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: t.brandEmerald,
-      foregroundColor: t.textOnEmerald,
-      extendedTextStyle: const TextStyle(
+      backgroundColor: t.primary,
+      foregroundColor: t.onPrimary,
+      extendedTextStyle: TextStyle(
         fontWeight: FontWeight.w700,
-        fontFamily: 'PlusJakartaSans',
-        color: Color(0xFF06281C),
+        fontFamily: CntTheme.fontFamily,
+        color: t.onPrimary,
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: t.surfaceCard,
-      indicatorColor: t.positive.withValues(alpha: .16),
+      indicatorColor: t.primary.withValues(alpha: .16),
       surfaceTintColor: Colors.transparent,
       height: 68,
       iconTheme: WidgetStateProperty.resolveWith(
         (s) => IconThemeData(
-          color: s.contains(WidgetState.selected)
-              ? t.positive
-              : t.textSecondary,
+          color: s.contains(WidgetState.selected) ? t.primary : t.textSecondary,
           size: 24,
         ),
       ),
@@ -90,7 +118,7 @@ ThemeData buildTheme(CntTheme t) {
         (s) => TextStyle(
           fontSize: 10.5,
           letterSpacing: -.1,
-          fontFamily: 'PlusJakartaSans',
+          fontFamily: CntTheme.fontFamily,
           fontWeight: s.contains(WidgetState.selected)
               ? FontWeight.w700
               : FontWeight.w500,
@@ -109,15 +137,15 @@ ThemeData buildTheme(CntTheme t) {
       labelStyle: TextStyle(color: t.textSecondary),
       border: OutlineInputBorder(
         borderRadius: controlRadius,
-        borderSide: BorderSide(color: t.borderSubtle),
+        borderSide: BorderSide(color: t.textSecondary),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: controlRadius,
-        borderSide: BorderSide(color: t.borderSubtle),
+        borderSide: BorderSide(color: t.textSecondary),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: controlRadius,
-        borderSide: BorderSide(color: t.positive, width: 1.4),
+        borderSide: BorderSide(color: t.primary, width: 1.4),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -127,7 +155,7 @@ ThemeData buildTheme(CntTheme t) {
           : const Color(0xFF0B1220),
       contentTextStyle: const TextStyle(
         color: Colors.white,
-        fontFamily: 'PlusJakartaSans',
+        fontFamily: CntTheme.fontFamily,
       ),
     ),
   );

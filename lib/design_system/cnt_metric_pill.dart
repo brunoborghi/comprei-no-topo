@@ -117,12 +117,12 @@ class CntMetricPill extends StatelessWidget {
   }
 
   Widget _metricBody(BuildContext context, String label, double? v) {
-    final theme = context.cnt;
+    final theme = onBrandField ? CntTheme.dark : context.cnt;
     final signal = v == null
         ? theme.textSecondary
         : v >= 0
-        ? (onBrandField ? kEmerald : theme.positive)
-        : (onBrandField ? kRose : theme.negative);
+        ? theme.positive
+        : theme.negative;
     final rent = kind == CntPillKind.rentability;
     final weight = rent ? FontWeight.w800 : FontWeight.w600;
     return Container(
@@ -130,9 +130,9 @@ class CntMetricPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: rent
-            ? signal.withValues(alpha: .16)
+            ? signal.withValues(alpha: .06)
             : (kind == CntPillKind.reference
-                  ? signal.withValues(alpha: .14)
+                  ? signal.withValues(alpha: .06)
                   : Colors.transparent),
         borderRadius: BorderRadius.circular(999),
         border: rent ? null : Border.all(color: signal.withValues(alpha: .7)),

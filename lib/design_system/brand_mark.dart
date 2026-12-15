@@ -1,10 +1,10 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Variantes do mesmo desenho. Dentro do app a canônica é a única.
+/// Variantes vetoriais locais para cada superfície.
 enum BrandMarkVariant { canonical, onLight, monoLight, monoDark, simple }
 
-/// Símbolo Pico + Ponto no Topo. A geometria mora nos SVG de `assets/brand/`.
+/// Topo em Destaque.
 class BrandMark extends StatelessWidget {
   final double height;
   final BrandMarkVariant variant;
@@ -15,25 +15,25 @@ class BrandMark extends StatelessWidget {
     this.variant = BrandMarkVariant.canonical,
   });
 
-  static const viewBoxWidth = 788.0;
-  static const viewBoxHeight = 514.0;
+  static const viewBoxWidth = 164.0;
+  static const viewBoxHeight = 128.0;
 
   String get _asset => switch (variant) {
-    BrandMarkVariant.canonical => 'assets/brand/logo-mark.svg',
-    BrandMarkVariant.onLight => 'assets/brand/logo-mark-on-light.svg',
-    BrandMarkVariant.monoLight => 'assets/brand/logo-mark-mono-light.svg',
-    BrandMarkVariant.monoDark => 'assets/brand/logo-mark-mono-dark.svg',
-    BrandMarkVariant.simple => 'assets/brand/logo-mark-simple.svg',
+    BrandMarkVariant.canonical =>
+      height < 48
+          ? 'assets/brand/v2/logo-mark-simple.svg'
+          : 'assets/brand/v2/logo-mark.svg',
+    BrandMarkVariant.onLight => 'assets/brand/v2/logo-mark-on-light.svg',
+    BrandMarkVariant.monoLight => 'assets/brand/v2/logo-mark-mono-light.svg',
+    BrandMarkVariant.monoDark => 'assets/brand/v2/logo-mark-mono-dark.svg',
+    BrandMarkVariant.simple => 'assets/brand/v2/logo-mark-simple.svg',
   };
 
   @override
   Widget build(BuildContext context) {
-    final wide =
-        variant == BrandMarkVariant.monoLight ||
-        variant == BrandMarkVariant.monoDark;
-    final width = wide ? height : height * viewBoxWidth / viewBoxHeight;
+    final width = height * viewBoxWidth / viewBoxHeight;
     return Semantics(
-      label: 'Pico + Ponto no Topo',
+      label: 'Comprei no Topo · Topo em Destaque',
       image: true,
       excludeSemantics: true,
       child: SvgPicture.asset(

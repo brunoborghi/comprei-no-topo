@@ -60,6 +60,7 @@ class _EventosPageState extends State<EventosPage> {
     if (next == null || !mounted) return;
     setState(() => segment = next);
   }
+
   String query = '';
   String? assetClass;
   String? eventType;
@@ -115,7 +116,7 @@ class _EventosPageState extends State<EventosPage> {
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: theme.textOnEmerald,
+                        color: theme.onPrimary,
                       ),
                     )
                   : const Icon(Icons.refresh_rounded, size: 18),
@@ -715,12 +716,10 @@ class _Segment extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.cnt;
     return Material(
-      color: selected ? theme.brandEmerald : theme.surfaceCard,
+      color: selected ? theme.primary : theme.surfaceCard,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: selected ? theme.brandEmerald : theme.borderSubtle,
-        ),
+        side: BorderSide(color: selected ? theme.primary : theme.borderSubtle),
       ),
       child: InkWell(
         onTap: onTap,
@@ -735,7 +734,7 @@ class _Segment extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
-              color: selected ? theme.textOnEmerald : theme.textSecondary,
+              color: selected ? theme.onPrimary : theme.textSecondary,
             ),
           ),
         ),
@@ -764,12 +763,12 @@ Widget _choice(
       selected: selected,
       showCheckmark: false,
       visualDensity: VisualDensity.compact,
-      selectedColor: theme.positive.withValues(alpha: .16),
-      side: BorderSide(color: selected ? theme.positive : theme.borderSubtle),
+      selectedColor: theme.primary.withValues(alpha: .10),
+      side: BorderSide(color: selected ? theme.accent : theme.borderSubtle),
       labelStyle: TextStyle(
         fontWeight: FontWeight.w700,
         fontSize: 12,
-        color: selected ? theme.positive : theme.textSecondary,
+        color: selected ? theme.accent : theme.textSecondary,
       ),
       onSelected: (_) => onTap(),
     ),

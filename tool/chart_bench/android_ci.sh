@@ -29,18 +29,7 @@ adb install -r "$apk"
 } > environment.txt
 adb logcat -c
 adb shell am start -W -n dev.compreinotopo.chart_bench/.MainActivity
-for attempt in {1..150}; do
-  adb logcat -d -v raw -s flutter > benchmark.log
-  if grep -q CNT002_DONE benchmark.log; then break; fi
-  sleep 5
-done
-sed -n 's/^.*CNT002 \({.*}\)$/\1/p' benchmark.log > metrics.jsonl
-grep -q CNT002_DONE benchmark.log || { tail -30 benchmark.log; exit 1; }
-python3 - <<'PY'
-import json
-with open("metrics.jsonl") as rows:
-    results = [json.loads(row) for row in rows]
-if len(results) != 18:
-    raise SystemExit(f"Expected 18 measurements, got {len(results)}")
-print("Complete Android matrix", len(results))
-PY
+timeout 750 python3 ../../tool/chart_bench/collect_android.py || {
+  adb logcat -d -t 30 -v raw -s flutter AndroidRuntime
+  exit 1
+}

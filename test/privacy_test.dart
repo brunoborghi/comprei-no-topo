@@ -187,8 +187,22 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(CntAppShell), findsOneWidget);
         expect(find.textContaining(brl(balance)), findsWidgets);
+        final panel = find.byKey(const Key('cnt-portfolio-financial-panel'));
+        if (width >= 1024) {
+          expect(panel, findsOneWidget);
+          expect(
+            find.descendant(
+              of: panel,
+              matching: find.byType(LinearProgressIndicator),
+            ),
+            findsOneWidget,
+          );
+        } else {
+          expect(panel, findsNothing);
+        }
         await st.setMasked(true);
         await tester.pumpAndSettle();
+        expect(panel, findsNothing);
         expect(
           find.textContaining(brl(balance), skipOffstage: false),
           findsNothing,

@@ -20,7 +20,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.cnt;
-    final tone = t.tone(color ?? t.positive);
+    final tone = t.tone(color ?? t.primary);
     return Row(
       children: [
         if (icon != null) ...[
@@ -83,7 +83,7 @@ class CntSectionCard extends StatelessWidget {
   const CntSectionCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(CntTheme.cardPadding),
     this.accent,
     this.onTap,
     this.glow = false,
@@ -97,7 +97,7 @@ class CntSectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.cnt;
     final a = accent == null ? null : t.tone(accent!);
-    final r = BorderRadius.circular(22);
+    final r = BorderRadius.circular(CntTheme.cardRadius);
     final body = title == null
         ? child
         : Column(

@@ -25,41 +25,62 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('CntTheme', () {
-    test('dark and light tokens match the spec', () {
-      const dark = CntTheme.dark;
-      const light = CntTheme.light;
-      expect(dark.surfaceCanvas, const Color(0xFF060B16));
-      expect(light.surfaceCanvas, const Color(0xFFF4F7FB));
-      expect(dark.surfaceCard, const Color(0xFF0D1526));
-      expect(light.surfaceCard, const Color(0xFFFFFFFF));
-      expect(dark.sidebarBg, const Color(0xFF080E1C));
-      expect(light.sidebarBg, const Color(0xFF080E1C));
-      expect(dark.positive, const Color(0xFF10B981));
-      expect(light.positive, const Color(0xFF047857));
-      expect(dark.negative, const Color(0xFFF43F5E));
-      expect(light.negative, const Color(0xFFBE123C));
-      expect(dark.warning, const Color(0xFFF59E0B));
-      expect(light.warning, const Color(0xFFB45309));
-      expect(dark.textPrimary, const Color(0xFFE2E8F0));
-      expect(light.textPrimary, const Color(0xFF0B1220));
-      expect(light.textSecondary, const Color(0xFF334155));
-      expect(dark.textOnEmerald, const Color(0xFF06281C));
-      expect(light.textOnEmerald, const Color(0xFF06281C));
-      expect(dark.sidebarMuted, const Color(0xFF94A3B8));
-      expect(dark.brandEmeraldBright, const Color(0xFF00E599));
-      expect(light.positive, isNot(light.brandEmeraldBright));
-      expect(dark.classColor('acoes_br'), const Color(0xFF10B981));
-      expect(light.classColor('acoes_br'), const Color(0xFF047857));
-      expect(light.classColor('fiis'), const Color(0xFF1D4ED8));
-      expect(dark.series('Carteira'), dark.positive);
-      expect(light.series('Carteira'), light.positive);
-      expect(light.series('IBOV'), const Color(0xFF0369A1));
-      expect(dark.series('IBOV'), const Color(0xFF38BDF8));
-      expect(CntTheme.heroGradient, [
-        const Color(0xFF0A1630),
-        const Color(0xFF0F2A5F),
-        const Color(0xFF0B3B4A),
-      ]);
+    test('semantic tokens match the approved brand source', () {
+      final tokens = jsonDecode(
+        File('assets/brand/v2/tokens.json').readAsStringSync(),
+      );
+      expect(CntTheme.fontFamily, tokens['fontFamily']);
+      for (final t in [CntTheme.dark, CntTheme.light]) {
+        final colors = tokens[t.brightness.name];
+        for (final entry in {
+          'canvas': t.surfaceCanvas,
+          'surface': t.surfaceCard,
+          'text': t.textPrimary,
+          'primary': t.primary,
+          'onPrimary': t.onPrimary,
+          'accent': t.accent,
+          'positive': t.positive,
+          'negative': t.negative,
+          'warning': t.warning,
+          'info': t.info,
+        }.entries) {
+          expect(
+            entry.value.toARGB32(),
+            int.parse('FF${colors[entry.key].substring(1)}', radix: 16),
+            reason: entry.key,
+          );
+        }
+        expect(t.series('Carteira'), t.positive);
+        expect(t.primary, isNot(t.positive));
+        expect(_contrast(t.onPrimary, t.primary), greaterThanOrEqualTo(4.5));
+        for (final background in [
+          t.surfaceCanvas,
+          t.surfaceCard,
+          t.surfaceElevated,
+        ]) {
+          for (final foreground in [
+            t.primary,
+            t.accent,
+            t.textPrimary,
+            t.textSecondary,
+            t.positive,
+            t.negative,
+            t.warning,
+            t.info,
+          ]) {
+            expect(
+              _contrast(foreground, background),
+              greaterThanOrEqualTo(4.5),
+              reason: '$foreground on $background',
+            );
+          }
+        }
+      }
+      expect(CntTheme.dark.classColor('acoes_br'), const Color(0xFF10B981));
+      expect(CntTheme.light.classColor('acoes_br'), const Color(0xFF047857));
+      expect(CntTheme.light.classColor('fiis'), const Color(0xFF1D4ED8));
+      expect(CntTheme.light.series('IBOV'), const Color(0xFF0369A1));
+      expect(CntTheme.dark.series('IBOV'), const Color(0xFF38BDF8));
     });
 
     test('text pairs clear WCAG AA and brand emerald is not a text color', () {
@@ -138,44 +159,22 @@ void main() {
   });
 
   group('BrandMark', () {
-    test(
-      'master geometry keeps the measured step and the simple mark drops it',
-      () {
-        final full = File('assets/brand/logo-mark.svg').readAsStringSync();
-        final simple = File('assets/brand/logo-mark-simple.svg')
+    test('brand variants preserve the approved stroke and peak', () {
+      for (final suffix in [
+        '',
+        '-simple',
+        '-on-light',
+        '-mono-light',
+        '-mono-dark',
+      ]) {
+        final svg = File('assets/brand/v2/logo-mark$suffix.svg')
             .readAsStringSync();
-        final onLight = File('assets/brand/logo-mark-on-light.svg')
-            .readAsStringSync();
-        final monoLight = File('assets/brand/logo-mark-mono-light.svg')
-            .readAsStringSync();
-        final monoDark = File('assets/brand/logo-mark-mono-dark.svg')
-            .readAsStringSync();
-
-        expect(full, contains('345 528'));
-        expect(full, contains('389 581'));
-        expect(full, contains('544 378'));
-        expect(full, contains('#00E599'));
-        expect(full, contains('stroke="#FFFFFF"'));
-        expect(full, isNot(contains('CNT')));
-        expect(simple, isNot(contains('345 528')));
-        expect(simple, isNot(contains('389 581')));
-        expect(simple, contains('#00E599'));
-        expect(onLight, contains('stroke="#080E1C"'));
-        expect(monoLight, contains('#080E1C'));
-        expect(monoLight, contains('stroke="#FFFFFF"'));
-        expect(monoLight, isNot(contains('#00E599')));
-        expect(monoDark, contains('stroke="#080E1C"'));
-        expect(monoDark, contains('#FFFFFF'));
-
-        final box = RegExp(r'viewBox="([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)"')
-            .firstMatch(full)!;
-        final x = double.parse(box.group(1)!);
-        final y = double.parse(box.group(2)!);
-        // Ponta esquerda do traço em x=186, meio diâmetro 16,5; respiro mínimo = diâmetro 51.
-        expect(186 - 16.5 - x, greaterThanOrEqualTo(51));
-        expect(282 - y, greaterThanOrEqualTo(51));
-      },
-    );
+        expect(svg, contains('viewBox="0 0 164 128"'));
+        expect(svg, contains('M20 108 L68 57 L94 80 L142 20'));
+        expect(svg, contains('cx="142" cy="20"'));
+        expect(svg, isNot(contains('CNT')));
+      }
+    });
 
     test('pages do not paint #00E599 as UI text', () {
       final pages = Directory('lib')
@@ -196,7 +195,10 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(home: Scaffold(body: BrandMark(height: 48))),
       );
-      expect(find.bySemanticsLabel('Pico + Ponto no Topo'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Comprei no Topo · Topo em Destaque'),
+        findsOneWidget,
+      );
       expect(find.text('CNT'), findsNothing);
     });
   });

@@ -316,7 +316,7 @@ class _Hero extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 fontFeatures: tnum,
                 letterSpacing: -.8,
-                fontFamily: 'PlusJakartaSans',
+                fontFamily: CntTheme.fontFamily,
               ),
             ),
           ),

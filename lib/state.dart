@@ -82,7 +82,7 @@ class AppState extends ChangeNotifier {
     );
   }
   String? error;
-  ThemeMode themeMode = ThemeMode.dark;
+  ThemeMode themeMode = ThemeMode.system;
   double fx = 5.74;
   DateTime? fxAt, quotesAt, savedAt;
   bool refreshing = false;
@@ -141,7 +141,11 @@ class AppState extends ChangeNotifier {
         final st = (j['settings'] is Map)
             ? Map<String, dynamic>.from(j['settings'])
             : <String, dynamic>{};
-        themeMode = st['theme'] == 'light' ? ThemeMode.light : ThemeMode.dark;
+        themeMode = switch (st['theme']) {
+          'light' => ThemeMode.light,
+          'dark' => ThemeMode.dark,
+          _ => ThemeMode.system,
+        };
         fx = toD(st['fx']) ?? _fxFromSource(_snap!);
         fxAt = _dt(st['fxAt']);
         quotesAt = _dt(st['quotesAt']);
@@ -197,7 +201,7 @@ class AppState extends ChangeNotifier {
     final data = jsonEncode({
       'version': 1,
       'settings': {
-        'theme': themeMode == ThemeMode.light ? 'light' : 'dark',
+        'theme': themeMode.name,
         'fx': fx,
         'fxAt': fxAt?.toIso8601String(),
         'quotesAt': quotesAt?.toIso8601String(),

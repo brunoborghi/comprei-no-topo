@@ -7,6 +7,7 @@
 - [x] Aprovar Adaptive Experience e oito decisões funcionais (2026-12-14).
 - [ ] Validar breakpoints, links legados, destinos e overlays em Web/Android.
 - [x] Aprovar direção Precision Fintech, geometria moderada, densidade confortável, animações sutis e galeria DEV (2026-12-14).
+- [x] CNT-003 — Integrar fontes e ícones locais licenciados, testar tokens, marca e galeria DEV nos dois temas e texto a 200%. Consultar [evidências e limites](cnt-003.md).
 - [ ] Validar componentes, contraste, fonte e Lucide/licença; implementar galeria DEV com dados fictícios e verificar ausência em builds públicos.
 - [ ] Produzir designs de alta fidelidade por tela, tema, viewport e estados; obter aprovação explícita antes da implementação respectiva.
 - [ ] Registrar referências versionadas e evidências de aprovação; não copiar protótipos conceituais como especificação final.

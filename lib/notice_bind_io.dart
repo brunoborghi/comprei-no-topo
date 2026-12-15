@@ -12,6 +12,7 @@ import 'notice_job.dart';
 import 'notice_router.dart';
 import 'notices.dart';
 import 'pages/config_live.dart';
+import 'privacy.dart';
 import 'storage.dart';
 
 final _notifications = FlutterLocalNotificationsPlugin();
@@ -125,6 +126,7 @@ Future<void> runScheduledNoticeCheck() async {
   );
   await CntNotices.ensureChannels();
   for (final draft in result.plan.post) {
+    if ((await PrivacyGuard.read()).masked) return;
     await CntNotices.show(
       id: draft.id,
       channel: draft.channelId,
@@ -134,6 +136,7 @@ Future<void> runScheduledNoticeCheck() async {
       publicText: noticePublicText,
     );
   }
+  if (await readState() != raw) return;
   settings['notices'] = result.prefs.toJson();
   json['settings'] = settings;
   await writeState(jsonEncode(json));

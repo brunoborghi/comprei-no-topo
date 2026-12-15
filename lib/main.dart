@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'design_system/brand_mark.dart';
 import 'design_system/cnt_app_shell.dart';
 import 'notice_bind.dart';
+import 'privacy_export.dart';
 import 'state.dart';
 import 'theme.dart';
 
@@ -36,6 +37,8 @@ class CompreiApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
     return MaterialApp(
+      // Drop the navigator, overlays and transient messages on privacy changes.
+      key: ValueKey((st.loading, st.privacy.masked)),
       themeAnimationDuration: CntTheme.transition(context),
       title: 'Comprei no Topo',
       debugShowCheckedModeBanner: false,
@@ -48,7 +51,12 @@ class CompreiApp extends StatelessWidget {
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
-      home: st.loading ? const _Splash() : const CntAppShell(),
+      home: st.loading
+          ? const _Splash()
+          : st.privacy.present<Widget>(
+              neutral: const ProtectedHome(),
+              financial: () => const CntAppShell(),
+            ),
     );
   }
 }

@@ -1,13 +1,11 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
 import 'config_live.dart';
+import '../privacy_export.dart';
 import '../state.dart';
 import '../storage.dart' show storageLabel;
 import '../theme.dart';
@@ -30,8 +28,8 @@ class ConfigPage extends StatelessWidget {
       final raw = utf8.decode(await files.first.readAsBytes());
       final r = st.importJson(raw);
       if (context.mounted) _snack(context, 'Snapshot importado: $r');
-    } catch (e) {
-      if (context.mounted) _snack(context, 'Falha ao importar: $e');
+    } catch (_) {
+      if (context.mounted) _snack(context, 'Falha ao importar.');
     }
   }
 
@@ -71,38 +69,8 @@ class ConfigPage extends StatelessWidget {
     try {
       final r = st.importJson(ctl.text);
       if (context.mounted) _snack(context, 'Snapshot importado: $r');
-    } catch (e) {
-      if (context.mounted) _snack(context, 'JSON inválido: $e');
-    }
-  }
-
-  Future<void> _export(BuildContext context) async {
-    final st = AppScope.of(context);
-    final data = st.exportJson();
-    final name = 'comprei-no-topo-${isoDate(DateTime.now())}.json';
-    try {
-      final uri = await FilePicker.saveFile(
-        fileName: name,
-        bytes: Uint8List.fromList(utf8.encode(data)),
-        mimeType: 'application/json',
-        dialogTitle: 'Salvar backup',
-      );
-      if (context.mounted) {
-        _snack(
-          context,
-          uri == null && !kIsWeb
-              ? 'Exportação cancelada'
-              : 'Backup exportado ($name)',
-        );
-      }
-    } catch (e) {
-      await Clipboard.setData(ClipboardData(text: data));
-      if (context.mounted) {
-        _snack(
-          context,
-          'Não deu para salvar o arquivo; JSON copiado para a área de transferência.',
-        );
-      }
+    } catch (_) {
+      if (context.mounted) _snack(context, 'JSON inválido.');
     }
   }
 
@@ -257,6 +225,12 @@ class ConfigPage extends StatelessWidget {
     return ListView(
       padding: cntPagePadding(context),
       children: [
+        ListTile(
+          leading: const Icon(Icons.visibility_off),
+          title: const Text('Ocultar dados financeiros'),
+          subtitle: const Text('Máscara desativada'),
+          onTap: () => st.setMasked(true),
+        ),
         Text(
           'Config & Backup',
           style: TextStyle(
@@ -330,17 +304,14 @@ class ConfigPage extends StatelessWidget {
                 kGold,
                 'Exportar JSON',
                 'Salvar backup completo da carteira',
-                () => _export(context),
+                () => disclose(context, Disclosure.snapshot),
               ),
               action(
                 Icons.copy_all_rounded,
                 kViolet,
                 'Copiar JSON',
                 'Copiar backup para a área de transferência',
-                () async {
-                  await Clipboard.setData(ClipboardData(text: st.exportJson()));
-                  if (context.mounted) _snack(context, 'JSON copiado.');
-                },
+                () => disclose(context, Disclosure.copy),
               ),
               action(
                 Icons.restore_rounded,

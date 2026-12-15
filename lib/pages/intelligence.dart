@@ -1,12 +1,11 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
 import '../history/analysis.dart';
-import '../history/export.dart';
+import '../privacy_export.dart';
 import '../history/record.dart';
 import '../models.dart';
 import '../state.dart';
@@ -142,16 +141,16 @@ class _IntelligencePageState extends State<IntelligencePage> {
         }
         return;
       }
-      final Uint8List bytes = switch (type) {
-        'PDF' => await report(h.records, st.bench, start: a, end: b),
-        'CSV' => csvArchive(h.records, st.bench),
-        _ => utf8.encode(h.backup()),
-      };
-      final ext = type == 'CSV' ? 'zip' : type.toLowerCase();
-      await FilePicker.saveFile(
-        fileName: 'historico-${isoDate(DateTime.now())}.$ext',
-        bytes: bytes,
-        mimeType: 'application/$ext',
+      await disclose(
+        context,
+        switch (type) {
+          'PDF' => Disclosure.pdf,
+          'CSV' => Disclosure.csv,
+          'JSON' => Disclosure.history,
+          _ => throw ArgumentError(),
+        },
+        start: a,
+        end: b,
       );
     } catch (_) {
       if (mounted) {

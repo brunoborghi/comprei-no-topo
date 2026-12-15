@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
-import '../design_system/cnt_theme_selector.dart';
 import '../format.dart';
 import 'config_live.dart';
 import '../state.dart';

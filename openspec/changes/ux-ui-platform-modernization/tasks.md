@@ -18,7 +18,7 @@
 - [ ] Implementar zoom, pan, crosshair, tooltip e seleção de séries conforme aplicabilidade; testar teclado/toque.
 - [ ] Migrar gráficos existentes incrementalmente; implementar P1 e avaliar P2 conforme dados e capacidade.
 - [ ] Implementar tokens, IBM Plex Sans licenciada, temas, densidade e componentes.
-- [ ] Implementar navegação adaptativa e compatibilidade de links.
+- [x] Implementar navegação adaptativa e compatibilidade de links. Ver [testes e bloqueio de integração CNT-005](cnt-005.md).
 - [ ] Implementar registry dos 11 widgets e presets nativos; estados vazios/indisponíveis.
 - [ ] Implementar múltiplos layouts locais, reflow, drag and drop e controles acessíveis; edição transacional com salvar/cancelar e reset.
 - [ ] Implementar gestão completa de layouts e confirmação de exclusão.

@@ -221,13 +221,14 @@ class _CarteiraPageState extends State<CarteiraPage> {
                     height: 6,
                   ),
                   const SizedBox(height: 8),
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       CntMetricPill.variation(
                         st.classVariation(c),
                         fullLabel: true,
                       ),
-                      const SizedBox(width: 8),
                       CntMetricPill.rentability(
                         st.classReturn(c),
                         fullLabel: true,

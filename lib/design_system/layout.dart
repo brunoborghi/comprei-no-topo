@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Único breakpoint de layout do app: sidebar acima, navegação inferior abaixo.
+/// Breakpoint interno das páginas, independente da navegação.
 const double kCntBreakpoint = 900;
 
 bool cntWide(BuildContext context) =>
@@ -18,3 +18,16 @@ EdgeInsets cntPagePadding(BuildContext context) {
 }
 
 double cntGutter(BuildContext context) => cntWide(context) ? 28 : 16;
+
+enum CntViewport {
+  compact,
+  intermediate,
+  expanded;
+
+  static CntViewport of(BuildContext context) =>
+      switch (MediaQuery.sizeOf(context).width) {
+        < 600 => compact,
+        < 1024 => intermediate,
+        _ => expanded,
+      };
+}

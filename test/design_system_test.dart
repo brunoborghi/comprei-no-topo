@@ -342,7 +342,7 @@ void main() {
     }
 
     testWidgets(
-      'wide shell shows the mark, the demo label and the configured goal',
+      'wide shell shows the mark, the demo label and a neutral portfolio panel',
       (tester) async {
         await pumpShell(tester, demo(target: 2500000), const Size(1280, 900));
         expect(find.byKey(const Key('cnt-sidebar')), findsOneWidget);
@@ -350,9 +350,28 @@ void main() {
         expect(find.text('Comprei no Topo'), findsWidgets);
         expect(find.text('CNT'), findsNothing);
         expect(find.textContaining('Carteira demo'), findsWidgets);
-        expect(find.textContaining('2,50 mi'), findsWidgets);
-        expect(find.textContaining('da meta de R\$ 1 mi'), findsNothing);
-        expect(find.textContaining('desde Mar/20'), findsWidgets);
+        final sidebar = find.byKey(const Key('cnt-sidebar'));
+        expect(
+          find.descendant(
+            of: sidebar,
+            matching: find.text('Patrimônio protegido'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: sidebar,
+            matching: find.textContaining('2,50 mi'),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: sidebar,
+            matching: find.byType(LinearProgressIndicator),
+          ),
+          findsNothing,
+        );
       },
     );
 

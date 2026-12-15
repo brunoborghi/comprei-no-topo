@@ -106,7 +106,10 @@ class _LancamentosPageState extends State<LancamentosPage> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
                     Text(
                       '${qty(list.length)} resultados',
@@ -116,23 +119,26 @@ class _LancamentosPageState extends State<LancamentosPage> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      '+${brlCompact(buys)}',
-                      style: numStyle(
-                        context,
-                        size: 12,
-                        color: context.cnt.positive,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '−${brlCompact(sells)}',
-                      style: numStyle(
-                        context,
-                        size: 12,
-                        color: context.cnt.negative,
-                      ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        Text(
+                          '+${brlCompact(buys)}',
+                          style: numStyle(
+                            context,
+                            size: 12,
+                            color: context.cnt.positive,
+                          ),
+                        ),
+                        Text(
+                          '−${brlCompact(sells)}',
+                          style: numStyle(
+                            context,
+                            size: 12,
+                            color: context.cnt.negative,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

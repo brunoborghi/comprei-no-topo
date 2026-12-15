@@ -164,7 +164,9 @@ void main() {
       await tester.pump();
       expect(find.text('Nenhum evento futuro na carteira.'), findsOneWidget);
       expect(
-        find.text('A agenda está mais quieta que o grupo. Ver agenda continua aí.'),
+        find.text(
+          'A agenda está mais quieta que o grupo. Ver agenda continua aí.',
+        ),
         findsOneWidget,
       );
       expect(find.text('ZZZZ'), findsNothing);
@@ -236,7 +238,10 @@ void main() {
       await tester.tap(find.byKey(const Key('eventos-class-renda_fixa')));
       await tester.pump();
       expect(find.byKey(const Key('eventos-class-note')), findsOneWidget);
-      expect(find.text('O topo não insiste. Essa classe fica de fora da CVM.'), findsOneWidget);
+      expect(
+        find.text('O topo não insiste. Essa classe fica de fora da CVM.'),
+        findsOneWidget,
+      );
       expect(find.text('Ver outras classes'), findsOneWidget);
       expect(find.textContaining('CORS'), findsNothing);
       expect(find.textContaining('erro de rede'), findsNothing);
@@ -334,11 +339,11 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.text('Resumo'), findsWidgets);
+    expect(find.text('Início'), findsWidgets);
     expect(find.text('Carteira'), findsWidgets);
     expect(find.text('Proventos'), findsWidgets);
-    expect(find.text('Lançamentos'), findsWidgets);
-    expect(find.text('Config'), findsWidgets);
+    expect(find.text('Análises'), findsWidgets);
+    expect(find.text('Mais'), findsWidgets);
 
     await tester.scrollUntilVisible(find.byKey(const Key('ver-agenda')), 300);
     await tester.tap(find.byKey(const Key('ver-agenda')));
@@ -376,7 +381,7 @@ void main() {
     expect(proventos, lessThan(eventos));
     expect(eventos, lessThan(lancamentos));
     await tester.tap(find.byKey(const Key('cnt-nav-eventos')));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('cnt-nav-eventos-active')), findsOneWidget);
     expect(find.byKey(const Key('eventos-page')), findsOneWidget);
     expect(find.text('Agenda'), findsWidgets);
@@ -410,7 +415,7 @@ void main() {
     expect(find.textContaining('Histórico mensal'), findsOneWidget);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-      2,
+      3,
     );
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).destinations,

@@ -31,4 +31,4 @@ fi
 export CI="${CI:-true}"
 flutter config --no-analytics --enable-web >/dev/null
 flutter pub get
-flutter build web --release --base-href /
+flutter build web --release --no-web-resources-cdn --base-href /

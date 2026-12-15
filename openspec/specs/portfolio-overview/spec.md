@@ -1,5 +1,7 @@
 # Portfolio overview
 
+## Purpose
+
 The Resumo screen is the home of the portfolio: total wealth, progress toward the goal, a short reading of performance, and the cards that explain where the money is.
 
 ## Requirements
@@ -42,7 +44,13 @@ Resumo MUST show patrimônio in BRL, progress against `portfolio.targetPatrimony
 
 ### Requirement: Shell responsivo
 
-Viewports com pelo menos 900 px de largura MUST usar a sidebar navy, a marca oficial **Pico + Ponto no Topo**, o título "Comprei no Topo" e o menu de seções. Viewports mais estreitos MUST usar a navegação inferior com Resumo, Carteira, Proventos, Lançamentos e Config, e MUST mostrar o hero no topo do Resumo. O build web MUST honrar `?tab=` de 0 a 4 na primeira carga.
+Viewports com pelo menos 900 px de largura MUST usar a sidebar navy, a marca oficial **Pico + Ponto no Topo**, o título "Comprei no Topo" e o menu de seções.
+
+#### Scenario: Identidade e dados da barra lateral
+
+- **GIVEN** uma carteira demo ou local
+- **WHEN** o shell apresenta a marca e o patrimônio
+- **THEN** Viewports mais estreitos MUST usar a navegação inferior com Resumo, Carteira, Proventos, Lançamentos e Config, e MUST mostrar o hero no topo do Resumo. O build web MUST honrar `?tab=` de 0 a 4 na primeira carga.
 
 A marca do shell MUST ser o pico com o ponto no topo. O shell MUST NOT desenhar as letras CNT. O subtítulo da marca na sidebar MUST distinguir carteira demo de carteira local, com a mesma regra do hero. O resumo de patrimônio da sidebar MUST mostrar a meta configurada em `portfolio.targetPatrimony`.
 
@@ -88,7 +96,13 @@ The user MUST be able to switch between the dark navy theme and the light theme 
 
 ### Requirement: Card de próximos eventos no Resumo
 
-O Resumo SHALL mostrar um card "Próximos eventos" imediatamente depois da grade de KPIs, na largura do conteúdo, no celular e no desktop. O card SHALL listar no máximo três eventos `isUpcoming` das posições ativas, o mais próximo primeiro. Cada linha SHALL mostrar a data, o ticker e o título. O card SHALL oferecer um controle "Ver agenda" que abre a tela Eventos definida na capacidade `events-calendar-and-news`. Enquanto `source.kind` é `demo` e os eventos exibidos vêm do exemplo embarcado, o card SHALL dizer que é demonstração. Se não houver evento futuro, o card SHALL usar o texto `resumo-eventos` da capacidade `design-system-and-branding`: título "Nenhum evento futuro na carteira." e segunda linha "A agenda está mais quieta que o grupo. Ver agenda continua aí." O controle "Ver agenda" SHALL permanecer. Falha de atualização SHALL NOT apagar o card se ainda existirem eventos para mostrar.
+O Resumo SHALL mostrar um card "Próximos eventos" imediatamente depois da grade de KPIs, na largura do conteúdo, no celular e no desktop.
+
+#### Scenario: Conteúdo e acesso à agenda
+
+- **GIVEN** qualquer quantidade de próximos eventos
+- **WHEN** o Resumo apresenta o card
+- **THEN** O card SHALL listar no máximo três eventos `isUpcoming` das posições ativas, o mais próximo primeiro. Cada linha SHALL mostrar a data, o ticker e o título. O card SHALL oferecer um controle "Ver agenda" que abre a tela Eventos definida na capacidade `events-calendar-and-news`. Enquanto `source.kind` é `demo` e os eventos exibidos vêm do exemplo embarcado, o card SHALL dizer que é demonstração. Se não houver evento futuro, o card SHALL usar o texto `resumo-eventos` da capacidade `design-system-and-branding`: título "Nenhum evento futuro na carteira." e segunda linha "A agenda está mais quieta que o grupo. Ver agenda continua aí." O controle "Ver agenda" SHALL permanecer. Falha de atualização SHALL NOT apagar o card se ainda existirem eventos para mostrar.
 
 #### Scenario: Três próximos na demo
 

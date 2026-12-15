@@ -54,12 +54,13 @@ test("POST com corpo de snapshot recebe 405 e GET com positions recebe 400", asy
     headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({ positions: [] }),
   });
-  const get = new Proxy(posted, {
-    get(target, prop, receiver) {
-      if (prop === "method") return "GET";
-      return Reflect.get(target, prop, receiver);
-    },
-  });
+  // Request rejects GET bodies. Keep native methods bound to the real request.
+  const get = {
+    method: "GET",
+    url: posted.url,
+    headers: posted.headers,
+    clone: () => posted.clone(),
+  };
   const snapshotBody = await handle(get, env, { fetch });
   assert.equal(snapshotBody.status, 400);
   assert.equal(calls.length, 0);

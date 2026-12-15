@@ -1,10 +1,20 @@
-# Portfolio overview
-
 ## MODIFIED Requirements
 
 ### Requirement: Wealth summary
 
-Resumo MUST show patrimônio in BRL, progress against `portfolio.targetPatrimony`, price variation, and the reference return since March 2020 when `assets/benchmarks_monthly.json` loads. It MUST show the top five positions by market value, sleeve allocation, invested-capital versus current wealth, the two goals (patrimônio and average monthly dividends), and an aporte suggestion for the configured monthly contribution. The integrated Portfolio Intelligence entry point MUST additionally present the latest observed historical wealth and its evolution when at least two historical snapshots are available, portfolio return context, allocation, dividends, goal deviations, and alerts only where the available data supports them. It MUST distinguish measured, calculated, estimated, and unavailable values.
+Resumo MUST show patrimônio in BRL, progress against `portfolio.targetPatrimony`, price variation, and the reference return since March 2020 when `assets/benchmarks_monthly.json` loads.
+
+#### Scenario: Executive analysis
+
+- **GIVEN** the current portfolio and any available records
+- **WHEN** the user opens intelligence
+- **THEN** It MUST show the top five positions by market value, sleeve allocation, invested-capital versus current wealth, the two goals (patrimônio and average monthly dividends), and an aporte suggestion for the configured monthly contribution. The integrated Portfolio Intelligence entry point MUST additionally present the latest observed historical wealth and its evolution when at least two historical snapshots are available, portfolio return context, allocation, dividends, goal deviations, and alerts only where the available data supports them. It MUST distinguish measured, calculated, estimated, and unavailable values.
+
+#### Scenario: Goal progress
+
+- **GIVEN** a snapshot with a positive target patrimônio
+- **WHEN** Resumo is visible
+- **THEN** the progress bar is current wealth divided by that target, clamped for display, and the remaining amount is shown in BRL
 
 #### Scenario: Historical evolution available
 
@@ -23,6 +33,8 @@ Resumo MUST show patrimônio in BRL, progress against `portfolio.targetPatrimony
 - **GIVEN** source data is insufficient to calculate a goal deviation, return, or alert
 - **WHEN** the executive overview is displayed
 - **THEN** the metric is marked unavailable and is not fabricated
+
+## ADDED Requirements
 
 ### Requirement: Integrated portfolio intelligence navigation
 

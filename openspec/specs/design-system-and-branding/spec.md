@@ -1,5 +1,7 @@
 # Design system e identidade visual
 
+## Purpose
+
 Cobre a marca **Pico + Ponto no Topo**, os tokens Dark e Light, a densidade das telas e os componentes que a implementação coloca em `lib/design_system/`.
 
 Os números abaixo são normativos. `design.md` explica a medida no JPEG de referência e o contraste de cada par.
@@ -8,7 +10,13 @@ Os números abaixo são normativos. `design.md` explica a medida no JPEG de refe
 
 ### Requirement: Marca oficial Pico + Ponto no Topo
 
-O app MUST desenhar a marca como SVG vetorial: um traço branco de gráfico que sobe num degrau à esquerda, desce num vale curto, sobe ao pico e desce numa rampa longa até a base direita, com bases horizontais nas duas pontas. O miolo MUST levar gradiente de esmeralda para navy. Um círculo `#00E599` com brilho MUST sentar no vértice. O campo da marca, quando houver fundo próprio, MUST ser `#080E1C`.
+O app MUST desenhar a marca como SVG vetorial: um traço branco de gráfico que sobe num degrau à esquerda, desce num vale curto, sobe ao pico e desce numa rampa longa até a base direita, com bases horizontais nas duas pontas.
+
+#### Scenario: Geometria por tamanho
+
+- **GIVEN** uma superfície com marca
+- **WHEN** a marca é dimensionada e posicionada
+- **THEN** O miolo MUST levar gradiente de esmeralda para navy. Um círculo `#00E599` com brilho MUST sentar no vértice. O campo da marca, quando houver fundo próprio, MUST ser `#080E1C`.
 
 A geometria completa MUST ser a usada a partir de 48 px de altura do traço. Abaixo disso, favicon de 16 px e de 32 px MUST usar a marca simplificada: pico, ponto, duas rampas e duas bases, sem o degrau da esquerda.
 
@@ -38,7 +46,13 @@ A área de respiro em volta da marca MUST ser, no mínimo, o diâmetro do ponto.
 
 ### Requirement: Variantes da marca
 
-A implementação MUST produzir estas variantes, todas a partir do mesmo desenho:
+A marca MUST ter variantes canônica, sobre claro e monocromáticas derivadas do mesmo desenho.
+
+#### Scenario: Aplicação das variantes
+
+- **GIVEN** as variantes vetoriais
+- **WHEN** a marca aparece no app ou em material externo
+- **THEN** A implementação MUST produzir estas variantes, todas a partir do mesmo desenho:
 
 | Variante | Traço | Ponto | Campo |
 | --- | --- | --- | --- |
@@ -76,7 +90,13 @@ O `short_name` do manifest web MUST ser `Comprei`. O título visível da janela,
 
 ### Requirement: Assets de plataforma
 
-A implementação MUST gerar, a partir do SVG, e versionar:
+O app MUST versionar os recursos de plataforma gerados a partir do SVG mestre.
+
+#### Scenario: Exportação para launchers e navegadores
+
+- **GIVEN** o SVG mestre
+- **WHEN** os recursos Android e Web são gerados
+- **THEN** A implementação MUST gerar, a partir do SVG, e versionar:
 
 - Android: ícone adaptativo com background `#080E1C`, foreground do pico dentro da zona segura de 66 dp num canvas de 108 dp, e camada monocromática. Mipmaps legados mdpi 48, hdpi 72, xhdpi 96, xxhdpi 144, xxxhdpi 192.
 - Android splash: `windowBackground` `#080E1C` no tema claro e no noturno do sistema, com a marca centrada. A splash Flutter usa a mesma marca e o mesmo campo.
@@ -106,7 +126,13 @@ As bases horizontais da marca MUST permanecer visíveis no círculo do ícone ad
 
 ### Requirement: Tokens semânticos nos dois temas
 
-O tema MUST expor um `ThemeExtension` (`CntTheme`) com os tokens abaixo. Widget de tela MUST ler cor de superfície, texto, borda e acento por esse extension. Widget de tela MUST NOT repetir o hex de superfície, texto, borda ou tooltip.
+O tema MUST expor um `ThemeExtension` (`CntTheme`) com os tokens abaixo.
+
+#### Scenario: Paleta por superfície
+
+- **GIVEN** os temas claro e escuro
+- **WHEN** o app resolve tokens para cada superfície e estado
+- **THEN** Widget de tela MUST ler cor de superfície, texto, borda e acento por esse extension. Widget de tela MUST NOT repetir o hex de superfície, texto, borda ou tooltip.
 
 | Token | Escuro | Claro |
 | --- | --- | --- |
@@ -158,7 +184,13 @@ O tema escuro MUST continuar o padrão quando não houver preferência salva. A 
 
 ### Requirement: Contraste WCAG AA
 
-Texto corrido, rótulo e número MUST atingir contraste de pelo menos 4,5:1 contra a superfície imediatamente atrás. Texto grande (18 px regular ou 14 px negrito, ou maior) MUST atingir 3:1. Ícone que comunica estado e traço de gráfico MUST atingir 3:1 contra a superfície adjacente. Componente inativo MAY ficar abaixo disso.
+Texto corrido, rótulo e número MUST atingir contraste de pelo menos 4,5:1 contra a superfície imediatamente atrás.
+
+#### Scenario: Validação de novas cores
+
+- **GIVEN** um par de cores novo
+- **WHEN** o contraste é medido para inclusão no tema
+- **THEN** Texto grande (18 px regular ou 14 px negrito, ou maior) MUST atingir 3:1. Ícone que comunica estado e traço de gráfico MUST atingir 3:1 contra a superfície adjacente. Componente inativo MAY ficar abaixo disso.
 
 Os pares normativos deste spec foram medidos contra `surfaceCanvas`, `surfaceCard` ou o preenchimento do controle e passam esses limites. Um token novo MUST repetir essa medição antes de entrar no tema.
 
@@ -176,7 +208,13 @@ Os pares normativos deste spec foram medidos contra `surfaceCanvas`, `surfaceCar
 
 ### Requirement: Variação e Rentabilidade
 
-**Variação** é só preço: `Position.variation`, a variação da classe e a variação da carteira. **Rentabilidade** é o retorno total com proventos: `Position.totalReturn` e o retorno da classe. O componente MUST NOT usar o mesmo cromado para os dois.
+A interface MUST distinguir variação de preço e rentabilidade com proventos.
+
+#### Scenario: Composição das métricas
+
+- **GIVEN** as duas métricas disponíveis
+- **WHEN** a tela apresenta seus valores em diferentes larguras
+- **THEN** **Variação** é só preço: `Position.variation`, a variação da classe e a variação da carteira. **Rentabilidade** é o retorno total com proventos: `Position.totalReturn` e o retorno da classe. O componente MUST NOT usar o mesmo cromado para os dois.
 
 `CntMetricPill` de variação MUST ser contorno, peso 600, rótulo "Variação" e ícone de direção. `CntMetricPill` de rentabilidade MUST ter fundo na cor do sinal com alfa baixo, barra lateral de 2 px, peso 800 e rótulo "Rentabilidade". A cor do sinal MUST ser `positive` ou `negative` nos dois. Na folha do ativo, a rentabilidade MUST trazer o complemento "com proventos".
 
@@ -261,7 +299,13 @@ Raios MUST ser: poço de ícone 8, controle e item de navegação 12, card 22, h
 
 ### Requirement: Superfície do card
 
-O card MUST usar gradiente vertical de `surfaceElevated` para `surfaceCard` no escuro, e de `#FFFFFF` para `#F8FAFC` no claro. A borda MUST ser 1 px `borderSubtle`, ou o acento do card a 30% no escuro e 24% no claro quando o card tem acento. A sombra MUST ser preta a 35% com blur 24 e deslocamento vertical 10 no escuro, e `#0F172A` a 8% com blur 24 e deslocamento vertical 8 no claro. O card MUST desenhar um fio de 1 px no topo, em gradiente branco que nasce e morre em zero e chega a 16% no escuro e 90% no claro.
+O card MUST usar gradiente vertical de `surfaceElevated` para `surfaceCard` no escuro, e de `#FFFFFF` para `#F8FAFC` no claro.
+
+#### Scenario: Acabamento do card
+
+- **GIVEN** um card em qualquer tema
+- **WHEN** a superfície recebe borda e sombra
+- **THEN** A borda MUST ser 1 px `borderSubtle`, ou o acento do card a 30% no escuro e 24% no claro quando o card tem acento. A sombra MUST ser preta a 35% com blur 24 e deslocamento vertical 10 no escuro, e `#0F172A` a 8% com blur 24 e deslocamento vertical 8 no claro. O card MUST desenhar um fio de 1 px no topo, em gradiente branco que nasce e morre em zero e chega a 16% no escuro e 90% no claro.
 
 #### Scenario: Fio superior
 
@@ -271,7 +315,13 @@ O card MUST usar gradiente vertical de `surfaceElevated` para `surfaceCard` no e
 
 ### Requirement: Gráficos e tooltips
 
-Gráficos MUST usar `fl_chart` e MUST pintar nos dois temas sem rede. O tooltip MUST seguir o tema: no escuro, fundo `#0B1220` a 95% e texto `textPrimary`; no claro, fundo `surfaceCard`, borda `borderSubtle` e texto `textPrimary`. Raio do tooltip 8. Padding 8 por 4.
+Gráficos MUST usar `fl_chart` e MUST pintar nos dois temas sem rede.
+
+#### Scenario: Paleta das séries
+
+- **GIVEN** dados locais de carteira e índices
+- **WHEN** o gráfico é desenhado em cada tema
+- **THEN** O tooltip MUST seguir o tema: no escuro, fundo `#0B1220` a 95% e texto `textPrimary`; no claro, fundo `surfaceCard`, borda `borderSubtle` e texto `textPrimary`. Raio do tooltip 8. Padding 8 por 4.
 
 A paleta das séries MUST seguir o tema: Carteira `positive`, CDI `warning`, IPCA `negative`, IBOV `#38BDF8` no escuro e `#0369A1` no claro, IFIX `#8B5CF6` no escuro e `#6D28D9` no claro, IVVB11 `#F97316` no escuro e `#C2410C` no claro. No escuro, `positive` é `#10B981`, o mesmo hex de `brandEmerald`. No claro, a linha da Carteira usa `#047857`, porque `#10B981` sobre o canvas claro fica abaixo de 3:1. Barra de provento na meta ou acima MUST ir de `#059669` a `#10B981` no escuro e de `#047857` a `#059669` no claro, para o preenchimento passar de 3:1 sobre o card. Barra abaixo da meta MUST ir de `#1D4ED8` a `#2563EB`. A linha de meta MUST ser tracejada (6, 4) na cor `warning`. Sparkline MUST omitir a grade. Gráfico completo MAY usar linhas horizontais em `borderSubtle` a 40%.
 
@@ -290,7 +340,13 @@ A paleta das séries MUST seguir o tema: Carteira `positive`, CDI `warning`, IPC
 
 ### Requirement: Componentes do design system
 
-A implementação MUST oferecer estes widgets em `lib/design_system/`, lendo `CntTheme`:
+As telas MUST compartilhar componentes, tokens e textos de estado vazio.
+
+#### Scenario: Catálogo visual e de mensagens
+
+- **GIVEN** um componente compartilhado
+- **WHEN** a tela apresenta dados, estado vazio ou erro
+- **THEN** A implementação MUST oferecer estes widgets em `lib/design_system/`, lendo `CntTheme`:
 
 | Widget | Papel |
 | --- | --- |

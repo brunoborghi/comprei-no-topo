@@ -13,3 +13,11 @@ POC/ADR final, inventário e cobertura, fórmulas e tratamento de lacunas, licen
 
 ## Technical Readiness Review — aprovado 2026-12-14
 Implementação incremental; logos offline; analytics Dart puro; quality gates strict por pacote; PRs pequenos. Auditoria estática inicial em technical-audit.md e plano CNT-001–016 em codex-execution-plan.md. Baseline dinâmico, reconciliação integral, POC/ADR e testes pendentes; não iniciar implementação funcional antes dos gates.
+
+## Atualização CNT-001
+
+**Aceite bloqueado.** Conferir [comandos, riscos e reconciliação](cnt-001-baseline.md). A validação estrita da mudança isolada passou. O conjunto reproduz as dez falhas da main, e o job de build da branch de especificação falhou sem log recuperável. O baseline local passou em análise, testes e compilação Web. A primeira carga Web com origens externas bloqueadas falhou e o SDK Android está ausente. Revisar os deltas conflitantes e comprovar os gates pendentes antes de liberar CNT-002. Sem autorização de implementação ou publicação.
+
+## Revisão posterior do CNT-001
+
+A [revisão dos bloqueios](cnt-001-revisao.md) atualiza os resultados históricos acima. OpenSpec global e primeira carga Web com origens externas bloqueadas passaram. Android DEV e CI da revisão candidata seguem pendentes.

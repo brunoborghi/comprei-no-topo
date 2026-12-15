@@ -1,12 +1,20 @@
 # Benchmarks and charts
 
+## Purpose
+
 Charts use `fl_chart`. The long-run comparison is a file shipped with the app. Live prices are a separate, optional refresh.
 
 ## Requirements
 
 ### Requirement: Bundled monthly benchmarks
 
-When `assets/benchmarks_monthly.json` parses, the app MUST chart the Carteira series against CDI, IPCA, IFIX, IBOV, and IVVB11 as cumulative percent from the February 2020 base. The user MUST be able to toggle series and switch the window (12 months, 36 months, 60 months, and the full series). The caption MUST name the public sources and MUST call the Carteira line a reference series, not a live broker export.
+When `assets/benchmarks_monthly.json` parses, the app MUST chart the Carteira series against CDI, IPCA, IFIX, IBOV, and IVVB11 as cumulative percent from the February 2020 base.
+
+#### Scenario: Benchmark headline
+
+- **GIVEN** the benchmark asset loads or fails
+- **WHEN** Resumo displays its reference return
+- **THEN** The user MUST be able to toggle series and switch the window (12 months, 36 months, 60 months, and the full series). The caption MUST name the public sources and MUST call the Carteira line a reference series, not a live broker export.
 
 The headline "desde Mar/2020" on Resumo MUST use the last Carteira point of that file when the file loads, and the portfolio's own price-based return otherwise.
 
@@ -34,7 +42,13 @@ Resumo MUST chart net invested capital (buys minus sells, USD converted at the c
 
 ### Requirement: Live quotes are optional
 
-Refresh MUST request Yahoo Finance for BRL stocks, FIIs, and BDRs as `TICKER.SA`, US tickers with dots turned into dashes, Bitcoin as `BTC-BRL` when the position is cripto, and `BRL=X` for the FX rate. Renda Fixa, Previdência, and Tesouro MUST NOT be sent to Yahoo. A successful price MUST replace `currentPrice` and the day change, then persist. Failure of one symbol MUST keep that position's snapshot price. The status text MUST stay literal.
+Refresh MUST request Yahoo Finance for BRL stocks, FIIs, and BDRs as `TICKER.SA`, US tickers with dots turned into dashes, Bitcoin as `BTC-BRL` when the position is cripto, and `BRL=X` for the FX rate.
+
+#### Scenario: Platform routing
+
+- **GIVEN** a portfolio with eligible quotes
+- **WHEN** the user requests a refresh on Web or Android
+- **THEN** Renda Fixa, Previdência, and Tesouro MUST NOT be sent to Yahoo. A successful price MUST replace `currentPrice` and the day change, then persist. Failure of one symbol MUST keep that position's snapshot price. The status text MUST stay literal.
 
 On Android, refresh MUST keep calling Yahoo directly. On Web, when `workerUrl` and the local token are both set, refresh MUST call `GET /v1/quote` with one symbol per request, using the bearer token, and MUST NOT send the portfolio. The Worker MUST fetch only `query1.finance.yahoo.com` and `query2.finance.yahoo.com`, MUST cache a successful quote for 15 minutes per symbol, and MUST reject a request that carries more than one symbol. On Web, when `workerUrl` is empty, or the token is empty, a blocked quote request MUST tell the user that the browser blocked Yahoo (CORS) and that Android can refresh, with the sentence already in the app: "Navegador bloqueou o Yahoo Finance (CORS) — no app Android funciona".
 

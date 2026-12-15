@@ -1,12 +1,20 @@
 # Calendário de eventos e notícias da carteira
 
+## Purpose
+
 Agenda da carteira, documentos públicos da CVM e notícias dos tickers ativos. O cache do feed fica fora do snapshot.
 
 ## Requirements
 
 ### Requirement: Modelos de evento e de notícia
 
-O app SHALL representar cada evento corporativo com ticker, classe, `eventType`, título, data de calendário, origem, URL de documento opcional, `isUpcoming` e `impactTag`. O app SHALL representar cada notícia com ticker, título, resumo, origem, instante de publicação, URL, categoria e sentimento opcional. Um campo opcional ausente no JSON SHALL NOT impedir o parse. `eventType` SHALL ser um de: `fato_relevante`, `comunicado`, `resultado`, `assembleia`, `subscricao`, `desdobramento`, `grupamento`, `data_com`, `pagamento`, `relatorio_gerencial`, `informe_mensal`, `outro`. JSON com `eventType` fora dessa lista SHALL ser lido como `outro`. Categoria de notícia SHALL ser uma de: `resultado`, `provento`, `societario`, `mercado`.
+O app SHALL representar cada evento corporativo com ticker, classe, `eventType`, título, data de calendário, origem, URL de documento opcional, `isUpcoming` e `impactTag`.
+
+#### Scenario: Normalização de entradas
+
+- **GIVEN** um lote de eventos e notícias
+- **WHEN** o app interpreta campos opcionais e categorias
+- **THEN** O app SHALL representar cada notícia com ticker, título, resumo, origem, instante de publicação, URL, categoria e sentimento opcional. Um campo opcional ausente no JSON SHALL NOT impedir o parse. `eventType` SHALL ser um de: `fato_relevante`, `comunicado`, `resultado`, `assembleia`, `subscricao`, `desdobramento`, `grupamento`, `data_com`, `pagamento`, `relatorio_gerencial`, `informe_mensal`, `outro`. JSON com `eventType` fora dessa lista SHALL ser lido como `outro`. Categoria de notícia SHALL ser uma de: `resultado`, `provento`, `societario`, `mercado`.
 
 #### Scenario: JSON de evento sem URL
 
@@ -22,7 +30,13 @@ O app SHALL representar cada evento corporativo com ticker, classe, `eventType`,
 
 ### Requirement: Data em America/Sao_Paulo
 
-O app SHALL tratar `occursOn` como data de calendário em `America/Sao_Paulo`. O app SHALL calcular `isUpcoming` como verdadeiro quando `occursOn` é hoje ou um dia futuro nesse fuso. O app SHALL NOT deslocar uma data sem hora para o dia anterior por causa de UTC. `impactTag` SHALL ser derivado só do `eventType`: `alto` para `fato_relevante`, `resultado`, `assembleia`, `subscricao`, `desdobramento` e `grupamento`; `medio` para `comunicado`, `relatorio_gerencial` e `outro`; `info` para `data_com`, `pagamento` e `informe_mensal`. Valor de impacto gravado no JSON SHALL NOT vencer essa regra.
+O app SHALL tratar `occursOn` como data de calendário em `America/Sao_Paulo`.
+
+#### Scenario: Classificação do impacto
+
+- **GIVEN** um evento com data de calendário
+- **WHEN** a agenda calcula o impacto
+- **THEN** O app SHALL calcular `isUpcoming` como verdadeiro quando `occursOn` é hoje ou um dia futuro nesse fuso. O app SHALL NOT deslocar uma data sem hora para o dia anterior por causa de UTC. `impactTag` SHALL ser derivado só do `eventType`: `alto` para `fato_relevante`, `resultado`, `assembleia`, `subscricao`, `desdobramento` e `grupamento`; `medio` para `comunicado`, `relatorio_gerencial` e `outro`; `info` para `data_com`, `pagamento` e `informe_mensal`. Valor de impacto gravado no JSON SHALL NOT vencer essa regra.
 
 #### Scenario: Data com no dia 15
 
@@ -60,7 +74,13 @@ O app SHALL criar um evento `data_com` para cada provento do snapshot com `exDat
 
 ### Requirement: Agenda, documentos e filtros
 
-A tela Eventos SHALL oferecer os segmentos Agenda, Documentos e Notícias. A Agenda SHALL abrir em dois grupos: Próximos (`isUpcoming`, data crescente) e Recentes (demais eventos com `occursOn` nos 14 dias anteriores, data decrescente). O usuário SHALL poder filtrar por texto de ticker, por classe, por `eventType` e pelo recorte próximos, recentes ou todos. Filtro sem resultado SHALL mostrar estado vazio. O segmento Documentos SHALL listar só eventos de origem `cvm-ipe`, `cvm-fii`, `cvm-fii-informe` ou documento de demonstração, do mais novo para o mais antigo.
+A tela Eventos SHALL oferecer os segmentos Agenda, Documentos e Notícias.
+
+#### Scenario: Recorte documental
+
+- **GIVEN** uma agenda filtrada
+- **WHEN** a pessoa abre Documentos
+- **THEN** A Agenda SHALL abrir em dois grupos: Próximos (`isUpcoming`, data crescente) e Recentes (demais eventos com `occursOn` nos 14 dias anteriores, data decrescente). O usuário SHALL poder filtrar por texto de ticker, por classe, por `eventType` e pelo recorte próximos, recentes ou todos. Filtro sem resultado SHALL mostrar estado vazio. O segmento Documentos SHALL listar só eventos de origem `cvm-ipe`, `cvm-fii`, `cvm-fii-informe` ou documento de demonstração, do mais novo para o mais antigo.
 
 #### Scenario: Filtrar um ticker
 
@@ -82,7 +102,13 @@ A tela Eventos SHALL oferecer os segmentos Agenda, Documentos e Notícias. A Age
 
 ### Requirement: Documentos CVM de companhia aberta
 
-Na atualização ao vivo de ações, o app SHALL ler o ZIP anual do IPE de companhias abertas em `dados.cvm.gov.br`, CSV separado por `;` e codificado em Latin-1, e SHALL ficar apenas com emissores cujo CNPJ está no mapa do ticker e com as categorias Fato Relevante, Comunicado ao Mercado, Dados Econômico-Financeiros, Assembleia, Aviso aos Acionistas, Calendário de Eventos Corporativos, Relatório Proventos e Documentos de Oferta de Distribuição Pública. O app SHALL gravar `documentUrl` com o `Link_Download` do CSV. Assembleia cuja categoria, tipo, espécie ou assunto contém "edital" ou "convocação" SHALL usar `Data_Referencia` como `occursOn`. Os demais documentos, inclusive ata de assembleia, SHALL usar `Data_Entrega`. Documento de FII SHALL seguir o requisito "Documentos CVM de FII", e não este. O app SHALL NOT tratar informe mensal de FII como `fato_relevante`. Ticker de ação BR ausente no mapa de emissores SHALL ser omitido dos documentos, com menção no status, sem falhar o lote inteiro.
+O app SHALL filtrar localmente documentos IPE por emissor e categoria e preservar a data e o endereço de origem.
+
+#### Scenario: Seleção de documentos e datas
+
+- **GIVEN** o arquivo anual de companhias
+- **WHEN** o importador associa documentos aos emissores
+- **THEN** Na atualização ao vivo de ações, o app SHALL ler o ZIP anual do IPE de companhias abertas em `dados.cvm.gov.br`, CSV separado por `;` e codificado em Latin-1, e SHALL ficar apenas com emissores cujo CNPJ está no mapa do ticker e com as categorias Fato Relevante, Comunicado ao Mercado, Dados Econômico-Financeiros, Assembleia, Aviso aos Acionistas, Calendário de Eventos Corporativos, Relatório Proventos e Documentos de Oferta de Distribuição Pública. O app SHALL gravar `documentUrl` com o `Link_Download` do CSV. Assembleia cuja categoria, tipo, espécie ou assunto contém "edital" ou "convocação" SHALL usar `Data_Referencia` como `occursOn`. Os demais documentos, inclusive ata de assembleia, SHALL usar `Data_Entrega`. Documento de FII SHALL seguir o requisito "Documentos CVM de FII", e não este. O app SHALL NOT tratar informe mensal de FII como `fato_relevante`. Ticker de ação BR ausente no mapa de emissores SHALL ser omitido dos documentos, com menção no status, sem falhar o lote inteiro.
 
 #### Scenario: Edital e ata
 
@@ -110,7 +136,13 @@ Na atualização ao vivo de ações, o app SHALL ler o ZIP anual do IPE de compa
 
 ### Requirement: Notícias só da carteira ativa
 
-O app SHALL buscar notícias apenas para posições ativas nas classes `acoes_br`, `fiis`, `bdrs` e `stocks_eua`. O app SHALL descartar a manchete se o título e o resumo não contêm o ticker nem o nome curto do emissor. O app SHALL NOT mostrar notícia de ticker que não seja posição ativa no momento da leitura, mesmo que o cache ainda a tenha. O app SHALL NOT consultar Renda Fixa, Previdência, Tesouro Direto nem Cripto, nem no caminho direto nem pelo Worker. Cripto permanece fora do feed: Bruno confirmou essa exclusão, e ela não depende de a URL do Worker estar preenchida. Categoria SHALL seguir a ordem resultado, provento, societário, mercado, pelas palavras definidas no desenho. Sentimento de item vindo de RSS SHALL ficar vazio. A primeira atualização SHALL cobrir no máximo oito tickers elegíveis, os de maior valor em reais, e SHALL oferecer um controle para buscar os demais, com no máximo três pedidos em paralelo. Cada pedido ao Worker SHALL levar um único ticker.
+O app SHALL buscar notícias apenas para posições ativas nas classes `acoes_br`, `fiis`, `bdrs` e `stocks_eua`.
+
+#### Scenario: Critérios de seleção e tamanho do lote
+
+- **GIVEN** uma carteira com várias classes
+- **WHEN** a pessoa pede notícias
+- **THEN** O app SHALL descartar a manchete se o título e o resumo não contêm o ticker nem o nome curto do emissor. O app SHALL NOT mostrar notícia de ticker que não seja posição ativa no momento da leitura, mesmo que o cache ainda a tenha. O app SHALL NOT consultar Renda Fixa, Previdência, Tesouro Direto nem Cripto, nem no caminho direto nem pelo Worker. Cripto permanece fora do feed: Bruno confirmou essa exclusão, e ela não depende de a URL do Worker estar preenchida. Categoria SHALL seguir a ordem resultado, provento, societário, mercado, pelas palavras definidas no desenho. Sentimento de item vindo de RSS SHALL ficar vazio. A primeira atualização SHALL cobrir no máximo oito tickers elegíveis, os de maior valor em reais, e SHALL oferecer um controle para buscar os demais, com no máximo três pedidos em paralelo. Cada pedido ao Worker SHALL levar um único ticker.
 
 #### Scenario: Manchete de quem saiu da carteira
 
@@ -160,7 +192,13 @@ Enquanto `source.kind` é `demo` e o cache do feed está vazio, o app SHALL most
 
 ### Requirement: Atualização explícita, CORS e falha
 
-Buscar CVM ou RSS SHALL ser um gesto explícito do botão de atualizar. Abrir a interface SHALL NOT disparar essa busca. Um trabalho agendado de aviso, quando existir, não substitui o botão e a abertura da interface continua sem busca. No Android, com a URL do Worker vazia, o app SHALL conseguir pedir o ZIP do IPE e o RSS direto, com user-agent de navegador. Na Web, com a URL do Worker vazia, quando o navegador bloquear a origem, o app SHALL manter demo ou cache e SHALL explicar que a Web não alcança a CVM nem o RSS e que o Android alcança. Essa frase SHALL ser literal.
+Buscar CVM ou RSS SHALL ser um gesto explícito do botão de atualizar.
+
+#### Scenario: Roteamento e recuperação
+
+- **GIVEN** uma atualização explícita do feed
+- **WHEN** o app escolhe a origem e processa a resposta
+- **THEN** Abrir a interface SHALL NOT disparar essa busca. Um trabalho agendado de aviso, quando existir, não substitui o botão e a abertura da interface continua sem busca. No Android, com a URL do Worker vazia, o app SHALL conseguir pedir o ZIP do IPE e o RSS direto, com user-agent de navegador. Na Web, com a URL do Worker vazia, quando o navegador bloquear a origem, o app SHALL manter demo ou cache e SHALL explicar que a Web não alcança a CVM nem o RSS e que o Android alcança. Essa frase SHALL ser literal.
 
 O app SHALL guardar o endereço do Worker no campo opcional `workerUrl` do snapshot e o token só nas configurações locais do aparelho. Os dois SHALL estar vazios por padrão. `Snapshot.toJson()` SHALL incluir `workerUrl` quando ela estiver preenchida e SHALL NOT incluir o token. O snapshot embarcado SHALL NOT trazer `workerUrl`. Importar um snapshot SHALL aplicar a `workerUrl` do arquivo e SHALL NOT apagar o token local. Restaurar a demo SHALL limpar `workerUrl`, porque o arquivo embarcado não tem uma, e SHALL NOT apagar o token. Com a URL vazia, ou com URL preenchida e token vazio, o app SHALL NOT enviar ticker nem CNPJ a um intermediário. Falta de token com URL preenchida SHALL produzir status literal.
 
@@ -212,7 +250,13 @@ Quando o evento tem `documentUrl`, o toque SHALL abrir essa URL fora do app. Qua
 
 ### Requirement: Shell desktop e celular
 
-Em viewport de pelo menos 900px, o sidebar de 240px SHALL listar Eventos além de Resumo, Carteira, Proventos, Lançamentos e Config, com o mesmo tratamento visual de item ativo. Em viewport abaixo de 900px, a barra inferior SHALL ter exatamente os cinco destinos Resumo, Carteira, Proventos, Lançamentos e Config. Eventos no celular SHALL abrir como rota com voltar, por cima do shell, a partir do card do Resumo, e o índice selecionado da barra SHALL permanecer entre 0 e 4. A Web SHALL continuar honrando `?tab=` de 0 a 4 com o mesmo destino de hoje. `?view=eventos` SHALL abrir Eventos na primeira carga sem mudar o significado de `?tab=`.
+Em viewport de pelo menos 900px, o sidebar de 240px SHALL listar Eventos além de Resumo, Carteira, Proventos, Lançamentos e Config, com o mesmo tratamento visual de item ativo.
+
+#### Scenario: Rotas antigas
+
+- **GIVEN** uma URL de aba ou agenda
+- **WHEN** o shell interpreta o destino
+- **THEN** Em viewport abaixo de 900px, a barra inferior SHALL ter exatamente os cinco destinos Resumo, Carteira, Proventos, Lançamentos e Config. Eventos no celular SHALL abrir como rota com voltar, por cima do shell, a partir do card do Resumo, e o índice selecionado da barra SHALL permanecer entre 0 e 4. A Web SHALL continuar honrando `?tab=` de 0 a 4 com o mesmo destino de hoje. `?view=eventos` SHALL abrir Eventos na primeira carga sem mudar o significado de `?tab=`.
 
 #### Scenario: Celular
 
@@ -246,7 +290,13 @@ Em viewport de pelo menos 900px, o sidebar de 240px SHALL listar Eventos além d
 
 ### Requirement: Documentos CVM de FII
 
-Para cada posição ativa em `fiis` cujo CNPJ está no mapa público de emissores, a atualização SHALL incluir evento `fato_relevante` e `relatorio_gerencial` a partir das linhas do CSV de documentos eventuais de fundos em que `TP_FUNDO_CLASSE` é `FII` e `TP_DOC` é `FATO RELEV` ou `RELAT GERENCIAL`, e evento `informe_mensal` a partir do ZIP de informe mensal de FII. `occursOn` de fato relevante e de relatório SHALL ser `DT_RECEB`, ou `DT_COMPTC` se o recebimento vier vazio. `occursOn` do informe SHALL ser a data de competência. O título do informe e do relatório SHALL citar a competência. O app SHALL guardar só a maior versão do informe para o mesmo ticker e a mesma competência. Fato relevante e relatório SHALL gravar `documentUrl` com `LINK_ARQ`. Informe SHALL ter URL vazia. Origem SHALL ser `cvm-fii` ou `cvm-fii-informe`. `AGO` SHALL virar `assembleia` com `occursOn` em `DT_RECEB` (ou `DT_COMPTC` se o recebimento vier vazio). `EDITAL AGO` SHALL virar `assembleia` com `occursOn` em `DT_COMPTC`. O impacto de `assembleia` permanece `alto`. O app SHALL NOT criar evento para os demais `TP_DOC`, inclusive regulamento, aviso ao mercado, `AGE` e demonstração anual. Ticker de FII sem CNPJ resolvido SHALL ser omitido, com menção no status, sem falhar o lote.
+A atualização SHALL filtrar documentos e informes por fundo, tipo, competência e versão.
+
+#### Scenario: Seleção e transporte dos dados de fundos
+
+- **GIVEN** uma atualização com FIIs ativos
+- **WHEN** o app processa os arquivos públicos
+- **THEN** Para cada posição ativa em `fiis` cujo CNPJ está no mapa público de emissores, a atualização SHALL incluir evento `fato_relevante` e `relatorio_gerencial` a partir das linhas do CSV de documentos eventuais de fundos em que `TP_FUNDO_CLASSE` é `FII` e `TP_DOC` é `FATO RELEV` ou `RELAT GERENCIAL`, e evento `informe_mensal` a partir do ZIP de informe mensal de FII. `occursOn` de fato relevante e de relatório SHALL ser `DT_RECEB`, ou `DT_COMPTC` se o recebimento vier vazio. `occursOn` do informe SHALL ser a data de competência. O título do informe e do relatório SHALL citar a competência. O app SHALL guardar só a maior versão do informe para o mesmo ticker e a mesma competência. Fato relevante e relatório SHALL gravar `documentUrl` com `LINK_ARQ`. Informe SHALL ter URL vazia. Origem SHALL ser `cvm-fii` ou `cvm-fii-informe`. `AGO` SHALL virar `assembleia` com `occursOn` em `DT_RECEB` (ou `DT_COMPTC` se o recebimento vier vazio). `EDITAL AGO` SHALL virar `assembleia` com `occursOn` em `DT_COMPTC`. O impacto de `assembleia` permanece `alto`. O app SHALL NOT criar evento para os demais `TP_DOC`, inclusive regulamento, aviso ao mercado, `AGE` e demonstração anual. Ticker de FII sem CNPJ resolvido SHALL ser omitido, com menção no status, sem falhar o lote.
 
 O app SHALL NOT enviar a lista de CNPJs nem o snapshot para obter esses documentos. Com a URL do Worker preenchida, o app SHALL baixar um extrato público já restrito aos tipos acima e SHALL filtrar os CNPJs no aparelho. Com a URL vazia, a build Web SHALL NOT baixar o CSV de eventuais de fundos nem o ZIP do informe. No Android, com a URL vazia, o CSV de eventuais SHALL ser pedido só em rede não medida, com validação condicional (`ETag` ou `Last-Modified`); resposta 304 SHALL manter o lote já salvo. Rede móvel SHALL NOT baixar esse CSV no gesto padrão, e o app SHALL oferecer um controle explícito para baixar mesmo assim. Enquanto o informe mensal não estiver incluído no extrato, o Android com a URL vazia SHALL pedir o ZIP do informe também em rede móvel. Abrir a interface SHALL NOT disparar nenhum desses pedidos. Parse de CSV SHALL ocorrer fora da isolate de UI. Falha de parse ou de rede SHALL preservar o cache anterior e os eventos de origem `snapshot`.
 
@@ -306,7 +356,13 @@ O app SHALL NOT enviar a lista de CNPJs nem o snapshot para obter esses document
 
 ### Requirement: Card do informe
 
-No segmento Documentos, cada `informe_mensal` SHALL ser um card, não só uma linha. O card SHALL mostrar a competência, o patrimônio líquido em reais, o resultado e a vacância. Os números SHALL usar figuras tabulares. O card SHALL NOT abrir navegador. A notificação desse informe, quando o resumo de documentos estiver ligado, SHALL NOT incluir patrimônio, resultado, vacância nem qualquer valor em reais.
+No segmento Documentos, cada `informe_mensal` SHALL ser um card, não só uma linha.
+
+#### Scenario: Campos e política de rede
+
+- **GIVEN** um informe com competência conhecida
+- **WHEN** o app monta o card com os dados disponíveis
+- **THEN** O card SHALL mostrar a competência, o patrimônio líquido em reais, o resultado e a vacância. Os números SHALL usar figuras tabulares. O card SHALL NOT abrir navegador. A notificação desse informe, quando o resumo de documentos estiver ligado, SHALL NOT incluir patrimônio, resultado, vacância nem qualquer valor em reais.
 
 Os campos SHALL ser estes, medidos em 13/12/2026:
 
@@ -333,7 +389,11 @@ O ZIP trimestral (cerca de 2 MB em 13/12/2026) SHALL seguir a mesma regra de red
 
 Bruno confirmou o cadastro vivo, não o `cad_fi.csv`. Esse CSV, em 13/12/2026, não tem coluna de ticker e tem 7 FIIs em funcionamento. O app SHALL NOT baixá-lo para resolver ticker.
 
-O app SHALL baixar `registro_fundo_classe.zip` de `dados.cvm.gov.br` (o cadastro vivo) e SHALL usar `assets/issuer_map.json` como índice ticker → CNPJ, estendido aos FIIs listados pelo tool, sem quantidade e sem preço. O download SHALL atualizar a situação e o CNPJ dos tickers que o mapa já tem. O app SHALL NOT atribuir CNPJ por semelhança de nome quando houver mais de um fundo candidato. Ticker ausente no mapa SHALL ficar no status.
+#### Scenario: Atualização do índice de emissores
+
+- **GIVEN** um mapa embarcado e a conectividade atual
+- **WHEN** o app verifica o cadastro
+- **THEN** O app SHALL baixar `registro_fundo_classe.zip` de `dados.cvm.gov.br` (o cadastro vivo) e SHALL usar `assets/issuer_map.json` como índice ticker → CNPJ, estendido aos FIIs listados pelo tool, sem quantidade e sem preço. O download SHALL atualizar a situação e o CNPJ dos tickers que o mapa já tem. O app SHALL NOT atribuir CNPJ por semelhança de nome quando houver mais de um fundo candidato. Ticker ausente no mapa SHALL ficar no status.
 
 No Android, com rede móvel, o gesto padrão SHALL NOT baixar esse ZIP, e SHALL haver um controle explícito para baixar mesmo assim. Em Wi-Fi, o pedido SHALL ser condicional. 304 SHALL manter o mapa já salvo. O app SHALL NOT baixar o cadastro ao abrir a interface, e SHALL NOT repetir o download condicional mais de uma vez a cada 7 dias, salvo o botão de atualizar. Na Web, com URL e token do Worker, o app SHALL receber o ZIP por repasse (`GET /v1/registro-fundo`), sem CNPJ na query e sem parse no Worker. Na Web sem Worker, o app SHALL NOT baixar o cadastro e SHALL usar o mapa embarcado. O parse SHALL ocorrer fora da isolate de UI. O app SHALL guardar o mapa pequeno derivado, não precisa manter o ZIP para sempre depois do parse.
 
@@ -351,7 +411,13 @@ No Android, com rede móvel, o gesto padrão SHALL NOT baixar esse ZIP, e SHALL 
 
 ### Requirement: Aviso local no Android, sem servidor de push
 
-No Android, o app SHALL poder agendar um trabalho periódico que poste notificação local de data com, pagamento e documento CVM com a interface fechada. O app SHALL NOT usar FCM nem outro remetente remoto, e SHALL NOT enviar ticker, CNPJ ou snapshot a um servidor para decidir o aviso. A Web SHALL NOT pedir permissão de push do navegador e SHALL explicar que o aviso é do app Android. O trabalho SHALL NOT buscar RSS de notícia.
+No Android, o app SHALL poder agendar um trabalho periódico que poste notificação local de data com, pagamento e documento CVM com a interface fechada.
+
+#### Scenario: Periodicidade e rede
+
+- **GIVEN** avisos configurados
+- **WHEN** o trabalho roda em segundo plano
+- **THEN** O app SHALL NOT usar FCM nem outro remetente remoto, e SHALL NOT enviar ticker, CNPJ ou snapshot a um servidor para decidir o aviso. A Web SHALL NOT pedir permissão de push do navegador e SHALL explicar que o aviso é do app Android. O trabalho SHALL NOT buscar RSS de notícia.
 
 O trabalho SHALL rodar no máximo uma vez a cada 24 horas, sem alarme exato e sem serviço em primeiro plano. Data com e pagamento SHALL ser calculados do snapshot, sem rede, em `America/Sao_Paulo`. Documento SHALL ser buscado só quando o interruptor de documentos correspondente estiver ligado. Arquivo grande SHALL obedecer à regra de rede do requisito de documentos de FII, quando esse requisito existir; até lá, o ZIP do IPE SHALL ser pedido só em rede não medida.
 
@@ -375,7 +441,13 @@ O trabalho SHALL rodar no máximo uma vez a cada 24 horas, sem alarme exato e se
 
 ### Requirement: Permissão e interruptores
 
-O interruptor-mestre SHALL nascer desligado. A primeira abertura do app SHALL NOT pedir `POST_NOTIFICATIONS`. Ao ligar o mestre no Android 13 ou mais novo, o app SHALL explicar o motivo e só então pedir a permissão. Se o usuário negar, o mestre SHALL permanecer desligado e o app SHALL mostrar uma frase literal, sem pedir de novo naquele gesto. Se a permissão for revogada depois, ao voltar ao primeiro plano o app SHALL desligar o mestre e SHALL cancelar o trabalho.
+O interruptor-mestre SHALL nascer desligado.
+
+#### Scenario: Preferências e silêncio
+
+- **GIVEN** um aparelho com avisos configuráveis
+- **WHEN** a pessoa ativa ou revoga os avisos
+- **THEN** A primeira abertura do app SHALL NOT pedir `POST_NOTIFICATIONS`. Ao ligar o mestre no Android 13 ou mais novo, o app SHALL explicar o motivo e só então pedir a permissão. Se o usuário negar, o mestre SHALL permanecer desligado e o app SHALL mostrar uma frase literal, sem pedir de novo naquele gesto. Se a permissão for revogada depois, ao voltar ao primeiro plano o app SHALL desligar o mestre e SHALL cancelar o trabalho.
 
 Com o mestre ligado pela primeira vez, os interruptores de data com, pagamento e fatos relevantes SHALL nascer ligados, e o de outros documentos SHALL nascer desligado. As preferências SHALL ficar nas configurações locais e SHALL NOT entrar em `Snapshot.toJson()`. Enquanto `source.kind` é `demo`, o título de cada notificação SHALL começar com "Demonstração". Config SHALL dizer que a carteira demo avisa com esse prefixo. As regras de "só hoje", de deduplicação e de não despejar o histórico SHALL valer também para a demo.
 
@@ -395,7 +467,13 @@ O horário silencioso padrão SHALL ser 21:00–07:00 em `America/Sao_Paulo`. No
 
 ### Requirement: Canais, texto e deduplicação
 
-O app SHALL criar três canais: `carteira_datas` (importância default) para data com e pagamento, `cvm_fatos` (importância high) para cada `fato_relevante`, e `cvm_documentos` (importância default) para um resumo dos demais documentos novos do dia. O resumo SHALL ser postado só com o interruptor de outros documentos ligado.
+O app SHALL criar três canais: `carteira_datas` (importância default) para data com e pagamento, `cvm_fatos` (importância high) para cada `fato_relevante`, e `cvm_documentos` (importância default) para um resumo dos demais documentos novos do dia.
+
+#### Scenario: Conteúdo e agrupamento
+
+- **GIVEN** vários eventos elegíveis
+- **WHEN** o trabalho prepara as notificações do dia
+- **THEN** O resumo SHALL ser postado só com o interruptor de outros documentos ligado.
 
 O título e o corpo SHALL NOT conter valor em reais, quantidade, preço nem percentual da carteira. A visibilidade SHALL ser privada: na tela bloqueada o texto público SHALL ser "Evento da carteira", sem ticker. O toque numa data com ou num pagamento SHALL abrir a Agenda. O toque num fato relevante ou no resumo SHALL abrir Documentos.
 
@@ -435,7 +513,13 @@ Data com e pagamento SHALL ser avisados só quando `occursOn` é o dia corrente 
 
 ### Requirement: Textos de estado vazio da agenda
 
-Quando a Agenda, Documentos ou Notícias não têm linha para mostrar, o app SHALL usar o texto e o botão da tabela de estado vazio em `design-system-and-branding`, no id correspondente. A frase de que a classe não tem documento CVM SHALL ser o id `classe-sem-protocolo`, para Renda Fixa, Previdência, Tesouro Direto e Cripto. O botão "Ver outras classes" SHALL limpar o filtro de classe. FII SHALL NOT usar esse id quando houver documento de FII para mostrar; na ausência de documento, FII SHALL usar `docs-cache` ou `docs-demo`, conforme a carteira. O botão "Atualizar documentos" e o botão "Buscar notícias" SHALL disparar a atualização já existente. A falha dessa atualização SHALL permanecer no status literal, fora do texto do vazio.
+Quando a Agenda, Documentos ou Notícias não têm linha para mostrar, o app SHALL usar o texto e o botão da tabela de estado vazio em `design-system-and-branding`, no id correspondente.
+
+#### Scenario: Mensagens por segmento
+
+- **GIVEN** um segmento sem resultados
+- **WHEN** a pessoa examina o vazio e suas ações
+- **THEN** A frase de que a classe não tem documento CVM SHALL ser o id `classe-sem-protocolo`, para Renda Fixa, Previdência, Tesouro Direto e Cripto. O botão "Ver outras classes" SHALL limpar o filtro de classe. FII SHALL NOT usar esse id quando houver documento de FII para mostrar; na ausência de documento, FII SHALL usar `docs-cache` ou `docs-demo`, conforme a carteira. O botão "Atualizar documentos" e o botão "Buscar notícias" SHALL disparar a atualização já existente. A falha dessa atualização SHALL permanecer no status literal, fora do texto do vazio.
 
 #### Scenario: Filtro da agenda
 

@@ -18,7 +18,7 @@
 - [ ] Implementar zoom, pan, crosshair, tooltip e seleção de séries conforme aplicabilidade; testar teclado/toque.
 - [ ] Migrar gráficos existentes incrementalmente; implementar P1 e avaliar P2 conforme dados e capacidade.
 - [ ] Implementar tokens, IBM Plex Sans licenciada, temas, densidade e componentes.
-- [x] Implementar navegação adaptativa e compatibilidade de links. Ver [testes e bloqueio de integração CNT-005](cnt-005.md).
+- [x] Implementar navegação adaptativa e compatibilidade de links. Ver [testes e aceite integrado CNT-005](cnt-005.md).
 - [ ] Implementar registry dos 11 widgets e presets nativos; estados vazios/indisponíveis.
 - [ ] Implementar múltiplos layouts locais, reflow, drag and drop e controles acessíveis; edição transacional com salvar/cancelar e reset.
 - [ ] Implementar gestão completa de layouts e confirmação de exclusão.
@@ -82,5 +82,5 @@ Implementação incremental; logos offline; analytics Dart puro; quality gates s
 
 ## Aceite integrado CNT-005/006 — 2026-12-15
 - [x] Homologação H01–H07 pelo mantenedor; CI integrada 49635289813 aprovada. Ver cnt-005.md e cnt-006.md.
-- [ ] Consolidar CI da revisão final e comprovar formatação Dart global.
+- [x] Consolidar CI da revisão final e comprovar formatação Dart global. CI final integrada [49669710550](https://github.com/brunoborghi/comprei-no-topo/actions/runs/49669710550) aprovada (Analyze, Test, Web, Android DEV, APK Release, AAB); [auditoria 49669699825](https://github.com/brunoborghi/comprei-no-topo/actions/runs/49669699825): 81 arquivos, zero mudanças. Push 49669699851 falhou por HTTP 429 Maven Central; PR passou sem alteração de dependências. PR #14 merge 19541c3; PR #17 merge abc5d8a, 2026-12-15. Sem deploy.
 - [ ] CNT-016 / UX-PRIVACY-01: revisar experiência de alternância da máscara após todas as ondas, preservando proteção e repetir N14/P17 com homologação.

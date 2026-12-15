@@ -1,0 +1,9 @@
+# CNT-004 — Plano de implementação
+Base: branch preparada a partir de main; registrar SHA real antes de editar. Ler AGENTS.md, OpenSpec e deltas aprovados. Usar worktree exclusiva, preservar trabalho existente.
+1. Inventariar arquivos físicos e consumidores de logoKeyFor, hasLogo, AssetLogo e CntAssetLogo. Comparar manifesto, formatos e origem; registrar lacunas.
+2. Evoluir resolvedor existente com chave mercado+instrumento e emissor somente quando comprovado. Normalizar caixa e espaços; preservar aliases inequívocos e compatibilidade de chamadas. Sem alteração de schema financeiro. Eliminar fallback NUBANK para renda fixa genérica e BTC para cripto genérica. Tesouro/previdência genéricos não devem fingir identidade de emissor.
+3. Consolidar CntAssetLogo e AssetLogo sem duplicar lógica; SVG/PNG locais, fallback determinístico neutro inclusive asset ausente/corrompido, semântica não redundante, tokens CNT-003, temas e tamanhos 24/32/40 dp conforme contexto. Preservar proporção e contraste. Não redesenhar telas.
+4. Manifesto versionado com chave, mercado, instrumento/emissor, arquivo, origem, licença/condição, data de verificação e status. Não inventar procedência; ativos sem condição de uso demonstrável ficam sinalizados e usam fallback quando necessário. Não baixar logos a partir de carteira; aquisição eventual somente catálogo público aprovado. Não executar fetch_logos.py automaticamente.
+5. Exemplos sintéticos na galeria DEV se permitido pelo ownership. Integrar consumidores mínimos, preservar contratos e preparar consumo futuro.
+6. Executar matriz de testes e gates; documentar resultados reais em cnt-004.md, atualizar tasks.md apenas com evidência, abrir PR pequena para revisão. Sem merge/deploy/release.
+Rollback: reverter commits exclusivos CNT-004; não alterar dados persistidos. Sem dependência nova ou alteração de lockfile sem justificativa e aprovação quando aplicável.

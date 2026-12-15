@@ -61,7 +61,7 @@
 - [x] Reapresentar cinco telas restantes e obter homologação individual.
 
 - [x] Homologação final das sete áreas registrada em 2026-12-14; referências finais textuais versionadas.
-- [ ] Inventariar assets/logos, issuer_map e resolvedor existente; implementar componente CNT Asset Identity e testar mapeamento, fallback, temas, offline e privacidade.
+- [x] Inventariar assets/logos, issuer_map e resolvedor existente; implementar componente CNT Asset Identity e testar mapeamento, fallback, temas, offline e privacidade. Ver [evidências e pendências de homologação](cnt-004.md).
 - [ ] Executar preparação técnica conforme implementation-readiness.md; obter aprovação das decisões técnicas abertas antes de alterar código.
 
 ## Technical Readiness Review — aprovado 2026-12-14

@@ -12,6 +12,8 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   exclude:
     - build/**
+    # Independent package generated in build/chart_bench and analyzed by chart-bench.yml.
+    - tool/chart_bench/**
     - android/**
     - web/**
 

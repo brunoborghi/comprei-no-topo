@@ -22,8 +22,8 @@
 - [ ] Implementar registry dos 11 widgets e presets nativos; estados vazios/indisponíveis.
 - [ ] Implementar múltiplos layouts locais, reflow, drag and drop e controles acessíveis; edição transacional com salvar/cancelar e reset.
 - [ ] Implementar gestão completa de layouts e confirmação de exclusão.
-- [ ] Implementar máscara inicial ativa, persistência, exportação visual mascarada e confirmação por operação de exportação real.
-- [ ] Validar que relatórios mascarados não revelam dados e não são backups restauráveis.
+- [x] Implementar máscara inicial ativa, persistência, exportação visual mascarada e confirmação por operação de exportação real.
+- [x] Validar que relatórios mascarados não revelam dados e não são backups restauráveis.
 - [ ] Testar persistência, cancelamento, resize, equivalência de controles, ausência de dados, máscara antes da renderização e exportação cancelada/confirmada.
 - [ ] Redesenhar Carteira, Proventos, Lançamentos, Eventos/Documentos/Notícias, Config e inteligência patrimonial existente.
 - [ ] Executar Design QA contra referências de alta fidelidade aprovadas; registrar divergências.
@@ -79,3 +79,8 @@ Implementação incremental; logos offline; analytics Dart puro; quality gates s
 - [x] Isolar a POC de linhas dos dois motores, fixar versões e testar projeção sintética, cursor, teclado, toque e máscara.
 - [x] Registrar [18 casos Web com medições brutas e limitações](cnt-002-web.md), conferir licenças dos motores e preservar a dependência do produto.
 - [ ] Revisar evidências Android, TalkBack, retenção prolongada e custo individual de distribuição. Obter aprovação explícita do ADR final.
+
+## Aceite integrado CNT-005/006 — 2026-12-15
+- [x] Homologação H01–H07 pelo mantenedor; CI integrada 49635289813 aprovada. Ver cnt-005.md e cnt-006.md.
+- [ ] Consolidar CI da revisão final e comprovar formatação Dart global.
+- [ ] CNT-016 / UX-PRIVACY-01: revisar experiência de alternância da máscara após todas as ondas, preservando proteção e repetir N14/P17 com homologação.

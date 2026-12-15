@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:comprei_no_topo/design_system/cnt_app_shell.dart';
+import 'package:comprei_no_topo/format.dart';
 import 'package:comprei_no_topo/main.dart';
 import 'package:comprei_no_topo/models.dart';
 import 'package:comprei_no_topo/privacy.dart';
@@ -156,6 +157,43 @@ void main() {
     for (final data in [pdf, csv]) {
       expect(data, isNot(contains('SENTINELA')));
       expect(data, isNot(contains('924681')));
+    }
+  });
+
+  testWidgets('P17 protected geometry across navigation breakpoints', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final width in [599.0, 600.0, 1023.0, 1024.0]) {
+      tester.view.physicalSize = Size(width, 900);
+      List<Rect>? reference;
+      for (final balance in [924681.0, 17.0]) {
+        final st = fixture();
+        st.s.positions.single.balance = balance;
+        st.s.portfolio.targetPatrimony = balance * 2;
+        await tester.pumpWidget(AppScope(state: st, child: const CompreiApp()));
+        await tester.pumpAndSettle();
+        final geometry = find.byType(Text).evaluate().map((e) {
+          final box = e.renderObject! as RenderBox;
+          return box.localToGlobal(Offset.zero) & box.size;
+        }).toList();
+        expect(geometry, isNotEmpty);
+        reference ??= geometry;
+        expect(geometry, reference);
+        expect(find.byType(CntAppShell, skipOffstage: false), findsNothing);
+        expect(find.bySemanticsLabel(RegExp(r'SENTINELA|R\$')), findsNothing);
+        await st.setMasked(false);
+        await tester.pumpAndSettle();
+        expect(find.byType(CntAppShell), findsOneWidget);
+        expect(find.textContaining(brl(balance)), findsWidgets);
+        await st.setMasked(true);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(brl(balance), skipOffstage: false),
+          findsNothing,
+        );
+      }
     }
   });
 

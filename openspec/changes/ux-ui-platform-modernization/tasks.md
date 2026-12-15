@@ -22,8 +22,8 @@
 - [ ] Implementar registry dos 11 widgets e presets nativos; estados vazios/indisponíveis.
 - [ ] Implementar múltiplos layouts locais, reflow, drag and drop e controles acessíveis; edição transacional com salvar/cancelar e reset.
 - [ ] Implementar gestão completa de layouts e confirmação de exclusão.
-- [ ] Implementar máscara inicial ativa, persistência, exportação visual mascarada e confirmação por operação de exportação real.
-- [ ] Validar que relatórios mascarados não revelam dados e não são backups restauráveis.
+- [x] Implementar máscara inicial ativa, persistência, exportação visual mascarada e confirmação por operação de exportação real. Ver [evidências e limites CNT-006](cnt-006.md).
+- [x] Validar que relatórios mascarados não revelam dados e não são backups restauráveis. Ver [inspeção do PDF e CSV CNT-006](cnt-006.md).
 - [ ] Testar persistência, cancelamento, resize, equivalência de controles, ausência de dados, máscara antes da renderização e exportação cancelada/confirmada.
 - [ ] Redesenhar Carteira, Proventos, Lançamentos, Eventos/Documentos/Notícias, Config e inteligência patrimonial existente.
 - [ ] Executar Design QA contra referências de alta fidelidade aprovadas; registrar divergências.

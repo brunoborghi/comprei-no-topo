@@ -41,15 +41,45 @@ fi
 image='system-images;android-34;google_apis;x86_64'
 sdkmanager --sdk_root="$sdk_root" --install 'emulator' "$image"
 command -v emulator
-avdmanager create avd --name cnt002 --package "$image" --device pixel_6 <<< no
+# Use one explicit, disposable AVD location for both Android tools.
+export ANDROID_USER_HOME="${RUNNER_TEMP:?}/cnt002-android"
+export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+unset ANDROID_SDK_HOME
+mkdir -p "$ANDROID_AVD_HOME"
+avdmanager create avd --force --name cnt002 --package "$image" \
+  --device pixel_6 --path "$ANDROID_AVD_HOME/cnt002.avd" <<< no
+avdmanager list avd
+emulator -list-avds
+if [[ ! -s "$ANDROID_AVD_HOME/cnt002.ini" || ! -s "$ANDROID_AVD_HOME/cnt002.avd/config.ini" ]] ||
+   ! emulator -list-avds | grep -Fxq cnt002; then
+  echo "::error::AVD creation or discovery failed in $ANDROID_AVD_HOME"
+  ls -la "$ANDROID_AVD_HOME"
+  exit 1
+fi
 sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 emulator -avd cnt002 -port 5556 -no-window -no-audio -no-snapshot \
   -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 2 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 export ANDROID_SERIAL=emulator-5556
-timeout 240 adb wait-for-device
-timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+# Fail promptly if the emulator exits instead of waiting blindly for ADB.
+deadline=$((SECONDS + 480))
+while true; do
+  if ! kill -0 "$pid" 2>/dev/null; then
+    echo "::error::Emulator exited before Android completed boot"
+    exit 1
+  fi
+  if [[ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then
+    break
+  fi
+  if (( SECONDS >= deadline )); then
+    echo "::error::Android boot timed out"
+    adb devices -l
+    exit 124
+  fi
+  sleep 2
+done
 adb shell input keyevent 82
 adb install -r "$apk"
 {

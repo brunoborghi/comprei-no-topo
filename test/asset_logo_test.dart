@@ -203,6 +203,11 @@ void main() {
   testWidgets('L15 standalone DEV gallery', (tester) async {
     await tester.pumpWidget(const GalleryApp());
     await tester.pumpAndSettle();
+    expect(find.byType(CntAssetLogo), findsNothing);
+    final add = find.text('Adicionar exemplo');
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
     expect(find.byType(CntAssetLogo), findsNWidgets(3));
     expect(
       File('lib/main.dart').readAsStringSync(),

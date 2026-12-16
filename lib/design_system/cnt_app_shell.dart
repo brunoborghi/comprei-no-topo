@@ -13,25 +13,57 @@ import '../pages/lancamentos.dart';
 import '../pages/rentab.dart';
 import '../pages/proventos.dart';
 import '../pages/resumo.dart';
+import '../privacy_export.dart';
 import '../state.dart';
 import '../theme.dart';
 import 'brand_mark.dart';
+import 'cnt_header.dart';
+import 'cnt_icons.dart';
 import 'cnt_navigation.dart';
 import 'cnt_theme_selector.dart';
 import 'layout.dart';
 
+// Only non-financial routing intent survives the keyed MaterialApp.
+class CntNavigationState {
+  CntNavigationState(Uri uri)
+    : active = CntDestination.fromUri(uri),
+      segment = uri.queryParameters['view'] == 'eventos' ? 0 : null;
+  CntDestination active;
+  int? segment;
+  bool folded = false;
+  bool intelligence = false;
+}
+
+CntGlyph _glyph(CntDestination item, {Color? color}) => CntGlyph(
+  switch (item) {
+    CntDestination.home => CntIcon.layoutDashboard,
+    CntDestination.portfolio => CntIcon.wallet,
+    CntDestination.analysis => CntIcon.chartNoAxesCombined,
+    CntDestination.income => CntIcon.banknote,
+    CntDestination.events => CntIcon.calendarDays,
+    CntDestination.transactions => CntIcon.receiptText,
+    CntDestination.settings => CntIcon.settings,
+  },
+  size: CntTheme.navigationIcon,
+  color: color,
+);
+
 class CntAppShell extends StatefulWidget {
   final Uri? initialUri;
-  const CntAppShell({super.key, this.initialUri});
+  const CntAppShell({super.key, this.initialUri, this.navigation});
+  final CntNavigationState? navigation;
   @override
   State<CntAppShell> createState() => _CntAppShellState();
 }
 
 class _CntAppShellState extends State<CntAppShell> with WidgetsBindingObserver {
-  late CntDestination active;
-  final collapsed = ValueNotifier(false);
+  late final route =
+      widget.navigation ?? CntNavigationState(widget.initialUri ?? Uri.base);
+  CntDestination get active => route.active;
+  late final collapsed = ValueNotifier(route.folded)
+    ..addListener(_rememberMenu);
+  void _rememberMenu() => route.folded = collapsed.value;
   bool eventsOpen = false;
-  Uri get _uri => widget.initialUri ?? Uri.base;
 
   @override
   void initState() {
@@ -39,13 +71,12 @@ class _CntAppShellState extends State<CntAppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     NoticeRouter.events.addListener(_openFromNotice);
 
-    active = CntDestination.fromUri(_uri);
-    if (_uri.queryParameters['view'] == 'eventos' ||
-        NoticeRouter.segment != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _openEventos(NoticeRouter.segment ?? 0);
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (route.intelligence) _openIntelligence();
+      final segment = NoticeRouter.segment ?? route.segment;
+      if (segment != null && !eventsOpen) _openEventos(segment);
+    });
   }
 
   @override
@@ -85,12 +116,15 @@ class _CntAppShellState extends State<CntAppShell> with WidgetsBindingObserver {
     // Consume the notification after EventosPage has seen it. Otherwise the
     // ValueNotifier suppresses the next tap on the same segment.
     if (NoticeRouter.segment != null) {
+      // A masked Eventos route has no page listener to schedule the frame.
+      WidgetsBinding.instance.ensureVisualUpdate();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && NoticeRouter.segment == segment) {
           NoticeRouter.events.value = null;
         }
       });
     }
+    route.segment = segment;
     if (eventsOpen) return; // EventosPage listens for subsequent notices.
     eventsOpen = true;
     final next = await Navigator.of(context).push<CntDestination>(
@@ -100,29 +134,51 @@ class _CntAppShellState extends State<CntAppShell> with WidgetsBindingObserver {
             const SingleActivator(LogicalKeyboardKey.escape): () =>
                 Navigator.maybePop(context),
           },
-          child: _Frame(
-            active: CntDestination.events,
-            collapsed: collapsed,
-            onSelect: (item) {
-              if (item != CntDestination.events) Navigator.pop(context, item);
-            },
-            child: EventosPage(
-              initialSegment: segment,
-              inShell: CntViewport.of(context) != CntViewport.compact,
+          child: Focus(
+            autofocus: true,
+            child: _Frame(
+              active: CntDestination.events,
+              collapsed: collapsed,
+              onSelect: (item) {
+                if (item != CntDestination.events) Navigator.pop(context, item);
+              },
+              child: AppScope.of(context).privacy.present<Widget>(
+                neutral: const ProtectedHome(),
+                financial: () =>
+                    EventosPage(initialSegment: segment, inShell: false),
+              ),
             ),
           ),
         ),
       ),
     );
+    if (!mounted) return;
+    route.segment = null;
     eventsOpen = false;
-    if (mounted && next != null) _select(next);
+    if (next != null) _select(next);
+  }
+
+  Future<void> _openIntelligence() async {
+    route.intelligence = true;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => AppScope.of(context).privacy.present<Widget>(
+          neutral: Scaffold(
+            appBar: cntHeader(context, 'Inteligência', back: true),
+            body: const ProtectedHome(),
+          ),
+          financial: () => const IntelligencePage(),
+        ),
+      ),
+    );
+    if (mounted) route.intelligence = false;
   }
 
   void _select(CntDestination item) {
     if (item == CntDestination.events) {
       _openEventos();
     } else {
-      setState(() => active = item);
+      setState(() => route.active = item);
     }
   }
 
@@ -142,7 +198,7 @@ class _CntAppShellState extends State<CntAppShell> with WidgetsBindingObserver {
             children: [
               for (final item in CntDestination.more)
                 ListTile(
-                  leading: Icon(item.icon),
+                  leading: _glyph(item),
                   selected: active == item,
                   title: Text(item.label),
                   onTap: () => Navigator.pop(context, item),
@@ -163,16 +219,6 @@ class _CntAppShellState extends State<CntAppShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
-    final err = st.error;
-    if (err != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || st.error == null) return;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(err)));
-        st.error = null;
-      });
-    }
-
     const pages = {
       CntDestination.home: ResumoPage(),
       CntDestination.portfolio: CarteiraPage(),
@@ -183,6 +229,7 @@ class _CntAppShellState extends State<CntAppShell> with WidgetsBindingObserver {
     final primary = CntDestination.primary;
     return CntShellScope(
       openEventos: _openEventos,
+      openIntelligence: _openIntelligence,
       child: _Frame(
         active: active,
         collapsed: collapsed,
@@ -197,29 +244,42 @@ class _CntAppShellState extends State<CntAppShell> with WidgetsBindingObserver {
           destinations: [
             for (final item in primary)
               NavigationDestination(
-                icon: Icon(item.icon),
-                selectedIcon: Icon(item.selectedIcon),
+                icon: _glyph(item),
+                selectedIcon: _glyph(item),
                 label: item.label,
               ),
             const NavigationDestination(
-              icon: Icon(Icons.more_horiz),
+              icon: CntGlyph(CntIcon.ellipsis, size: CntTheme.navigationIcon),
               label: 'Mais',
             ),
           ],
         ),
-        child: IndexedStack(
-          index: [...pages.keys, CntDestination.analysis].indexOf(active),
-          children: [
-            ...pages.values,
-            ListView(
-              padding: cntPagePadding(context),
-              children: const [
-                IntelligenceCard(),
-                SizedBox(height: 16),
-                RentabCard(),
-              ],
-            ),
-          ],
+        child: st.privacy.present<Widget>(
+          neutral: active == CntDestination.analysis
+              ? Column(
+                  children: [
+                    TextButton(
+                      onPressed: _openIntelligence,
+                      child: const Text('Analisar histórico'),
+                    ),
+                    const Expanded(child: ProtectedHome()),
+                  ],
+                )
+              : const ProtectedHome(),
+          financial: () => IndexedStack(
+            index: [...pages.keys, CntDestination.analysis].indexOf(active),
+            children: [
+              ...pages.values,
+              ListView(
+                padding: cntPagePadding(context),
+                children: const [
+                  IntelligenceCard(),
+                  SizedBox(height: 16),
+                  RentabCard(),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -246,9 +306,7 @@ class _Frame extends StatelessWidget {
     final compact = viewport == CntViewport.compact;
     final events = active == CntDestination.events;
     return Scaffold(
-      appBar: compact && events
-          ? AppBar(title: const Text("Eventos"), leading: const BackButton())
-          : null,
+      appBar: cntHeader(context, active.label, back: events),
       bottomNavigationBar: compact ? bottom : null,
       body: SafeArea(
         bottom: !compact || events,
@@ -273,7 +331,7 @@ class _Frame extends StatelessWidget {
                   leading: expanded
                       ? IconButton(
                           tooltip: 'Expandir menu',
-                          icon: const Icon(Icons.menu),
+                          icon: const CntGlyph(CntIcon.panelLeftOpen),
                           onPressed: toggle,
                         )
                       : null,
@@ -283,13 +341,10 @@ class _Frame extends StatelessWidget {
                   destinations: [
                     for (final item in CntDestination.values)
                       NavigationRailDestination(
-                        icon: Tooltip(
-                          message: item.label,
-                          child: Icon(item.icon),
-                        ),
+                        icon: Tooltip(message: item.label, child: _glyph(item)),
                         selectedIcon: Tooltip(
                           message: item.label,
-                          child: Icon(item.selectedIcon),
+                          child: _glyph(item),
                         ),
                         label: Text(item.label),
                       ),
@@ -325,9 +380,9 @@ class _PortfolioPanel extends StatelessWidget {
         return Container(
           key: const Key('cnt-portfolio-financial-panel'),
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(CntTheme.cardPadding),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(CntTheme.cardRadius),
             gradient: const LinearGradient(
               colors: [CntTheme.sidebarPanelTop, CntTheme.sidebarPanelBottom],
               begin: Alignment.topLeft,
@@ -429,8 +484,6 @@ class _Sidebar extends StatelessWidget {
           children: [
             Row(
               children: [
-                const BrandMark(height: 52),
-                const SizedBox(width: 12),
                 Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -449,14 +502,15 @@ class _Sidebar extends StatelessWidget {
                             fontFamily: CntTheme.fontFamily,
                           ),
                         ),
-                        Text(
-                          portfolioSubtitle(st.s.source),
-                          style: const TextStyle(
-                            color: CntTheme.navyMuted,
-                            fontSize: 11,
-                            fontFamily: CntTheme.fontFamily,
+                        if (!st.privacy.masked)
+                          Text(
+                            portfolioSubtitle(st.s.source),
+                            style: const TextStyle(
+                              color: CntTheme.navyMuted,
+                              fontSize: 11,
+                              fontFamily: CntTheme.fontFamily,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -469,7 +523,7 @@ class _Sidebar extends StatelessWidget {
             IconButton(
               tooltip: 'Recolher menu',
               color: Colors.white,
-              icon: const Icon(Icons.menu_open),
+              icon: const CntGlyph(CntIcon.panelLeftClose),
               onPressed: toggle,
             ),
             const Padding(
@@ -498,7 +552,9 @@ class _Sidebar extends StatelessWidget {
                             ? 'cnt-nav-eventos'
                             : 'cnt-nav-${item.label}',
                       ),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(
+                        CntTheme.controlRadius,
+                      ),
                       onTap: () => onSelect(item),
                       child: AnimatedContainer(
                         constraints: const BoxConstraints(
@@ -510,7 +566,9 @@ class _Sidebar extends StatelessWidget {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(
+                            CntTheme.controlRadius,
+                          ),
                           color: _selected(item)
                               ? CntTheme.dark.primary.withValues(alpha: .14)
                               : null,
@@ -522,9 +580,8 @@ class _Sidebar extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            Icon(
-                              _selected(item) ? item.selectedIcon : item.icon,
-                              size: 20,
+                            _glyph(
+                              item,
                               color: _selected(item)
                                   ? CntTheme.dark.accent
                                   : CntTheme.navyMuted,
@@ -571,12 +628,13 @@ class _Sidebar extends StatelessWidget {
               onBrandField: true,
             ),
             const SizedBox(height: 8),
-            Text(
-              st.quoteMsg,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: CntTheme.navyMuted, fontSize: 11),
-            ),
+            if (!st.privacy.masked)
+              Text(
+                st.quoteMsg,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: CntTheme.navyMuted, fontSize: 11),
+              ),
           ],
         ),
       ),

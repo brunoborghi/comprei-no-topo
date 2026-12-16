@@ -4,10 +4,12 @@ import '../pages/eventos.dart';
 
 class CntShellScope extends InheritedWidget {
   final VoidCallback openEventos;
+  final VoidCallback? openIntelligence;
 
   const CntShellScope({
     super.key,
     required this.openEventos,
+    this.openIntelligence,
     required super.child,
   });
 
@@ -16,7 +18,8 @@ class CntShellScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(CntShellScope oldWidget) =>
-      openEventos != oldWidget.openEventos;
+      openEventos != oldWidget.openEventos ||
+      openIntelligence != oldWidget.openIntelligence;
 }
 
 void openEventosScreen(BuildContext context) {

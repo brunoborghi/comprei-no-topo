@@ -268,12 +268,6 @@ class ConfigPage extends StatelessWidget {
         const LiveDataCard(),
         const SizedBox(height: 16),
         const NoticesCard(),
-        ListTile(
-          leading: const Icon(Icons.visibility_off),
-          title: const Text('Ocultar dados financeiros'),
-          subtitle: const Text('Máscara desativada'),
-          onTap: () => st.setMasked(true),
-        ),
         const SizedBox(height: 16),
         CntSectionCard(
           child: Column(

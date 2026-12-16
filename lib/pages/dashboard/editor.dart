@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../design_system/cnt_header.dart';
+
 import 'layout.dart';
 
 class DashboardEditor extends StatefulWidget {
@@ -64,7 +66,7 @@ class _EditorState extends State<DashboardEditor> {
   Widget build(BuildContext context) {
     final items = draft.keys.toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Personalizar')),
+      appBar: cntHeader(context, 'Personalizar', back: true),
       body: SafeArea(
         child: ReorderableListView.builder(
           padding: const EdgeInsets.all(16),

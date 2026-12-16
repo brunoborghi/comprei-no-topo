@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'design_system/brand_mark.dart';
 import 'design_system/cnt_app_shell.dart';
 import 'notice_bind.dart';
-import 'privacy_export.dart';
+
 import 'state.dart';
 import 'theme.dart';
 
@@ -29,8 +29,15 @@ void main() {
   runApp(AppScope(state: st, child: const CompreiApp()));
 }
 
-class CompreiApp extends StatelessWidget {
-  const CompreiApp({super.key});
+class CompreiApp extends StatefulWidget {
+  const CompreiApp({super.key, this.initialUri});
+  final Uri? initialUri;
+  @override
+  State<CompreiApp> createState() => _CompreiAppState();
+}
+
+class _CompreiAppState extends State<CompreiApp> {
+  late final navigation = CntNavigationState(widget.initialUri ?? Uri.base);
   @override
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
@@ -46,12 +53,7 @@ class CompreiApp extends StatelessWidget {
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR'), Locale('en', 'US')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: st.loading
-          ? const _Splash()
-          : st.privacy.present<Widget>(
-              neutral: const ProtectedHome(),
-              financial: () => const CntAppShell(),
-            ),
+      home: st.loading ? const _Splash() : CntAppShell(navigation: navigation),
     );
   }
 }

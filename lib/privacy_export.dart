@@ -158,48 +158,39 @@ class ProtectedHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Comprei no Topo')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.visibility_off, size: 40),
-              const Text('Máscara ativa · Dados financeiros ocultos'),
-              if (st.error != null) Text(st.error!),
-              if (st.privacyError != null) Text(st.privacyError!),
-              FilledButton(
-                onPressed: st.changingPrivacy || st.error != null
-                    ? null
-                    : () => st.setMasked(false),
-                child: const Text('Mostrar carteira'),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.visibility_off, size: 40),
+            const Text('Máscara ativa · Dados financeiros ocultos'),
+            if (st.error != null) const Text('Carteira indisponível.'),
+            if (st.privacyError != null) Text(st.privacyError!),
+            const SizedBox(height: 24),
+            const Text('Relatórios mascarados · Não servem para restauração'),
+            for (final type in ProtectedReport.values)
+              TextButton(
+                onPressed: () => saveProtected(context, type),
+                child: Text(
+                  type == ProtectedReport.pdf
+                      ? 'Salvar PDF'
+                      : 'Salvar CSV (ZIP)',
+                ),
               ),
-              const SizedBox(height: 24),
-              const Text('Relatórios mascarados · Não servem para restauração'),
-              for (final type in ProtectedReport.values)
-                TextButton(
-                  onPressed: () => saveProtected(context, type),
-                  child: Text(
-                    type == ProtectedReport.pdf
-                        ? 'Salvar PDF'
-                        : 'Salvar CSV (ZIP)',
-                  ),
-                ),
-              if (st.error == null)
-                ExpansionTile(
-                  title: const Text('Exportar dados reais'),
-                  children: [
-                    for (final op in Disclosure.values)
-                      TextButton(
-                        onPressed: () => disclose(context, op),
-                        child: Text(op.label),
-                      ),
-                  ],
-                ),
-            ],
-          ),
+            if (st.error == null)
+              ExpansionTile(
+                title: const Text('Exportar dados reais'),
+                children: [
+                  for (final op in Disclosure.values)
+                    TextButton(
+                      onPressed: () => disclose(context, op),
+                      child: Text(op.label),
+                    ),
+                ],
+              ),
+          ],
         ),
       ),
     );

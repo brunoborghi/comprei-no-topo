@@ -167,7 +167,13 @@ class _DashboardState extends State<_Dashboard> {
                     ],
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Text('${layouts.active} ▾'),
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(layouts.active),
+                          const Icon(Icons.arrow_drop_down),
+                        ],
+                      ),
                     ),
                   ),
                   OutlinedButton.icon(
@@ -277,7 +283,9 @@ class _DashboardState extends State<_Dashboard> {
                         w: FontWeight.w700,
                       ).copyWith(color: Colors.white),
                     ),
-                    Text('NAV · ${nav.period} · ${assets.length} ativos'),
+                    Text(
+                      'NAV · ${dateBr(nav.period)} · ${assets.length == 1 ? '1 ativo' : '${assets.length} ativos'}',
+                    ),
                     if (target > 0) ...[
                       const SizedBox(height: 12),
                       LinearProgressIndicator(
@@ -402,7 +410,9 @@ class _DashboardState extends State<_Dashboard> {
         return panel([
           metric('Top $n · ${percent(p.evaluate(engine.Metric.top, top: n))}'),
           Text('HHI · ${hhi == null ? 'N/D' : dec(_number(hhi), 4)}'),
-          Text('${assets.length} posições abertas · ${nav.period}'),
+          Text(
+            '${assets.length == 1 ? '1 posição aberta' : '${assets.length} posições abertas'} · ${dateBr(nav.period)}',
+          ),
           for (final currency in assets.map((a) => a.currency).toSet())
             Text(
               'Denominação $currency · ${percent(p.evaluate(engine.Metric.fx, currency: currency))}',

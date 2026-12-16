@@ -5,12 +5,26 @@ import 'package:comprei_no_topo/pages/dashboard/layout.dart';
 import 'package:comprei_no_topo/pages/resumo.dart';
 import 'package:comprei_no_topo/state.dart';
 import 'package:comprei_no_topo/theme.dart';
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    final plex = FontLoader(CntTheme.fontFamily);
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      plex.addFont(
+        rootBundle.load('assets/fonts/plex/IBMPlexSans-$weight.ttf'),
+      );
+    }
+    await plex.load();
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+  });
   setUp(() => SharedPreferences.setMockInitialValues({}));
   test('008-T01 catálogo completo', () {
     expect(Tile.values.map((e) => e.label), [
@@ -241,9 +255,9 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.textContaining('2/2 válidas'), findsOneWidget);
-    await t.ensureVisible(find.text('1M').last);
+    await t.ensureVisible(find.widgetWithText(ChoiceChip, '1M'));
     await t.pumpAndSettle();
-    await t.tap(find.text('1M').last);
+    await t.tap(find.widgetWithText(ChoiceChip, '1M'));
     await t.pumpAndSettle();
     expect(find.textContaining('1/1 válidas'), findsOneWidget);
     await state.setMasked(true);

@@ -57,6 +57,7 @@ void main() {
       demoEvents: events ?? demoEvents,
       demoNews: news ?? demoNews,
     );
+    if (home is ResumoPage) await state.setMasked(false);
     await tester.pumpWidget(
       AppScope(
         state: state,
@@ -310,14 +311,16 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      final state = AppState.preview(
+        demo(),
+        now: () => clock,
+        demoEvents: demoEvents,
+        demoNews: demoNews,
+      );
+      await state.setMasked(false);
       await tester.pumpWidget(
         AppScope(
-          state: AppState.preview(
-            demo(),
-            now: () => clock,
-            demoEvents: demoEvents,
-            demoNews: demoNews,
-          ),
+          state: state,
           child: MaterialApp(
             key: UniqueKey(),
             theme: buildTheme(CntTheme.dark),

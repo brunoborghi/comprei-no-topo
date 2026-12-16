@@ -1,0 +1,121 @@
+largura_dp,altura_dp,tema,mascara,destino_ou_acao,resultado,logo_header,controle_global,achados,arquivo,sha256
+390,844,light,on,dashboard,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/390-light-on-dashboard.png,5c406937eb0d4e0b50032cd13fcad8a31b4f450edb2c8d50bb28600ebf16d1b1
+390,844,light,on,carteira,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/390-light-on-carteira.png,5c406937eb0d4e0b50032cd13fcad8a31b4f450edb2c8d50bb28600ebf16d1b1
+390,844,light,on,analises,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/390-light-on-dashboard.png,5c406937eb0d4e0b50032cd13fcad8a31b4f450edb2c8d50bb28600ebf16d1b1
+390,844,light,on,inteligencia,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/390-light-on-dashboard.png,5c406937eb0d4e0b50032cd13fcad8a31b4f450edb2c8d50bb28600ebf16d1b1
+390,844,light,on,proventos,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/390-light-on-proventos.png,5c406937eb0d4e0b50032cd13fcad8a31b4f450edb2c8d50bb28600ebf16d1b1
+390,844,light,on,lancamentos,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/390-light-on-lancamentos.png,5c406937eb0d4e0b50032cd13fcad8a31b4f450edb2c8d50bb28600ebf16d1b1
+390,844,light,on,eventos,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/390-light-on-dashboard.png,5c406937eb0d4e0b50032cd13fcad8a31b4f450edb2c8d50bb28600ebf16d1b1
+390,844,light,on,config,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/390-light-on-config.png,5c406937eb0d4e0b50032cd13fcad8a31b4f450edb2c8d50bb28600ebf16d1b1
+390,844,light,on,deep,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/390-light-on-deep.png,5c406937eb0d4e0b50032cd13fcad8a31b4f450edb2c8d50bb28600ebf16d1b1
+390,844,light,off,dashboard,aberto,ausente,ausente,G1 D1,web/390-light-off-dashboard.png,4d5e702e1813cb3414d4d2d5128a880a602c6a7472c8fd35bb1d650f5702a077
+390,844,light,off,carteira,aberto,ausente,ausente,G1 C1,web/390-light-off-carteira.png,c06256a6b49aab12c4af073480db5d41948e3bce5697128e34e5de7cb1962624
+390,844,light,off,analises,aberto,ausente,ausente,G1 I1,web/390-light-off-analises.png,7ffecc711daf13650adec7aad4aeb8b5582a97ff77eaefa1b65e4cb6a67059b3
+390,844,light,off,inteligencia,aberto,ausente,ausente,G1 I1,web/390-light-off-inteligencia.png,794f015b4bb7772a4b6ac8d8aa43fc5e49940c64df1e34a3475a0bd5e60eb93e
+390,844,light,off,proventos,aberto,ausente,ausente,G1 R1,web/390-light-off-proventos.png,2dd5a4044cb9581d3a00023d9cd2da8c234e7bd68ecfe9046fe41b5552c19622
+390,844,light,off,lancamentos,aberto,ausente,ausente,G1 L1,web/390-light-off-lancamentos.png,bf8e7335bbb6a9f570e9194011780983bbb4e478289fee0f4fc672166864c8da
+390,844,light,off,eventos,Eventos por navegação,ausente,ausente,G1 E1,web/390-light-off-overlay.png,f605a3b42616d9dbe66b0addab2577fd73d164a630386473b4ff172dada3a2e3
+390,844,light,off,config,aberto,ausente,ausente,G1 S1,web/390-light-off-config.png,dd51a8fa261cea4de12a7eaa1d9ea45c881a410611327ed9d30c9e4d3895ac30
+390,844,light,off,deep,Eventos sobre Proventos,ausente,ausente,G1 G3,web/390-light-off-deep.png,4614cf0cab726556f8bbab7bde1c6103941de6d6f40d0cf280be31e41ea63b32
+390,844,light,off,back,Voltar restaurou Proventos,ausente,ausente,G1 G3,web/390-light-off-back.png,2c384d5d0ec05feb7159ac2bea0e726d612ab023020409bd0ba7438ce9df603c
+390,844,light,off,origem,Escape manteve Eventos,ausente,ausente,G1 G3,web/390-light-off-origem.png,4614cf0cab726556f8bbab7bde1c6103941de6d6f40d0cf280be31e41ea63b32
+390,844,dark,on,dashboard,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/390-dark-on-dashboard.png,268afd69b5e3a1092dbcfc0be26dc5b69ddaeff2fd3394c5e89cce99ee5664bd
+390,844,dark,on,carteira,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/390-dark-on-carteira.png,268afd69b5e3a1092dbcfc0be26dc5b69ddaeff2fd3394c5e89cce99ee5664bd
+390,844,dark,on,analises,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/390-dark-on-dashboard.png,268afd69b5e3a1092dbcfc0be26dc5b69ddaeff2fd3394c5e89cce99ee5664bd
+390,844,dark,on,inteligencia,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/390-dark-on-dashboard.png,268afd69b5e3a1092dbcfc0be26dc5b69ddaeff2fd3394c5e89cce99ee5664bd
+390,844,dark,on,proventos,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/390-dark-on-proventos.png,268afd69b5e3a1092dbcfc0be26dc5b69ddaeff2fd3394c5e89cce99ee5664bd
+390,844,dark,on,lancamentos,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/390-dark-on-lancamentos.png,268afd69b5e3a1092dbcfc0be26dc5b69ddaeff2fd3394c5e89cce99ee5664bd
+390,844,dark,on,eventos,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/390-dark-on-dashboard.png,268afd69b5e3a1092dbcfc0be26dc5b69ddaeff2fd3394c5e89cce99ee5664bd
+390,844,dark,on,config,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/390-dark-on-config.png,268afd69b5e3a1092dbcfc0be26dc5b69ddaeff2fd3394c5e89cce99ee5664bd
+390,844,dark,on,deep,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/390-dark-on-deep.png,268afd69b5e3a1092dbcfc0be26dc5b69ddaeff2fd3394c5e89cce99ee5664bd
+390,844,dark,off,dashboard,aberto,ausente,ausente,G1 D1,web/390-dark-off-dashboard.png,1d2704b10e649234e8878c070ba06fbf606f289b446cbd9266325f591ddefffe
+390,844,dark,off,carteira,aberto,ausente,ausente,G1 C1,web/390-dark-off-carteira.png,67127f693d34343dcb92f69d3e045e5751597a73a79caf92c84834a1fbc0cccc
+390,844,dark,off,analises,aberto,ausente,ausente,G1 I1,web/390-dark-off-analises.png,8c75de0e8e016568562907e3941452a32bf282002b892175e5b65661e40441cc
+390,844,dark,off,inteligencia,aberto,ausente,ausente,G1 I1,web/390-dark-off-inteligencia.png,66c46cd09cc8fe0887f7286ee6473dd60dc01817fa57051cbdda9be89473ad90
+390,844,dark,off,proventos,aberto,ausente,ausente,G1 R1,web/390-dark-off-proventos.png,9ab8355052e91ac3314f7b06873168b2c188a67dd75af5a4d6568843b616736d
+390,844,dark,off,lancamentos,aberto,ausente,ausente,G1 L1,web/390-dark-off-lancamentos.png,32fca4920ae9408d48d33ab8f507e6983605f3196ea00d9f90ff5dc879e417d9
+390,844,dark,off,eventos,Eventos por navegação,ausente,ausente,G1 E1,web/390-dark-off-overlay.png,c0c8aa39de5c6154bb2692b508ea59ba78452af2d689afc11880e5c070dc58a4
+390,844,dark,off,config,aberto,ausente,ausente,G1 S1,web/390-dark-off-config.png,7673f8bc247c1a21172301c7cd3dd58f728af6c443cad12acf05b453ed46e558
+390,844,dark,off,deep,Eventos sobre Proventos,ausente,ausente,G1 G3,web/390-dark-off-deep.png,e25d722c7afaf9e3ef29dc5c3de6aa91d99bd5ce2914183498f9e5bffe017ed4
+390,844,dark,off,back,Voltar restaurou Proventos,ausente,ausente,G1 G3,web/390-dark-off-back.png,ae411a3cdbc577a26fbc82489b07290e6a015938f5f97d756b45007ec073cad7
+390,844,dark,off,origem,Escape manteve Eventos,ausente,ausente,G1 G3,web/390-dark-off-origem.png,e25d722c7afaf9e3ef29dc5c3de6aa91d99bd5ce2914183498f9e5bffe017ed4
+800,1100,light,on,dashboard,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/800-light-on-dashboard.png,be51912eb1e4b0f057bd7a70156b461a774bf0d2101eecad3b4b445b8b2a31a7
+800,1100,light,on,carteira,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/800-light-on-carteira.png,be51912eb1e4b0f057bd7a70156b461a774bf0d2101eecad3b4b445b8b2a31a7
+800,1100,light,on,analises,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/800-light-on-dashboard.png,be51912eb1e4b0f057bd7a70156b461a774bf0d2101eecad3b4b445b8b2a31a7
+800,1100,light,on,inteligencia,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/800-light-on-dashboard.png,be51912eb1e4b0f057bd7a70156b461a774bf0d2101eecad3b4b445b8b2a31a7
+800,1100,light,on,proventos,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/800-light-on-proventos.png,be51912eb1e4b0f057bd7a70156b461a774bf0d2101eecad3b4b445b8b2a31a7
+800,1100,light,on,lancamentos,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/800-light-on-lancamentos.png,be51912eb1e4b0f057bd7a70156b461a774bf0d2101eecad3b4b445b8b2a31a7
+800,1100,light,on,eventos,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/800-light-on-dashboard.png,be51912eb1e4b0f057bd7a70156b461a774bf0d2101eecad3b4b445b8b2a31a7
+800,1100,light,on,config,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/800-light-on-config.png,be51912eb1e4b0f057bd7a70156b461a774bf0d2101eecad3b4b445b8b2a31a7
+800,1100,light,on,deep,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/800-light-on-deep.png,be51912eb1e4b0f057bd7a70156b461a774bf0d2101eecad3b4b445b8b2a31a7
+800,1100,light,off,dashboard,aberto,ausente,ausente,G1 D1,web/800-light-off-dashboard.png,31c3211640872631de03b1fb06feb3850fcc98254c31b47a142e1468d5a4bbda
+800,1100,light,off,carteira,aberto,ausente,ausente,G1 C1,web/800-light-off-carteira.png,9440a90c33af34a71cbe2d3f1e040ff4b206d89e8baf5ea96e4119b653e5abef
+800,1100,light,off,analises,aberto,ausente,ausente,G1 I1,web/800-light-off-analises.png,84fd918198b52e4f90601a8a6394d05c6cb383fd28c2e8eb761cdd06677bd088
+800,1100,light,off,inteligencia,aberto,ausente,ausente,G1 I1,web/800-light-off-inteligencia.png,193c76523291254541055dc5f9dbc2d085e76fcc9ce94e6dbe8578360e98875f
+800,1100,light,off,proventos,aberto,ausente,ausente,G1 R1,web/800-light-off-proventos.png,f7c7ab3d9f3821f6017738ddadfd0c0318bfdabe6605226f1b013c033c45d5e2
+800,1100,light,off,lancamentos,aberto,ausente,ausente,G1 L1,web/800-light-off-lancamentos.png,05ac20a94f6d3bfa0cc51d3a1255ea3edf4ceec2acafa0270e14be272fbe82fe
+800,1100,light,off,eventos,Eventos por navegação,ausente,ausente,G1 E1,web/800-light-off-eventos.png,a543ffab228e9c199db9fc70a3e4db8a89907b94fbdaff212cab8dc271f383f8
+800,1100,light,off,config,aberto,ausente,ausente,G1 S1,web/800-light-off-config.png,612ddb04e4b77b2f727b58733811ec3c65a9c3109484ec441099f07a06ecd853
+800,1100,light,off,deep,Eventos sobre Proventos,ausente,ausente,G1 G3,web/800-light-off-deep.png,003f14286a34eb722b91245a381d6d0082200ce7ccbb11ca64342ea53f843945
+800,1100,light,off,back,Voltar restaurou Proventos,ausente,ausente,G1 G3,web/800-light-off-back.png,761a5bdaccd3829088c989b9f3c560291be7d895f3480392a49f034fef01c6c0
+800,1100,light,off,origem,Escape manteve Eventos,ausente,ausente,G1 G3,web/800-light-off-origem.png,003f14286a34eb722b91245a381d6d0082200ce7ccbb11ca64342ea53f843945
+800,1100,dark,on,dashboard,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/800-dark-on-dashboard.png,3b541413f5fc85191e2d05d8b76f86dbd43395e0fdf47b2c48941aa5a8e06d16
+800,1100,dark,on,carteira,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/800-dark-on-carteira.png,3b541413f5fc85191e2d05d8b76f86dbd43395e0fdf47b2c48941aa5a8e06d16
+800,1100,dark,on,analises,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/800-dark-on-dashboard.png,3b541413f5fc85191e2d05d8b76f86dbd43395e0fdf47b2c48941aa5a8e06d16
+800,1100,dark,on,inteligencia,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/800-dark-on-dashboard.png,3b541413f5fc85191e2d05d8b76f86dbd43395e0fdf47b2c48941aa5a8e06d16
+800,1100,dark,on,proventos,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/800-dark-on-proventos.png,3b541413f5fc85191e2d05d8b76f86dbd43395e0fdf47b2c48941aa5a8e06d16
+800,1100,dark,on,lancamentos,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/800-dark-on-lancamentos.png,3b541413f5fc85191e2d05d8b76f86dbd43395e0fdf47b2c48941aa5a8e06d16
+800,1100,dark,on,eventos,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/800-dark-on-dashboard.png,3b541413f5fc85191e2d05d8b76f86dbd43395e0fdf47b2c48941aa5a8e06d16
+800,1100,dark,on,config,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/800-dark-on-config.png,3b541413f5fc85191e2d05d8b76f86dbd43395e0fdf47b2c48941aa5a8e06d16
+800,1100,dark,on,deep,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/800-dark-on-deep.png,3b541413f5fc85191e2d05d8b76f86dbd43395e0fdf47b2c48941aa5a8e06d16
+800,1100,dark,off,dashboard,aberto,ausente,ausente,G1 D1,web/800-dark-off-dashboard.png,43b822a1ee5b5306a1c593029df4868435b4093c0515fc885f8e6954afd33261
+800,1100,dark,off,carteira,aberto,ausente,ausente,G1 C1,web/800-dark-off-carteira.png,2b752e11f3838e984613dc12d4e36b2f09e17d902d2eb15f9038a4c88ee9102e
+800,1100,dark,off,analises,aberto,ausente,ausente,G1 I1,web/800-dark-off-analises.png,63dc0b21710e42e93dd8f5ca7b7dac9eaa702ff952caf76fa80c9b8d39fa0721
+800,1100,dark,off,inteligencia,aberto,ausente,ausente,G1 I1,web/800-dark-off-inteligencia.png,5277a1e3c4a7264cce9e9ce84030706f03f7f1d91d28ffb93f1f62a6203cc98c
+800,1100,dark,off,proventos,aberto,ausente,ausente,G1 R1,web/800-dark-off-proventos.png,c29de356033931cf558ef6cbdd7c4331ac862a0cee344fceb9a6222d9b28ec95
+800,1100,dark,off,lancamentos,aberto,ausente,ausente,G1 L1,web/800-dark-off-lancamentos.png,9aba1934efb12c398e36cc88ba1307c8d4991c069618a60f615b6a58193df921
+800,1100,dark,off,eventos,Eventos por navegação,ausente,ausente,G1 E1,web/800-dark-off-eventos.png,76c54897cec1717c3ecd071ddf7d923e1e1e4638f084700b62e6a49c62b3d819
+800,1100,dark,off,config,aberto,ausente,ausente,G1 S1,web/800-dark-off-config.png,6406b33578fae42e51bccbe8927ac720fe8a15568f947092ff631f1625137828
+800,1100,dark,off,deep,Eventos sobre Proventos,ausente,ausente,G1 G3,web/800-dark-off-deep.png,5b052e2007e0235c4e48e45bc86fce5e550b18accc17f441697b4d035bc3878f
+800,1100,dark,off,back,Voltar restaurou Proventos,ausente,ausente,G1 G3,web/800-dark-off-back.png,5b1b47d467f262be6356e5ccbc1a411a8ecd85e85a85c8fd88ab1690cc0e9e3c
+800,1100,dark,off,origem,Escape manteve Eventos,ausente,ausente,G1 G3,web/800-dark-off-origem.png,5b052e2007e0235c4e48e45bc86fce5e550b18accc17f441697b4d035bc3878f
+1440,960,light,on,dashboard,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/1440-light-on-dashboard.png,52e5efab0e8493936c3980a1a76b29ec21e566dc8c5aa7e50a99665ec086cef0
+1440,960,light,on,carteira,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/1440-light-on-carteira.png,52e5efab0e8493936c3980a1a76b29ec21e566dc8c5aa7e50a99665ec086cef0
+1440,960,light,on,analises,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/1440-light-on-dashboard.png,52e5efab0e8493936c3980a1a76b29ec21e566dc8c5aa7e50a99665ec086cef0
+1440,960,light,on,inteligencia,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/1440-light-on-dashboard.png,52e5efab0e8493936c3980a1a76b29ec21e566dc8c5aa7e50a99665ec086cef0
+1440,960,light,on,proventos,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/1440-light-on-proventos.png,52e5efab0e8493936c3980a1a76b29ec21e566dc8c5aa7e50a99665ec086cef0
+1440,960,light,on,lancamentos,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/1440-light-on-lancamentos.png,52e5efab0e8493936c3980a1a76b29ec21e566dc8c5aa7e50a99665ec086cef0
+1440,960,light,on,eventos,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/1440-light-on-dashboard.png,52e5efab0e8493936c3980a1a76b29ec21e566dc8c5aa7e50a99665ec086cef0
+1440,960,light,on,config,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/1440-light-on-config.png,52e5efab0e8493936c3980a1a76b29ec21e566dc8c5aa7e50a99665ec086cef0
+1440,960,light,on,deep,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/1440-light-on-deep.png,52e5efab0e8493936c3980a1a76b29ec21e566dc8c5aa7e50a99665ec086cef0
+1440,960,light,off,dashboard,aberto,ausente,ausente,G1 D1,web/1440-light-off-dashboard.png,3c1e941b320f12c2f17309f8e653e87e5d8ab4089a3b0c75626645bb0f4577d7
+1440,960,light,off,carteira,aberto,ausente,ausente,G1 C1,web/1440-light-off-carteira.png,4b485fde8dc5150721a9dbfc5f1eaa9c735392775f005f1631f7b8cb1ec5551c
+1440,960,light,off,analises,aberto,ausente,ausente,G1 I1,web/1440-light-off-analises.png,498de34fa89d5f6e1da949635496924aa756c3c0beaa25291cdd7d559a4a374d
+1440,960,light,off,inteligencia,aberto,ausente,ausente,G1 I1,web/1440-light-off-inteligencia.png,f9d2ccfd865012540821bb6c49828d7a6b0e781e4520e937073a058352384cb9
+1440,960,light,off,proventos,aberto,ausente,ausente,G1 R1,web/1440-light-off-proventos.png,404dd977c6fbba7b8f135686c684232ee1d13f76b55c92033e7590eea8d7325b
+1440,960,light,off,lancamentos,aberto,ausente,ausente,G1 L1,web/1440-light-off-lancamentos.png,3763ef602da7e12365007c8a318c36190b3acb8a9dd2eeeee219d0adb0598cc0
+1440,960,light,off,eventos,Eventos por navegação,ausente,ausente,G1 E1,web/1440-light-off-eventos.png,c3b616dae24fdf983db1b09f6d3ed330d406ac0fcd794fc606cb50dedaa746a1
+1440,960,light,off,config,aberto,ausente,ausente,G1 S1,web/1440-light-off-config.png,ce6e22d147c896a19d8beb4f602b4132903811113deedcc70e7a455d7f3af372
+1440,960,light,off,deep,Eventos sobre Proventos,ausente,ausente,G1 G3,web/1440-light-off-deep.png,8524a38fad1db736fbffddbbb3853c3a93d2323c619678389e60b968c3492342
+1440,960,light,off,back,Voltar restaurou Proventos,ausente,ausente,G1 G3,web/1440-light-off-back.png,6fbf4999429ecdda0b3d833f544846f2e30f11ceb2fb8f4ecbd65a574b8bf15b
+1440,960,light,off,origem,Escape manteve Eventos,ausente,ausente,G1 G3,web/1440-light-off-origem.png,8524a38fad1db736fbffddbbb3853c3a93d2323c619678389e60b968c3492342
+1440,960,dark,on,dashboard,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/1440-dark-on-dashboard.png,0433fac8cf9a994aabb9d4af0fd4a578163e443414ef273eedcf0f09bb97fb8b
+1440,960,dark,on,carteira,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/1440-dark-on-carteira.png,0433fac8cf9a994aabb9d4af0fd4a578163e443414ef273eedcf0f09bb97fb8b
+1440,960,dark,on,analises,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/1440-dark-on-dashboard.png,0433fac8cf9a994aabb9d4af0fd4a578163e443414ef273eedcf0f09bb97fb8b
+1440,960,dark,on,inteligencia,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/1440-dark-on-dashboard.png,0433fac8cf9a994aabb9d4af0fd4a578163e443414ef273eedcf0f09bb97fb8b
+1440,960,dark,on,proventos,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/1440-dark-on-proventos.png,0433fac8cf9a994aabb9d4af0fd4a578163e443414ef273eedcf0f09bb97fb8b
+1440,960,dark,on,lancamentos,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/1440-dark-on-lancamentos.png,0433fac8cf9a994aabb9d4af0fd4a578163e443414ef273eedcf0f09bb97fb8b
+1440,960,dark,on,eventos,sem navegação para acionar,ausente,só Mostrar carteira,G1 G2,web/1440-dark-on-dashboard.png,0433fac8cf9a994aabb9d4af0fd4a578163e443414ef273eedcf0f09bb97fb8b
+1440,960,dark,on,config,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/1440-dark-on-config.png,0433fac8cf9a994aabb9d4af0fd4a578163e443414ef273eedcf0f09bb97fb8b
+1440,960,dark,on,deep,ProtectedHome,ausente,só Mostrar carteira,G1 G2,web/1440-dark-on-deep.png,0433fac8cf9a994aabb9d4af0fd4a578163e443414ef273eedcf0f09bb97fb8b
+1440,960,dark,off,dashboard,aberto,ausente,ausente,G1 D1,web/1440-dark-off-dashboard.png,936cf5b397f0c044325af99caca7c0fc3068e755097a6108e61af4fdeef924a1
+1440,960,dark,off,carteira,aberto,ausente,ausente,G1 C1,web/1440-dark-off-carteira.png,a06ade44f30595873723d4a1eb6c903b9468fde1cffaf6a760879e9abca01f73
+1440,960,dark,off,analises,aberto,ausente,ausente,G1 I1,web/1440-dark-off-analises.png,4bed3ef4c1f9ef7726d2708c8c7ccf041a66e42f78ef69f071f3581de7b5c288
+1440,960,dark,off,inteligencia,aberto,ausente,ausente,G1 I1,web/1440-dark-off-inteligencia.png,d4d9d109210ca894b245583669255e8e98c0bc4db99ae5f291ff94be3720f673
+1440,960,dark,off,proventos,aberto,ausente,ausente,G1 R1,web/1440-dark-off-proventos.png,5f08f7ffc63ed23e0ff50041ddd07e2e37952d6b6b2d96caca4c85d6c1466922
+1440,960,dark,off,lancamentos,aberto,ausente,ausente,G1 L1,web/1440-dark-off-lancamentos.png,2c6dfb3b62d3ff5ecc5bf68ee058f272e2c674dd8d17a0b7140f0c85e393c3a1
+1440,960,dark,off,eventos,Eventos por navegação,ausente,ausente,G1 E1,web/1440-dark-off-eventos.png,345f15210eb209fc331d2300a4f84993f145a8d1f2f95d55517714b59842065c
+1440,960,dark,off,config,aberto,ausente,ausente,G1 S1,web/1440-dark-off-config.png,b2482e418b35e1dd0c37dde94971028159b94fd52825c8796345031566974d0b
+1440,960,dark,off,deep,Eventos sobre Proventos,ausente,ausente,G1 G3,web/1440-dark-off-deep.png,a569196a83fb67d0eb877fb49438fe7debe1caa31e6cdf671006e89684c2b458
+1440,960,dark,off,back,Voltar restaurou Proventos,ausente,ausente,G1 G3,web/1440-dark-off-back.png,00269227ee4c3c33db911f4b02e3deae808c936e92c6c76e0793e121e569ef2e
+1440,960,dark,off,origem,Escape manteve Eventos,ausente,ausente,G1 G3,web/1440-dark-off-origem.png,a569196a83fb67d0eb877fb49438fe7debe1caa31e6cdf671006e89684c2b458

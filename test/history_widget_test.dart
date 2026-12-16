@@ -26,6 +26,7 @@ void main() {
       );
       await h.load();
       final st = AppState.preview(s, localHistory: h);
+      await st.setMasked(false);
       await tester.pumpWidget(
         AppScope(
           state: st,

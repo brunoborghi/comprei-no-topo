@@ -468,7 +468,7 @@ class _Sidebar extends StatelessWidget {
     final st = AppScope.of(context);
     return Container(
       key: const Key('cnt-sidebar'),
-      width: 240,
+      width: cntSidebarWidth(context),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [CntTheme.navy, CntTheme.sidebarWash],

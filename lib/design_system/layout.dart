@@ -34,3 +34,9 @@ enum CntViewport {
         _ => expanded,
       };
 }
+
+/// Reserve extra room for long navigation labels at accessibility scales.
+double cntSidebarWidth(BuildContext context) {
+  final scale = MediaQuery.textScalerOf(context).scale(13.5) / 13.5;
+  return 240 + 112 * (scale.clamp(1.0, 2.0) - 1);
+}

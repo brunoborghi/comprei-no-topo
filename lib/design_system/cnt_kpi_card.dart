@@ -65,7 +65,7 @@ class CntKpiCard extends StatelessWidget {
             style: numStyle(
               context,
               size: featured ? 26 : 19,
-              w: FontWeight.w700,
+              w: featured ? FontWeight.w700 : FontWeight.w800,
             ),
           ),
           if (sub != null)

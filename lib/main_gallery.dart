@@ -20,6 +20,7 @@ class GalleryApp extends StatefulWidget {
 class _GalleryAppState extends State<GalleryApp> {
   ThemeMode mode = ThemeMode.system;
   bool saved = false;
+  bool financial = false;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -68,92 +69,105 @@ class _GalleryAppState extends State<GalleryApp> {
                         style: type.bodyMedium!.copyWith(color: t.accent),
                       ),
                       gap,
-                      const FoundationSample(),
-                      gap,
-                      CntSectionCard(
-                        title: 'Controles',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const TextField(
-                              decoration: InputDecoration(
-                                labelText: 'Nome do exemplo',
-                                prefixIcon: Center(
-                                  widthFactor: 1,
-                                  heightFactor: 1,
-                                  child: CntGlyph(CntIcon.search),
+                      if (financial) ...[
+                        TextButton(
+                          onPressed: () => setState(() => financial = false),
+                          child: const Text('Voltar à base'),
+                        ),
+                        const FinancialSample(),
+                      ] else ...[
+                        const FoundationSample(),
+                        gap,
+                        CntSectionCard(
+                          title: 'Controles',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const TextField(
+                                decoration: InputDecoration(
+                                  labelText: 'Nome do exemplo',
+                                  prefixIcon: Center(
+                                    widthFactor: 1,
+                                    heightFactor: 1,
+                                    child: CntGlyph(CntIcon.search),
+                                  ),
                                 ),
                               ),
-                            ),
-                            gap,
-                            Wrap(
-                              spacing: CntTheme.iconGap,
-                              runSpacing: CntTheme.iconGap,
-                              children: [
-                                FilledButton.icon(
-                                  onPressed: () =>
-                                      setState(() => saved = !saved),
-                                  icon: CntGlyph(
-                                    saved ? CntIcon.check : CntIcon.plus,
-                                    color: t.onPrimary,
-                                  ),
-                                  label: Text(
-                                    saved
-                                        ? 'Remover exemplo'
-                                        : 'Adicionar exemplo',
-                                  ),
-                                ),
-                                const OutlinedButton(
-                                  onPressed: null,
-                                  child: Text('Indisponível'),
-                                ),
-                              ],
-                            ),
-                            Semantics(
-                              liveRegion: true,
-                              child: saved
-                                  ? Padding(
-                                      padding: const EdgeInsets.only(
-                                        top: CntTheme.sectionGap,
-                                      ),
-                                      child: Text(
-                                        'Exemplo adicionado.',
-                                        style: TextStyle(color: t.positive),
-                                      ),
-                                    )
-                                  : const CntEmptyState(
-                                      title: 'Nenhum exemplo adicionado.',
-                                      subtitle: 'A lista está vazia.',
-                                    ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (saved) ...[
-                        gap,
-                        Wrap(
-                          spacing: CntTheme.gridGap,
-                          runSpacing: CntTheme.iconGap,
-                          children: [
-                            for (final (symbol, market, size) in const [
-                              ('PETR4', 'B3', 24.0),
-                              ('GOOG', 'US', 32.0),
-                              ('DEMO', 'B3', 40.0),
-                            ])
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
+                              gap,
+                              Wrap(
+                                spacing: CntTheme.iconGap,
+                                runSpacing: CntTheme.iconGap,
                                 children: [
-                                  CntAssetLogo(
-                                    symbol,
-                                    market: market,
-                                    size: size,
+                                  FilledButton.icon(
+                                    onPressed: () =>
+                                        setState(() => saved = !saved),
+                                    icon: CntGlyph(
+                                      saved ? CntIcon.check : CntIcon.plus,
+                                      color: t.onPrimary,
+                                    ),
+                                    label: Text(
+                                      saved
+                                          ? 'Remover exemplo'
+                                          : 'Adicionar exemplo',
+                                    ),
                                   ),
-                                  const SizedBox(width: CntTheme.iconGap),
-                                  Text(symbol),
+                                  const OutlinedButton(
+                                    onPressed: null,
+                                    child: Text('Indisponível'),
+                                  ),
                                 ],
                               ),
-                          ],
+                              Semantics(
+                                liveRegion: true,
+                                child: saved
+                                    ? Padding(
+                                        padding: const EdgeInsets.only(
+                                          top: CntTheme.sectionGap,
+                                        ),
+                                        child: Text(
+                                          'Exemplo adicionado.',
+                                          style: TextStyle(color: t.positive),
+                                        ),
+                                      )
+                                    : const CntEmptyState(
+                                        title: 'Nenhum exemplo adicionado.',
+                                        subtitle: 'A lista está vazia.',
+                                      ),
+                              ),
+                            ],
+                          ),
                         ),
+                        if (saved) ...[
+                          gap,
+                          Wrap(
+                            spacing: CntTheme.gridGap,
+                            runSpacing: CntTheme.iconGap,
+                            children: [
+                              for (final (symbol, market, size) in const [
+                                ('PETR4', 'B3', 24.0),
+                                ('GOOG', 'US', 32.0),
+                                ('DEMO', 'B3', 40.0),
+                              ])
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    CntAssetLogo(
+                                      symbol,
+                                      market: market,
+                                      size: size,
+                                    ),
+                                    const SizedBox(width: CntTheme.iconGap),
+                                    Text(symbol),
+                                  ],
+                                ),
+                            ],
+                          ),
+                          gap,
+                          OutlinedButton(
+                            onPressed: () => setState(() => financial = true),
+                            child: const Text('Componentes financeiros'),
+                          ),
+                        ],
                       ],
                     ],
                   ),
@@ -212,6 +226,194 @@ class FoundationSample extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class FinancialSample extends StatefulWidget {
+  const FinancialSample({super.key});
+  @override
+  State<FinancialSample> createState() => _FinancialSampleState();
+}
+
+class _FinancialSampleState extends State<FinancialSample> {
+  bool masked = true;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.square(CntTheme.touchTarget),
+        ),
+        onPressed: () => setState(() => masked = !masked),
+        child: Text(masked ? 'Mostrar dados' : 'Ocultar dados'),
+      ),
+      const SizedBox(height: CntTheme.gridGap),
+      CntFinancialScope(masked: masked, builder: _sample),
+    ],
+  );
+
+  Widget _sample(BuildContext context) {
+    final t = context.cnt;
+    const gap = SizedBox(height: CntTheme.gridGap);
+    const series = [120.0, 180.0, 150.0, 220.0];
+    const bandsDark = [
+      0xff30263f,
+      0xff413063,
+      0xff6243a0,
+      0xff8155d0,
+      0xffb294ff,
+    ];
+    const bandsLight = [
+      0xffeee7fc,
+      0xffded0ff,
+      0xffbca3f6,
+      0xff9166df,
+      0xff6335c9,
+    ];
+    final bands = t.isDark ? bandsDark : bandsLight;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CntKpiCard(
+          featured: true,
+          title: 'Patrimônio',
+          value: r'R$ 123.456.789.012,34',
+          sub: 'BRL · Dez 2026 · Demo · 100%',
+          icon: Icons.wallet,
+          color: t.primary,
+          details: const Wrap(
+            spacing: CntTheme.iconGap,
+            children: [
+              CntMetricPill.variation(-1.5),
+              CntMetricPill.rentability(3.4),
+            ],
+          ),
+        ),
+        gap,
+        CntChartContainer(
+          title: 'Recebimentos',
+          subtitle: 'BRL · Set–Dez 2026 · Demo · 100%',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Sparkline(
+                series,
+                color: t.primary,
+                height: 96,
+                label: (i, v) => 'Mês ${i + 9} · R\$ $v',
+              ),
+              const Text(r'Set R$ 120 · Out R$ 180 · Nov R$ 150 · Dez R$ 220'),
+              gap,
+              const Text('Meta recebida · 60%'),
+              ProgressBar(value: .6, color: t.primary, marker: .8),
+              gap,
+              const Text('Intensidade mensal · menor a maior'),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (final (i, b) in bands.indexed)
+                    Container(
+                      color: Color(b),
+                      padding: const EdgeInsets.all(CntTheme.iconGap),
+                      child: Text(
+                        '${i + 1}',
+                        style: TextStyle(
+                          color: Color(b).computeLuminance() > .179
+                              ? Colors.black
+                              : Colors.white,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        gap,
+        const CntAssetRow(
+          ticker: 'PETR4',
+          market: 'B3',
+          name: 'Petróleo · exemplo local',
+          balance: r'R$ 123.456.789.012,34',
+          performance: '+12,30%',
+        ),
+        gap,
+        const CntAssetRow(
+          ticker: 'DEMO',
+          name: 'Empresa sintética sem logo',
+          balance: 'USD 100.00',
+          performance: 'N/D',
+        ),
+        gap,
+        CntSectionCard(
+          title: 'Proventos',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (status, amount, method) in const [
+                (
+                  CntFinancialStatus.confirmed,
+                  '120,00',
+                  'Total conciliado com o extrato.',
+                ),
+                (
+                  CntFinancialStatus.zero,
+                  '0,00',
+                  'Extrato completo sem pagamentos.',
+                ),
+                (
+                  CntFinancialStatus.partial,
+                  '45,00',
+                  'Falta o extrato de uma conta.',
+                ),
+                (
+                  CntFinancialStatus.received,
+                  '85,00',
+                  'Créditos liquidados no período.',
+                ),
+                (
+                  CntFinancialStatus.announced,
+                  '30,00',
+                  'Comunicado com pagamento futuro.',
+                ),
+                (
+                  CntFinancialStatus.estimated,
+                  '15,00',
+                  'Cenário ilustrativo sem confirmação.',
+                ),
+              ]) ...[
+                CntFinancialValue(
+                  status: status,
+                  value: 'R\$ $amount',
+                  currency: 'BRL',
+                  period: 'Dez 2026',
+                  source: 'Demo',
+                  coverage: status == CntFinancialStatus.partial
+                      ? '1 de 2 contas'
+                      : '2 de 2 contas',
+                  method: method,
+                ),
+                gap,
+              ],
+              const CntFinancialValue.unavailable(
+                reason: 'Extrato ausente',
+                currency: 'BRL',
+                period: 'Nov 2026',
+                source: 'Demo',
+                coverage: 'Sem dados',
+                method: 'É preciso um extrato para confirmar pagamentos.',
+              ),
+            ],
+          ),
+        ),
+        const CntEmptyState(
+          title: 'Sem eventos',
+          subtitle: 'Não há eventos no período selecionado.',
+        ),
+      ],
     );
   }
 }

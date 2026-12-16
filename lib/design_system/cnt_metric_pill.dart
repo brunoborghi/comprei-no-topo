@@ -175,13 +175,22 @@ class CntMetricPill extends StatelessWidget {
     );
   }
 
+  Color _readable(CntTheme theme, Color tone, Color background) {
+    for (final surface in [theme.surfaceCard, theme.surfaceElevated]) {
+      final a = tone.computeLuminance() + .05;
+      final b = Color.alphaBlend(background, surface).computeLuminance() + .05;
+      if ((a > b ? a / b : b / a) < 4.5) return theme.textPrimary;
+    }
+    return tone;
+  }
+
   Widget _chip(BuildContext context, String label, Color color) {
     final theme = context.cnt;
     // Preenchido mantém o hex pedido (esmeralda de marca) e escolhe a tinta que passa AA.
     // Contorno no claro desce o tom, senão `#10B981` como texto fica em 2,54:1.
     final tone = filled ? color : theme.tone(color);
     final bg = filled ? color : tone.withValues(alpha: .13);
-    final fg = filled ? theme.onFill(color) : tone;
+    final fg = filled ? theme.onFill(color) : _readable(theme, tone, bg);
     final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
       decoration: BoxDecoration(

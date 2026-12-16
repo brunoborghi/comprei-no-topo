@@ -61,7 +61,13 @@ class CntEmptyState extends StatelessWidget {
           ],
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: 12),
-            TextButton(onPressed: onAction, child: Text(actionLabel!)),
+            TextButton(
+              style: TextButton.styleFrom(
+                minimumSize: const Size.square(CntTheme.touchTarget),
+              ),
+              onPressed: onAction,
+              child: Text(actionLabel!),
+            ),
           ],
         ],
       ),

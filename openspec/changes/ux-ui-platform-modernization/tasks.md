@@ -91,3 +91,7 @@ CNT-001: reconciliação técnica aceita com ressalvas; CI integrada e builds An
 
 - [x] Homologação do mantenedor dos gates CNT-001/002/007 e ownership paralelo.
 - [ ] Validar Android visual, TalkBack, retenção e distribuição conforme ressalvas; manter gates de entrega.
+
+## VCX-003 · Financial Components
+- [x] Consolidar apresentação financeira, proteção antes da construção e linha adaptativa.
+- [x] Demonstrar na galeria DEV e registrar [APIs, testes e comparação](vcx-003/README.md).

@@ -25,7 +25,7 @@ class ProgressBar extends StatelessWidget {
     final tone = t.tone(color);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
-      duration: const Duration(milliseconds: 950),
+      duration: CntTheme.transition(context),
       curve: Curves.easeOutCubic,
       builder: (context, v, _) => LayoutBuilder(
         builder: (context, c) {
@@ -110,11 +110,7 @@ class Sparkline extends StatelessWidget {
             getTouchedSpotIndicator: (bar, idx) => idx
                 .map(
                   (_) => TouchedSpotIndicatorData(
-                    FlLine(
-                      color: tone.withValues(alpha: .5),
-                      strokeWidth: 1,
-                      dashArray: [3, 3],
-                    ),
+                    FlLine(color: tone, strokeWidth: 1, dashArray: [3, 3]),
                     FlDotData(
                       getDotPainter: (s, a, b, c) => FlDotCirclePainter(
                         radius: 3.5,
@@ -164,7 +160,7 @@ class Sparkline extends StatelessWidget {
             ),
           ],
         ),
-        duration: const Duration(milliseconds: 400),
+        duration: CntTheme.transition(context),
       ),
     );
   }

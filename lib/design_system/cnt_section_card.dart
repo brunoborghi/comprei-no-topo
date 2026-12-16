@@ -21,7 +21,9 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.cnt;
     final tone = t.tone(color ?? t.primary);
-    return Row(
+    final stack =
+        trailing != null && MediaQuery.textScalerOf(context).scale(16) > 20;
+    final heading = Row(
       children: [
         if (icon != null) ...[
           Container(
@@ -62,9 +64,15 @@ class SectionHeader extends StatelessWidget {
             ],
           ),
         ),
-        ?trailing,
+        if (!stack && trailing != null) trailing!,
       ],
     );
+    return stack
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [heading, trailing!],
+          )
+        : heading;
   }
 }
 
@@ -115,6 +123,12 @@ class CntSectionCard extends StatelessWidget {
             ],
           );
     return Container(
+      constraints: onTap == null
+          ? null
+          : const BoxConstraints(
+              minHeight: CntTheme.touchTarget,
+              minWidth: CntTheme.touchTarget,
+            ),
       decoration: BoxDecoration(
         borderRadius: r,
         gradient: LinearGradient(

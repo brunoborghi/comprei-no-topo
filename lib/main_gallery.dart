@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 
 import 'design_system/design_system.dart';
+import 'pages/dashboard/editor.dart';
+import 'pages/dashboard/layout.dart';
 import 'theme.dart';
 
 // Ponto de entrada separado, sem AppState, armazenamento ou serviços de dados.
@@ -21,6 +23,7 @@ class _GalleryAppState extends State<GalleryApp> {
   ThemeMode mode = ThemeMode.system;
   bool saved = false;
   bool financial = false;
+  bool interactions = false;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -69,7 +72,13 @@ class _GalleryAppState extends State<GalleryApp> {
                         style: type.bodyMedium!.copyWith(color: t.accent),
                       ),
                       gap,
-                      if (financial) ...[
+                      if (interactions) ...[
+                        TextButton(
+                          onPressed: () => setState(() => interactions = false),
+                          child: const Text('Voltar à base'),
+                        ),
+                        const InteractionSample(),
+                      ] else if (financial) ...[
                         TextButton(
                           onPressed: () => setState(() => financial = false),
                           child: const Text('Voltar à base'),
@@ -166,6 +175,11 @@ class _GalleryAppState extends State<GalleryApp> {
                           OutlinedButton(
                             onPressed: () => setState(() => financial = true),
                             child: const Text('Componentes financeiros'),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                setState(() => interactions = true),
+                            child: const Text('Interações'),
                           ),
                         ],
                       ],
@@ -416,4 +430,101 @@ class _FinancialSampleState extends State<FinancialSample> {
       ],
     );
   }
+}
+
+class InteractionSample extends StatefulWidget {
+  const InteractionSample({super.key});
+  @override
+  State<InteractionSample> createState() => _InteractionSampleState();
+}
+
+class _InteractionSampleState extends State<InteractionSample> {
+  final search = TextEditingController();
+  Layouts layouts = const Layouts();
+  int tab = 0, period = 1;
+  Set<String> filters = {};
+  bool masked = true;
+  static const tabs = {0: 'Agenda', 1: 'Documentos', 2: 'Notícias'};
+  static const options = {
+    'A': 'Ações',
+    'F': 'Fundos imobiliários',
+    'R': 'Renda fixa',
+  };
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CntSectionCard(
+    title: 'Interações',
+    trailing: TextButton(
+      onPressed: () => setState(() {
+        masked = !masked;
+        search.clear();
+        filters = {};
+      }),
+      child: Text(masked ? 'Mostrar dados' : 'Ocultar dados'),
+    ),
+    child: CntFinancialScope(
+      masked: masked,
+      builder: (_) {
+        const gap = SizedBox(height: CntTheme.sectionGap);
+        final rows = options.entries.where(
+          (e) =>
+              (filters.isEmpty || filters.contains(e.key)) &&
+              e.value.toLowerCase().contains(search.text.trim().toLowerCase()),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CntSearch(controller: search, onChanged: (_) => setState(() {})),
+            gap,
+            CntFilters(
+              options: options,
+              value: filters,
+              onChanged: (v) => setState(() => filters = v),
+            ),
+            gap,
+            CntTabs(
+              options: tabs,
+              value: tab,
+              onChanged: (v) => setState(() => tab = v),
+            ),
+            gap,
+            CntTabs.periods(
+              options: const {1: '1M', 3: '3M', 6: '6M', 12: '1A'},
+              value: period,
+              onChanged: (v) => setState(() => period = v),
+            ),
+            gap,
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                '${tabs[tab]} · ${period == 1 ? "1 mês" : "$period meses"} · ${rows.length} resultados',
+              ),
+            ),
+            for (final row in rows) Text('DEMO-${row.key} · ${row.value}'),
+            gap,
+            Text('Layout · ${layouts.active}'),
+            TextButton(
+              onPressed: () async {
+                final next = await Navigator.of(context).push<Layouts>(
+                  MaterialPageRoute(
+                    builder: (_) => LayoutEditorForm(
+                      layouts,
+                      header: AppBar(title: const Text('DEV')),
+                    ),
+                  ),
+                );
+                if (mounted && next != null) setState(() => layouts = next);
+              },
+              child: const Text('Personalizar'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

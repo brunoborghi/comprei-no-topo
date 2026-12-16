@@ -22,6 +22,7 @@ class CntThemeSelector extends StatelessWidget {
     final brightness = context.cnt.isDark ? 'escuro' : 'claro';
     return Wrap(
       spacing: 4,
+      runSpacing: CntTheme.iconGap,
       children: [
         for (final (value, label, icon) in [
           (

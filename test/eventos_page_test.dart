@@ -349,6 +349,7 @@ void main() {
     expect(find.text('Mais'), findsWidgets);
 
     await tester.scrollUntilVisible(find.byKey(const Key('ver-agenda')), 300);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('ver-agenda')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

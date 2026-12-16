@@ -1,3 +1,9 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../analytics/adapter.dart';
+import '../analytics/engine.dart' show Metric;
+import 'events/focus.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../empty_copy.dart';
@@ -45,6 +51,7 @@ class _EventosPageState extends State<EventosPage> {
   @override
   void initState() {
     super.initState();
+    _restore();
     segment = NoticeRouter.segment ?? widget.initialSegment;
     NoticeRouter.events.addListener(_onNoticeRoute);
   }
@@ -52,6 +59,7 @@ class _EventosPageState extends State<EventosPage> {
   @override
   void dispose() {
     NoticeRouter.events.removeListener(_onNoticeRoute);
+    search.dispose();
     super.dispose();
   }
 
@@ -60,6 +68,176 @@ class _EventosPageState extends State<EventosPage> {
     if (next == null || !mounted) return;
     setState(() => segment = next);
   }
+
+  final search = TextEditingController();
+  late final prefs = SharedPreferencesAsync();
+  static const preference = 'cnt_events_saved_v1';
+  Set<String> saved = {};
+  bool storageFailed = false;
+  bool saving = true, watch = false, favorites = false;
+  bool? expanded;
+  bool grouped = true;
+
+  Future<void> _restore() async {
+    try {
+      saved = (await prefs.getStringList(preference) ?? []).toSet();
+    } catch (_) {
+      storageFailed = true;
+    }
+    if (mounted) setState(() => saving = false);
+  }
+
+  void _storageError() {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('Preferências locais indisponíveis.')),
+    );
+  }
+
+  Future<void> _toggle(String id) async {
+    final next = {...saved};
+    if (!next.remove(id)) next.add(id);
+    setState(() => saving = true);
+    try {
+      await prefs.setStringList(preference, next.toList());
+      saved = next;
+    } catch (_) {
+      if (mounted) _storageError();
+    }
+    if (mounted) setState(() => saving = false);
+  }
+
+  void _clear() => setState(() {
+    search.clear();
+    query = '';
+    assetClass = eventType = category = null;
+    watch = favorites = false;
+    recorte = AgendaRecorte.padrao;
+  });
+
+  bool _matches(String ticker, String id) =>
+      (!watch || saved.contains('watch:$ticker')) &&
+      (!favorites || saved.contains(id));
+
+  Widget _context(
+    String ticker,
+    String id,
+    Widget child, {
+    String? group,
+    String? source,
+  }) {
+    final watching = saved.contains('watch:$ticker');
+    final favorite = saved.contains(id);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        child,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  [?source, 'Vínculo por ticker · $ticker'].join(' · '),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Por que aparece?',
+                icon: const Icon(Icons.info_outline_rounded),
+                onPressed: () {
+                  final state = AppScope.of(context);
+                  showDialog<void>(
+                    context: context,
+                    builder: (ctx) => ListenableBuilder(
+                      listenable: state,
+                      builder: (context, _) {
+                        final exposure = presentAnalytics(
+                          state,
+                          neutral: '•••',
+                          asOf: state.feed.clock,
+                          financial: (input) {
+                            final assets = input.portfolio.assets.where(
+                              (a) =>
+                                  a.ticker == ticker &&
+                                  (group == null || a.group == group),
+                            );
+                            if (assets.length != 1) return 'N/D';
+                            final weight = input.portfolio
+                                .evaluate(Metric.weight, asset: assets.single)
+                                .value;
+                            if (weight == null) return 'N/D';
+                            return '${(weight.numerator / weight.denominator).toStringAsFixed(2).replaceFirst(".", ",")}%';
+                          },
+                        );
+                        return AlertDialog(
+                          title: Text(ticker),
+                          content: Text(
+                            'O ticker coincide com uma posição ativa. Esse vínculo não indica causa ou direito a proventos.\nSetor: N/D\nPeso atual na carteira: $exposure',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Fechar'),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+              IconButton(
+                tooltip: watching
+                    ? 'Deixar de acompanhar $ticker'
+                    : 'Acompanhar $ticker',
+                onPressed: saving ? null : () => _toggle('watch:$ticker'),
+                icon: Icon(
+                  watching ? Icons.visibility : Icons.visibility_outlined,
+                ),
+              ),
+              IconButton(
+                tooltip: favorite ? 'Remover favorito' : 'Favoritar',
+                onPressed: saving ? null : () => _toggle(id),
+                icon: Icon(favorite ? Icons.star : Icons.star_border),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+      ],
+    );
+  }
+
+  // Snapshot titles include net amounts. Keep them out of preference keys,
+  // search and accessibility even when a user switches privacy modes.
+  String _favoriteId(CorporateEvent event) => event.source == 'snapshot'
+      ? 'snapshot:${event.ticker}|${event.eventType}|${event.occursOn}|${event.title.split(' · ').first}'
+      : 'event:${eventIdentity(event)}';
+
+  CorporateEvent _visibleEvent(AppState state, CorporateEvent event) {
+    if (event.source != 'snapshot') return event;
+    return state.privacy.present(
+      neutral: CorporateEvent(
+        ticker: event.ticker,
+        assetClass: event.assetClass,
+        eventType: event.eventType,
+        occursOn: event.occursOn,
+        source: event.source,
+        title: '${event.title.split(' · ').first} · •••',
+      ),
+      financial: () => event,
+    );
+  }
+
+  Widget _event(CorporateEvent event, {bool document = false}) => _context(
+    event.ticker,
+    _favoriteId(event),
+    document && event.eventType == 'informe_mensal'
+        ? _InformeCard(event)
+        : _EventRow(event),
+    group: event.assetClass,
+    source: event.source,
+  );
 
   String query = '';
   String? assetClass;
@@ -72,7 +250,24 @@ class _EventosPageState extends State<EventosPage> {
     final st = AppScope.of(context);
     final theme = context.cnt;
     final active = st.active.map((position) => position.ticker).toSet();
-    final events = st.feed.agendaFor(active);
+    final events = st.feed
+        .agendaFor(active)
+        .map((event) => _visibleEvent(st, event))
+        .where((e) => _matches(e.ticker, _favoriteId(e)))
+        .toList();
+    final show = expanded ?? MediaQuery.sizeOf(context).width >= 800;
+    final count = [
+      query.trim().isNotEmpty,
+      watch,
+      favorites,
+      if (segment == 2)
+        category != null
+      else ...[
+        assetClass != null,
+        eventType != null,
+      ],
+      if (segment == 0) recorte != AgendaRecorte.padrao,
+    ].where((x) => x).length;
     final news = st.feed.newsFor(active);
     final demo = st.s.source['kind'] == 'demo';
     return ListView(
@@ -91,7 +286,9 @@ class _EventosPageState extends State<EventosPage> {
           const SizedBox(height: 4),
         ],
         Text(
-          demo
+          segment == 3
+              ? 'Dados públicos · Banco Central do Brasil'
+              : demo
               ? 'Demonstração fictícia da carteira demo. Não é um export de terminal.'
               : 'Agenda local da carteira.',
           key: const Key('eventos-demo-banner'),
@@ -102,210 +299,279 @@ class _EventosPageState extends State<EventosPage> {
           ),
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            FilledButton.icon(
-              key: const Key('eventos-refresh'),
-              onPressed: st.feed.refreshing ? null : () => st.refreshFeed(),
-              icon: st.feed.refreshing
-                  ? SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: theme.onPrimary,
-                      ),
-                    )
-                  : const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Atualizar'),
+        if (segment != 3) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilledButton.icon(
+                key: const Key('eventos-refresh'),
+                onPressed: st.feed.refreshing ? null : () => st.refreshFeed(),
+                icon: st.feed.refreshing
+                    ? SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: theme.onPrimary,
+                        ),
+                      )
+                    : const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('Atualizar'),
+              ),
+              if (st.active
+                      .where((p) => newsClasses.contains(p.assetClass))
+                      .length >
+                  newsBatchSize)
+                TextButton(
+                  key: const Key('eventos-fetch-rest'),
+                  onPressed: st.feed.refreshing
+                      ? null
+                      : () => st.refreshFeed(rest: true),
+                  child: const Text('Buscar os outros'),
+                ),
+              if (segment != 2)
+                TextButton(
+                  key: const Key('eventos-prev-year'),
+                  onPressed: st.feed.refreshing
+                      ? null
+                      : () => st.refreshFeed(previousYear: true),
+                  child: const Text('Buscar ano anterior'),
+                ),
+              if (!st.feed.isWeb &&
+                  st.s.workerUrl.trim().isEmpty &&
+                  st.s.positions.any(
+                    (position) =>
+                        position.assetClass == 'fiis' && st.isActive(position),
+                  ))
+                TextButton(
+                  key: const Key('eventos-metered'),
+                  onPressed: st.feed.refreshing
+                      ? null
+                      : () => st.refreshFeed(allowMeteredLarge: true),
+                  child: const Text('Baixar agora nos dados móveis'),
+                ),
+            ],
+          ),
+          if (st.feed.status.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              st.feed.status,
+              key: const Key('eventos-status'),
+              style: TextStyle(
+                fontSize: 12.5,
+                color: theme.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-            if (rankedNewsPositions(
-                  positions: st.s.positions,
-                  isActive: st.isActive,
-                  valueBrl: st.value,
-                ).length >
-                newsBatchSize)
-              TextButton(
-                key: const Key('eventos-fetch-rest'),
-                onPressed: st.feed.refreshing
-                    ? null
-                    : () => st.refreshFeed(rest: true),
-                child: const Text('Buscar os outros'),
-              ),
-            if (segment != 2)
-              TextButton(
-                key: const Key('eventos-prev-year'),
-                onPressed: st.feed.refreshing
-                    ? null
-                    : () => st.refreshFeed(previousYear: true),
-                child: const Text('Buscar ano anterior'),
-              ),
-            if (!st.feed.isWeb &&
-                st.s.workerUrl.trim().isEmpty &&
-                st.s.positions.any(
-                  (position) =>
-                      position.assetClass == 'fiis' && st.isActive(position),
-                ))
-              TextButton(
-                key: const Key('eventos-metered'),
-                onPressed: st.feed.refreshing
-                    ? null
-                    : () => st.refreshFeed(allowMeteredLarge: true),
-                child: const Text('Baixar agora nos dados móveis'),
-              ),
           ],
+          const SizedBox(height: 12),
+        ],
+        LayoutBuilder(
+          builder: (context, box) => Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in const [
+                (0, 'Agenda'),
+                (1, 'Documentos'),
+                (2, 'Notícias'),
+                (3, 'Focus'),
+              ]) ...[
+                SizedBox(
+                  width: box.maxWidth < 480
+                      ? (box.maxWidth - 8) / 2
+                      : (box.maxWidth - 24) / 4,
+                  child: _Segment(
+                    label: item.$2,
+                    selected: segment == item.$1,
+                    onTap: () => setState(() => segment = item.$1),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
-        if (st.feed.status.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(
-            st.feed.status,
-            key: const Key('eventos-status'),
-            style: TextStyle(
-              fontSize: 12.5,
-              color: theme.textSecondary,
-              fontWeight: FontWeight.w600,
+        const SizedBox(height: 12),
+        if (segment == 3)
+          FocusPanel(now: () => st.feed.clock)
+        else ...[
+          TextField(
+            controller: search,
+            key: const Key('eventos-search'),
+            onChanged: (value) => setState(() => query = value),
+            style: TextStyle(color: theme.textPrimary, fontSize: 14),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: segment == 2 ? 'Ticker' : 'Ticker ou nome',
+              hintStyle: TextStyle(color: theme.textSecondary),
+              filled: true,
+              fillColor: theme.surfaceElevated,
+              prefixIcon: Icon(
+                Icons.search_rounded,
+                color: theme.textSecondary,
+                size: 20,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: theme.borderSubtle),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: theme.borderSubtle),
+              ),
             ),
           ),
-        ],
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            for (final item in const [
-              (0, 'Agenda'),
-              (1, 'Documentos'),
-              (2, 'Notícias'),
-            ]) ...[
-              if (item.$1 > 0) const SizedBox(width: 8),
-              Expanded(
-                child: _Segment(
-                  label: item.$2,
-                  selected: segment == item.$1,
-                  onTap: () => setState(() => segment = item.$1),
-                ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => setState(() => expanded = !show),
+                icon: Icon(show ? Icons.expand_less : Icons.expand_more),
+                label: Text('Filtros ($count)'),
+              ),
+              if (storageFailed)
+                const Text("Preferências locais indisponíveis."),
+              if (count > 0)
+                TextButton(onPressed: _clear, child: const Text('Limpar')),
+              FilterChip(
+                label: const Text('Acompanhando'),
+                selected: watch,
+                onSelected: (v) => setState(() => watch = v),
+              ),
+              FilterChip(
+                label: const Text('Favoritos'),
+                selected: favorites,
+                onSelected: (v) => setState(() => favorites = v),
               ),
             ],
-          ],
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('eventos-search'),
-          onChanged: (value) => setState(() => query = value),
-          style: TextStyle(color: theme.textPrimary, fontSize: 14),
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: segment == 2 ? 'Ticker' : 'Ticker ou nome',
-            hintStyle: TextStyle(color: theme.textSecondary),
-            filled: true,
-            fillColor: theme.surfaceElevated,
-            prefixIcon: Icon(
-              Icons.search_rounded,
-              color: theme.textSecondary,
-              size: 20,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: theme.borderSubtle),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: theme.borderSubtle),
-            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        if (segment != 2) ...[
-          _chips(context, [
-            _choice(
-              context,
-              'Todas',
-              assetClass == null,
-              () => setState(() => assetClass = null),
-              key: const Key('eventos-class-todas'),
+          if (show) ...[
+            if (segment != 2) ...[
+              _chips(context, [
+                _choice(
+                  context,
+                  'Todas',
+                  assetClass == null,
+                  () => setState(() => assetClass = null),
+                  key: const Key('eventos-class-todas'),
+                ),
+                for (final key in classOrder)
+                  _choice(
+                    context,
+                    metaOf(key).label,
+                    assetClass == key,
+                    () => setState(() => assetClass = key),
+                    key: Key('eventos-class-$key'),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+              _chips(context, [
+                _choice(
+                  context,
+                  'Todos os tipos',
+                  eventType == null,
+                  () => setState(() => eventType = null),
+                ),
+                for (final type in eventTypes)
+                  _choice(
+                    context,
+                    eventTypeLabels[type] ?? type,
+                    eventType == type,
+                    () => setState(() => eventType = type),
+                    key: Key('eventos-type-$type'),
+                  ),
+              ]),
+            ],
+            if (segment == 0) ...[
+              const SizedBox(height: 8),
+              _chips(context, [
+                _choice(
+                  context,
+                  'Padrão',
+                  recorte == AgendaRecorte.padrao,
+                  () => setState(() => recorte = AgendaRecorte.padrao),
+                ),
+                _choice(
+                  context,
+                  'Próximos',
+                  recorte == AgendaRecorte.proximos,
+                  () => setState(() => recorte = AgendaRecorte.proximos),
+                  key: const Key('eventos-recorte-proximos'),
+                ),
+                _choice(
+                  context,
+                  'Recentes',
+                  recorte == AgendaRecorte.recentes,
+                  () => setState(() => recorte = AgendaRecorte.recentes),
+                  key: const Key('eventos-recorte-recentes'),
+                ),
+                _choice(
+                  context,
+                  'Todos',
+                  recorte == AgendaRecorte.todos,
+                  () => setState(() => recorte = AgendaRecorte.todos),
+                  key: const Key('eventos-recorte-todos'),
+                ),
+              ]),
+            ],
+            if (segment == 2) ...[
+              const SizedBox(height: 8),
+              _chips(context, [
+                _choice(
+                  context,
+                  'Todas',
+                  category == null,
+                  () => setState(() => category = null),
+                ),
+                for (final item in newsCategories)
+                  _choice(
+                    context,
+                    newsCategoryLabels[item] ?? item,
+                    category == item,
+                    () => setState(() => category = item),
+                  ),
+              ]),
+            ],
+            const SizedBox(height: 12),
+          ],
+          if (segment == 0)
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _choice(
+                  context,
+                  'Por período',
+                  grouped,
+                  () => setState(() => grouped = true),
+                ),
+                _choice(
+                  context,
+                  'Lista',
+                  !grouped,
+                  () => setState(() => grouped = false),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => segment = 3),
+                  child: const Text('Agenda macro · Focus semanal'),
+                ),
+              ],
             ),
-            for (final key in classOrder)
-              _choice(
-                context,
-                metaOf(key).label,
-                assetClass == key,
-                () => setState(() => assetClass = key),
-                key: Key('eventos-class-$key'),
+          if (segment == 1)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => openExternal(context, focusReport),
+                child: const Text('BCB · Boletim Focus ↗'),
               ),
-          ]),
-          const SizedBox(height: 8),
-          _chips(context, [
-            _choice(
-              context,
-              'Todos os tipos',
-              eventType == null,
-              () => setState(() => eventType = null),
             ),
-            for (final type in eventTypes)
-              _choice(
-                context,
-                eventTypeLabels[type] ?? type,
-                eventType == type,
-                () => setState(() => eventType = type),
-                key: Key('eventos-type-$type'),
-              ),
-          ]),
+          if (segment == 0) _agenda(context, st, events),
+          if (segment == 1) _documents(context, events, demo),
+          if (segment == 2) _news(context, news, demo),
         ],
-        if (segment == 0) ...[
-          const SizedBox(height: 8),
-          _chips(context, [
-            _choice(
-              context,
-              'Padrão',
-              recorte == AgendaRecorte.padrao,
-              () => setState(() => recorte = AgendaRecorte.padrao),
-            ),
-            _choice(
-              context,
-              'Próximos',
-              recorte == AgendaRecorte.proximos,
-              () => setState(() => recorte = AgendaRecorte.proximos),
-              key: const Key('eventos-recorte-proximos'),
-            ),
-            _choice(
-              context,
-              'Recentes',
-              recorte == AgendaRecorte.recentes,
-              () => setState(() => recorte = AgendaRecorte.recentes),
-              key: const Key('eventos-recorte-recentes'),
-            ),
-            _choice(
-              context,
-              'Todos',
-              recorte == AgendaRecorte.todos,
-              () => setState(() => recorte = AgendaRecorte.todos),
-              key: const Key('eventos-recorte-todos'),
-            ),
-          ]),
-        ],
-        if (segment == 2) ...[
-          const SizedBox(height: 8),
-          _chips(context, [
-            _choice(
-              context,
-              'Todas',
-              category == null,
-              () => setState(() => category = null),
-            ),
-            for (final item in newsCategories)
-              _choice(
-                context,
-                newsCategoryLabels[item] ?? item,
-                category == item,
-                () => setState(() => category = item),
-              ),
-          ]),
-        ],
-        const SizedBox(height: 12),
-        if (segment == 0) _agenda(context, st, events),
-        if (segment == 1) _documents(context, events, demo),
-        if (segment == 2) _news(context, news, demo),
       ],
     );
   }
@@ -337,16 +603,21 @@ class _EventosPageState extends State<EventosPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (groups.upcoming.isNotEmpty) ...[
-            _groupLabel(context, 'Próximos'),
-            for (final event in groups.upcoming) _EventRow(event),
-          ],
-          if (groups.recent.isNotEmpty) ...[
-            _groupLabel(
-              context,
-              recorte == AgendaRecorte.todos ? 'Anteriores' : 'Recentes',
-            ),
-            for (final event in groups.recent) _EventRow(event),
+          if (!grouped) ...[
+            for (final e in [...groups.recent.reversed, ...groups.upcoming])
+              _event(e),
+          ] else ...[
+            if (groups.upcoming.isNotEmpty) ...[
+              _groupLabel(context, 'Próximos'),
+              for (final event in groups.upcoming) _event(event),
+            ],
+            if (groups.recent.isNotEmpty) ...[
+              _groupLabel(
+                context,
+                recorte == AgendaRecorte.todos ? 'Anteriores' : 'Recentes',
+              ),
+              for (final event in groups.recent) _event(event),
+            ],
           ],
         ],
       ),
@@ -382,13 +653,7 @@ class _EventosPageState extends State<EventosPage> {
     return CntSectionCard(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
-        children: [
-          for (final event in docs)
-            if (event.eventType == 'informe_mensal')
-              _InformeCard(event)
-            else
-              _EventRow(event),
-        ],
+        children: [for (final event in docs) _event(event, document: true)],
       ),
     );
   }
@@ -396,6 +661,7 @@ class _EventosPageState extends State<EventosPage> {
   Widget _news(BuildContext context, List<PortfolioNewsItem> items, bool demo) {
     final needle = query.trim().toUpperCase();
     final visible = items.where((item) {
+      if (!_matches(item.ticker, 'news:${item.url}')) return false;
       if (category != null && item.category != category) return false;
       if (needle.isEmpty) return true;
       return item.ticker.toUpperCase().contains(needle) ||
@@ -419,7 +685,12 @@ class _EventosPageState extends State<EventosPage> {
     }
     return CntSectionCard(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Column(children: [for (final item in visible) _NewsRow(item)]),
+      child: Column(
+        children: [
+          for (final item in visible)
+            _context(item.ticker, 'news:${item.url}', _NewsRow(item)),
+        ],
+      ),
     );
   }
 
@@ -715,26 +986,35 @@ class _Segment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.cnt;
-    return Material(
-      color: selected ? theme.primary : theme.surfaceCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: selected ? theme.primary : theme.borderSubtle),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: selected ? theme.onPrimary : theme.textSecondary,
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Material(
+          color: selected ? theme.primary : theme.surfaceCard,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: selected ? theme.primary : theme.borderSubtle,
+            ),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? theme.onPrimary : theme.textSecondary,
+                ),
+              ),
             ),
           ),
         ),

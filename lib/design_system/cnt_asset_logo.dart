@@ -20,11 +20,13 @@ class CntAssetLogo extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => AssetLogo(
-    ticker,
-    market: market,
-    assetClass: assetClass,
-    size: size,
-    color: color,
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: AssetLogo(
+      ticker,
+      market: market,
+      assetClass: assetClass,
+      size: size,
+      color: color,
+    ),
   );
 }

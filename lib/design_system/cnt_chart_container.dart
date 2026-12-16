@@ -20,17 +20,18 @@ class CntChartContainer extends StatelessWidget {
     this.icon,
     this.accent,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(CntTheme.cardPadding),
   });
 
-  static const radius = BorderRadius.all(Radius.circular(8));
+  static const radius = BorderRadius.all(
+    Radius.circular(CntTheme.controlRadius),
+  );
   static const paddingTooltip = EdgeInsets.symmetric(
     horizontal: 8,
     vertical: 4,
   );
 
-  static Color background(CntTheme t) =>
-      t.isDark ? const Color(0xF20B1220) : t.surfaceCard;
+  static Color background(CntTheme t) => t.surfaceCard;
 
   static BorderSide border(CntTheme t) =>
       BorderSide(color: t.isDark ? const Color(0x00000000) : t.borderSubtle);
@@ -83,9 +84,7 @@ class CntChartContainer extends StatelessWidget {
   );
 
   static FlLine grid(CntTheme t, {bool zero = false}) => FlLine(
-    color: zero
-        ? t.textSecondary.withValues(alpha: .5)
-        : t.borderSubtle.withValues(alpha: .4),
+    color: zero ? t.textSecondary : t.borderSubtle.withValues(alpha: .4),
     strokeWidth: zero ? 1.1 : 1,
     dashArray: zero ? null : const [4, 4],
   );

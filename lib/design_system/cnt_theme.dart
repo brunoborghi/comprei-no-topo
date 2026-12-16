@@ -46,6 +46,14 @@ class CntTheme extends ThemeExtension<CntTheme> {
   static const iconGap = 8.0;
   static const sectionGap = 12.0;
   static const gridGap = 16.0;
+  static const navigationIcon = 24.0;
+  static const headerMark = 36.0;
+  static const pageTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 26,
+    height: 34 / 26,
+    fontWeight: FontWeight.w700,
+  );
   static const touchTarget = 48.0;
 
   static Duration transition(BuildContext context) =>

@@ -343,12 +343,14 @@ class _DashboardState extends State<_Dashboard> {
           children: [
             const DashboardHistory(),
             TextButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const IntelligencePage(),
-                ),
-              ),
+              onPressed:
+                  CntShellScope.maybeOf(context)?.openIntelligence ??
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const IntelligencePage(),
+                    ),
+                  ),
               icon: const Icon(Icons.timeline),
               label: const Text('Analisar histórico'),
             ),

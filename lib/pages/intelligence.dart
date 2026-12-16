@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../design_system/cnt_header.dart';
+import '../design_system/cnt_navigation.dart';
+
 import '../analytics/adapter.dart';
 import '../analytics/engine.dart';
 import '../design_system/cnt_asset_logo.dart';
@@ -66,12 +69,14 @@ class IntelligenceCard extends StatelessWidget {
                     TextButton.icon(
                       icon: const Icon(Icons.timeline),
                       label: const Text('Analisar histórico'),
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const IntelligencePage(),
-                        ),
-                      ),
+                      onPressed:
+                          CntShellScope.maybeOf(context)?.openIntelligence ??
+                          () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const IntelligencePage(),
+                            ),
+                          ),
                     ),
                   ],
                 ),
@@ -95,7 +100,7 @@ class _IntelligencePageState extends State<IntelligencePage> {
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Inteligência')),
+      appBar: cntHeader(context, 'Inteligência', back: true),
       body: presentAnalytics<Widget>(
         st,
         neutral: _hidden,

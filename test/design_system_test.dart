@@ -320,13 +320,15 @@ void main() {
     Future<void> pumpShell(
       WidgetTester tester,
       Snapshot snap,
-      Size size,
-    ) async {
+      Size size, {
+      bool masked = true,
+    }) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final state = AppState.preview(snap);
+      if (!masked) await state.setMasked(false);
       await tester.pumpWidget(
         AppScope(
           state: state,
@@ -342,14 +344,14 @@ void main() {
     }
 
     testWidgets(
-      'wide shell shows the mark, the demo label and a neutral portfolio panel',
+      'wide protected shell hides the source and shows a neutral panel',
       (tester) async {
         await pumpShell(tester, demo(target: 2500000), const Size(1280, 900));
         expect(find.byKey(const Key('cnt-sidebar')), findsOneWidget);
         expect(find.byKey(const Key('cnt-bottom-nav')), findsNothing);
         expect(find.text('Comprei no Topo'), findsWidgets);
         expect(find.text('CNT'), findsNothing);
-        expect(find.textContaining('Carteira demo'), findsWidgets);
+        expect(find.textContaining('Carteira demo'), findsNothing);
         final sidebar = find.byKey(const Key('cnt-sidebar'));
         expect(
           find.descendant(
@@ -376,7 +378,12 @@ void main() {
     );
 
     testWidgets('local snapshot is labeled local', (tester) async {
-      await pumpShell(tester, demo(kind: 'local'), const Size(1280, 900));
+      await pumpShell(
+        tester,
+        demo(kind: 'local'),
+        const Size(1280, 900),
+        masked: false,
+      );
       expect(find.textContaining('Carteira local'), findsWidgets);
       expect(find.textContaining('Carteira demo'), findsNothing);
     });

@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo/design_system/cnt_icons.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -47,6 +49,7 @@ void main() {
         jsonDecode(File('assets/initial_snapshot.json').readAsStringSync()),
       ),
     );
+    await state.setMasked(false);
     await tester.pumpWidget(
       AppScope(
         state: state,
@@ -171,7 +174,7 @@ void main() {
     await shell(tester, 420, scale: 2);
     final destinations = find.byType(NavigationDestination);
     final previous = find
-        .descendant(of: destinations.at(3), matching: find.byType(Icon))
+        .descendant(of: destinations.at(3), matching: find.byType(CntGlyph))
         .first;
     Focus.of(tester.element(previous)).requestFocus();
     await tester.pump();

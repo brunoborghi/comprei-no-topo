@@ -160,6 +160,50 @@ void main() {
     }
   });
 
+  testWidgets('mask removes modal, messages and offstage financial pages', (
+    tester,
+  ) async {
+    final st = fixture();
+    await st.setMasked(false);
+    await tester.pumpWidget(AppScope(state: st, child: const CompreiApp()));
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(CntAppShell));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('SENTINELA mensagem')));
+    showDialog<void>(
+      context: context,
+      builder: (_) => const AlertDialog(title: Text('SENTINELA modal')),
+    );
+    await tester.pump();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await st.setMasked(true);
+    await tester.pump();
+    expect(find.textContaining('SENTINELA', skipOffstage: false), findsNothing);
+    expect(find.byType(IndexedStack, skipOffstage: false), findsNothing);
+    expect(find.byType(ProtectedHome), findsOneWidget);
+  });
+
+  testWidgets(
+    'load failure keeps private messages and content outside the tree',
+    (tester) async {
+      final st = fixture()
+        ..error = 'SENTINELA 924681'
+        ..quoteMsg = 'SENTINELA';
+      await tester.pumpWidget(AppScope(state: st, child: const CompreiApp()));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProtectedHome), findsOneWidget);
+      expect(
+        find.textContaining('SENTINELA', skipOffstage: false),
+        findsNothing,
+      );
+      expect(
+        tester.widget<IconButton>(find.byKey(const Key('cnt-mask'))).onPressed,
+        isNull,
+      );
+      expect(find.byType(IndexedStack, skipOffstage: false), findsNothing);
+    },
+  );
+
   testWidgets('P17 protected geometry across navigation breakpoints', (
     tester,
   ) async {
@@ -181,7 +225,7 @@ void main() {
         expect(geometry, isNotEmpty);
         reference ??= geometry;
         expect(geometry, reference);
-        expect(find.byType(CntAppShell, skipOffstage: false), findsNothing);
+        expect(find.byType(IndexedStack, skipOffstage: false), findsNothing);
         expect(find.bySemanticsLabel(RegExp(r'SENTINELA|R\$')), findsNothing);
         await st.setMasked(false);
         await tester.pumpAndSettle();
@@ -211,26 +255,35 @@ void main() {
     }
   });
 
-  testWidgets('masked tree omits shell, chart geometry, text and semantics', (
-    tester,
-  ) async {
-    final st = fixture();
-    await tester.pumpWidget(AppScope(state: st, child: const CompreiApp()));
-    expect(find.byType(CntAppShell, skipOffstage: false), findsNothing);
-    expect(find.byType(ProtectedHome), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.byType(Tooltip), findsNothing);
-    final secret = RegExp('SENTINELA|924[.]?681');
-    expect(find.textContaining(secret, skipOffstage: false), findsNothing);
-    expect(find.bySemanticsLabel(RegExp('Máscara ativa')), findsOneWidget);
-    expect(find.bySemanticsLabel(secret), findsNothing);
-    await tester.tap(find.text('Mostrar carteira'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CntAppShell), findsOneWidget);
-    await st.setMasked(true);
-    await tester.pumpAndSettle();
-    expect(find.byType(CntAppShell, skipOffstage: false), findsNothing);
-  });
+  testWidgets(
+    'masked tree omits financial stack, chart geometry, text and semantics',
+    (tester) async {
+      final st = fixture();
+      await tester.pumpWidget(AppScope(state: st, child: const CompreiApp()));
+      expect(find.byType(IndexedStack, skipOffstage: false), findsNothing);
+      expect(find.byType(ProtectedHome), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.byTooltip('Mostrar carteira'), findsOneWidget);
+      final secret = RegExp('SENTINELA|924[.]?681');
+      for (final tooltip in tester.widgetList<Tooltip>(
+        find.byType(Tooltip, skipOffstage: false),
+      )) {
+        expect(
+          tooltip.message ?? tooltip.richMessage?.toPlainText() ?? '',
+          isNot(matches(secret)),
+        );
+      }
+      expect(find.textContaining(secret, skipOffstage: false), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Máscara ativa')), findsOneWidget);
+      expect(find.bySemanticsLabel(secret), findsNothing);
+      await tester.tap(find.byTooltip('Mostrar carteira'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CntAppShell), findsOneWidget);
+      await st.setMasked(true);
+      await tester.pumpAndSettle();
+      expect(find.byType(IndexedStack, skipOffstage: false), findsNothing);
+    },
+  );
 
   testWidgets(
     'clipboard consent is single use and does not reveal the screen',

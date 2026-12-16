@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../design_system/cnt_header.dart';
+
 import '../empty_copy.dart';
 import '../events_projection.dart';
 import '../format.dart';
@@ -7,6 +9,7 @@ import '../links.dart';
 import '../models.dart';
 import '../notice_router.dart';
 import '../state.dart';
+import '../privacy_export.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -19,13 +22,12 @@ class EventosScaffold extends StatelessWidget {
     final theme = context.cnt;
     return Scaffold(
       backgroundColor: theme.surfaceCanvas,
-      appBar: AppBar(
-        backgroundColor: theme.surfaceCard,
-        foregroundColor: theme.textPrimary,
-        surfaceTintColor: Colors.transparent,
-        title: const Text('Eventos'),
+      appBar: cntHeader(context, 'Eventos', back: true),
+      body: AppScope.of(context).privacy.present<Widget>(
+        neutral: const ProtectedHome(),
+        financial: () =>
+            EventosPage(inShell: false, initialSegment: initialSegment),
       ),
-      body: EventosPage(inShell: false, initialSegment: initialSegment),
     );
   }
 }

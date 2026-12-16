@@ -162,12 +162,12 @@ class _GalleryAppState extends State<GalleryApp> {
                                 ),
                             ],
                           ),
+                          gap,
+                          OutlinedButton(
+                            onPressed: () => setState(() => financial = true),
+                            child: const Text('Componentes financeiros'),
+                          ),
                         ],
-                        gap,
-                        OutlinedButton(
-                          onPressed: () => setState(() => financial = true),
-                          child: const Text('Componentes financeiros'),
-                        ),
                       ],
                     ],
                   ),
@@ -277,6 +277,7 @@ class _FinancialSampleState extends State<FinancialSample> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         CntKpiCard(
+          featured: true,
           title: 'Patrimônio',
           value: r'R$ 123.456.789.012,34',
           sub: 'BRL · Dez 2026 · Demo · 100%',

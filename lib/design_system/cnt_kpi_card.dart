@@ -14,6 +14,7 @@ class CntKpiCard extends StatelessWidget {
   final double? progress;
   final int subLines;
   final Widget? details;
+  final bool featured;
 
   const CntKpiCard({
     super.key,
@@ -27,6 +28,7 @@ class CntKpiCard extends StatelessWidget {
     this.progress,
     this.subLines = 1,
     this.details,
+    this.featured = false,
   });
 
   @override
@@ -58,7 +60,14 @@ class CntKpiCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: CntTheme.iconGap),
-          Text(value, style: numStyle(context, size: 26, w: FontWeight.w700)),
+          Text(
+            value,
+            style: numStyle(
+              context,
+              size: featured ? 26 : 19,
+              w: FontWeight.w700,
+            ),
+          ),
           if (sub != null)
             Text(
               sub!,

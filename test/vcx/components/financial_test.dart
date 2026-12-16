@@ -31,6 +31,10 @@ void main() {
   ) async {
     await t.pumpWidget(const GalleryApp());
     await t.pumpAndSettle();
+    final add = find.text("Adicionar exemplo");
+    await t.ensureVisible(add);
+    await t.tap(add);
+    await t.pumpAndSettle();
     final entry = find.text('Componentes financeiros');
     await t.ensureVisible(entry);
     await t.tap(entry);

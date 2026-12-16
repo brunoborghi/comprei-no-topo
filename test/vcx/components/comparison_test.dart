@@ -52,6 +52,7 @@ void main() {
                 padding: const EdgeInsets.all(16),
                 children: [
                   CntKpiCard(
+                    featured: true,
                     title: 'Patrimônio',
                     value: r'R$ 123.456.789.012,34',
                     icon: Icons.wallet,

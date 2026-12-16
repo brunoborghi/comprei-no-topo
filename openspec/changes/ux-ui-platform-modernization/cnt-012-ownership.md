@@ -1,0 +1,2 @@
+# CNT-012 — Lançamentos
+Branch codex/cnt-012-transactions. Exclusivos propostos: lib/pages/lancamentos.dart, lib/pages/transactions/, test/transactions/ e goldens exclusivos. AppState, models, storage, privacy_export, events_projection, notice_router, worker_config, shell, analytics, history, DS, assets, workflows e tasks.md compartilhados somente leitura. Preservar contrato de importação/backup usado por Configurações; mudanças de estado via APIs existentes.

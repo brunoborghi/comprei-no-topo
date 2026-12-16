@@ -10,257 +10,329 @@ import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-class ProventosPage extends StatefulWidget {
+import '../analytics/adapter.dart';
+import '../analytics/engine.dart' as a;
+import 'income/heatmap.dart';
+
+class ProventosPage extends StatelessWidget {
   const ProventosPage({super.key});
   @override
-  State<ProventosPage> createState() => _ProventosPageState();
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    return presentAnalytics<Widget>(
+      state,
+      asOf: DateTime.now(),
+      neutral: const _Protected(),
+      financial: (input) => _Income(state, input),
+    );
+  }
 }
 
-class _ProventosPageState extends State<ProventosPage> {
+class _Protected extends StatelessWidget {
+  const _Protected();
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: cntPagePadding(context),
+    children: const [
+      Text(
+        'Histórico mensal oculto · Desative a máscara para ver os proventos.',
+      ),
+      _SearchEmpty(),
+    ],
+  );
+}
+
+// Only searches the empty, visible list. No access to the snapshot.
+class _SearchEmpty extends StatefulWidget {
+  const _SearchEmpty();
+  @override
+  State<_SearchEmpty> createState() => _SearchEmptyState();
+}
+
+class _SearchEmptyState extends State<_SearchEmpty> {
+  bool filtered = false;
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      TextField(
+        decoration: const InputDecoration(labelText: 'Filtrar itens visíveis'),
+        onChanged: (s) => setState(() => filtered = s.trim().isNotEmpty),
+      ),
+      _empty(filtered),
+    ],
+  );
+}
+
+Widget _empty(bool filtered) {
+  final copy = filtered ? emptyProventosFiltro : emptyProventosVazio;
+  return CntEmptyState(
+    title: copy.title,
+    subtitle: copy.subtitle,
+    icon: Icons.payments_outlined,
+  );
+}
+
+class _Income extends StatefulWidget {
+  final AppState state;
+  final AnalyticsInput input;
+  const _Income(this.state, this.input);
+  @override
+  State<_Income> createState() => _IncomeState();
+}
+
+class _IncomeState extends State<_Income> {
+  static const tabs = [
+    'Visão geral',
+    'Matrizes',
+    'Eficiência',
+    'Calendário',
+    'Projeções',
+    'Histórico',
+  ];
+  int tab = 0;
   int? year;
-  String q = '';
-  String status = 'todos';
+  String? group;
+  bool gross = false, pending = false;
+  String query = '';
+  int status = 0;
+  int? month;
+  int? day;
+  final search = TextEditingController();
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  Widget choices(List<String> labels, int selected, ValueChanged<int> change) =>
+      Wrap(
+        spacing: 6,
+        children: [
+          for (final (i, label) in labels.indexed)
+            ChoiceChip(
+              label: Text(label),
+              selected: i == selected,
+              onSelected: (_) => setState(() => change(i)),
+            ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
-    final st = AppScope.of(context);
-    final p = context.cnt;
-    final s = st.s;
-    final years = st.years;
-    final y = year ?? (years.isEmpty ? DateTime.now().year : years.last);
-    final target = s.portfolio.targetMonthlyDividends;
-    final query = q.trim().toUpperCase();
-    final divs =
-        s.dividends
-            .where(
-              (d) =>
-                  query.isEmpty ||
-                  d.ticker.toUpperCase().contains(query) ||
-                  d.typeLabel.toUpperCase().contains(query),
-            )
-            .where(
-              (d) => status == 'todos' || (status == 'pago' ? d.paid : !d.paid),
-            )
-            .toList()
-          ..sort((a, b) => b.payDate.compareTo(a.payDate));
-    final paid = s.dividends
-        .where((d) => d.paid)
-        .fold(0.0, (a, d) => a + d.netAmount);
-    final toRecv = s.dividends
-        .where((d) => !d.paid)
-        .fold(0.0, (a, d) => a + d.netAmount);
+    final st = widget.state;
+    final input = widget.input;
+    final cut = input.portfolio.context;
+    final years = {
+      ...st.years,
+      for (final p in input.payments)
+        if (DateTime.tryParse(p.day) case final date?) date.year,
+    }.toList()..sort();
+    if (years.isEmpty) years.add(cut.asOf.year);
+    final y = years.contains(year) ? year! : years.last;
+    final groups = input.payments.map((p) => p.asset.group).toSet().toList()
+      ..sort();
+    final selected = groups.contains(group) ? group : null;
+    final payments = input.payments
+        .where((p) => selected == null || p.asset.group == selected)
+        .toList();
+    final assets = payments.map((p) => p.asset).toSet();
+    a.IncomeMatrix? matrix(bool announced) => assets.isEmpty
+        ? null
+        : a.IncomeMatrix(
+            cut,
+            payments,
+            assets: assets,
+            firstMonth: DateTime.utc(y),
+            months: 12,
+            gross: gross,
+            pending: announced,
+          );
+    final paid = tab < 3 ? matrix(false) : null,
+        announced = tab < 3 ? matrix(true) : null;
+    final active = pending ? announced : paid;
+    final target = st.s.portfolio.targetMonthlyDividends;
+    final rows =
+        st.s.dividends.where((d) {
+          final date = DateTime.tryParse(d.payDate);
+          return (date == null || date.year == y) &&
+              (selected == null || d.assetClass == selected) &&
+              (tab == 0 || status == 0 || d.paid == (status == 1)) &&
+              (tab != 3 || month == null || date?.month == month) &&
+              (tab != 5 ||
+                  '${d.ticker} ${d.typeLabel}'.toLowerCase().contains(query));
+        }).toList()..sort(
+          (x, z) => tab == 3
+              ? x.payDate.compareTo(z.payDate)
+              : z.payDate.compareTo(x.payDate),
+        );
 
+    final visible = tab == 3 && day != null
+        ? rows.where((d) => DateTime.tryParse(d.payDate)?.day == day).toList()
+        : rows;
     return ListView(
       padding: cntPagePadding(context),
       children: [
         Text(
-          'Proventos',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            color: p.text,
-          ),
+          'Proventos · Histórico mensal',
+          style: Theme.of(context).textTheme.headlineSmall,
         ),
+        choices(tabs, tab, (i) => tab = i),
+        const Divider(),
+        choices(years.map((n) => '$n').toList(), years.indexOf(y), (i) {
+          year = years[i];
+          day = null;
+        }),
+        choices(
+          ['Todas as classes', ...groups],
+          selected == null ? 0 : groups.indexOf(selected) + 1,
+          (i) => group = i == 0 ? null : groups[i - 1],
+        ),
+        if (tab < 3)
+          choices(['Líquido', 'Bruto'], gross ? 1 : 0, (i) => gross = i == 1),
         Text(
-          'Histórico mensal ${years.isEmpty ? '' : '${years.first}–${years.last}'} · dados locais',
-          style: TextStyle(fontSize: 12.5, color: p.muted),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: CntKpiCard(
-                title: 'Total Acumulado',
-                value: brl(st.divAll),
-                sub: years.isEmpty ? null : '${years.first}–${years.last}',
-                icon: Icons.savings_rounded,
-                color: kGold,
-                spark: st.yearlyCumulative,
-                sparkLabel: (i, v) => 'Até ${years[i]} · ${brlCompact(v)}',
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: CntKpiCard(
-                title: 'Últimos 12m',
-                value: brl(st.div12),
-                sub: st.last12.isEmpty
-                    ? null
-                    : '${monthsShort[st.last12.first.month - 1]}/${st.last12.first.year % 100} – ${monthsShort[st.last12.last.month - 1]}/${st.last12.last.year % 100}',
-                icon: Icons.calendar_month_rounded,
-                color: kEmerald,
-                spark: st.last12.map((m) => m.total).toList(),
-                sparkLabel: (i, v) =>
-                    '${monthsShort[st.last12[i].month - 1]}/${st.last12[i].year % 100} · ${brl(v)}',
-              ),
-            ),
-          ],
+          'Snapshot local · corte ${cut.asOf.toIso8601String().substring(0, 10)} · pagamento em $y',
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: CntKpiCard(
-                title: 'Média Mensal (12m)',
-                value: brl(st.divAvg),
-                sub: 'Média anual por ano no gráfico',
-                icon: Icons.stacked_line_chart_rounded,
-                color: kCobalt,
-                spark: [for (final yy in years) st.yearTotal(yy) / 12],
-                sparkLabel: (i, v) => '${years[i]} · ${brl(v)}/mês',
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: CntKpiCard(
-                title: 'Meta ${brl(target)}/mês',
-                value: pct(st.divProgress * 100),
-                sub: 'Faltam ${brl(math.max(0, target - st.divAvg))}/mês',
-                icon: Icons.flag_rounded,
-                color: kViolet,
-                progress: st.divProgress,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        CntSectionCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SectionHeader(
-                'Proventos mensais',
-                subtitle: 'Total em $y: ${brl(st.yearTotal(y))}',
-                icon: Icons.bar_chart_rounded,
-                color: kEmerald,
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 36,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    for (final yy in years)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text('$yy'),
-                          selected: yy == y,
-                          showCheckmark: false,
-                          visualDensity: VisualDensity.compact,
-                          selectedColor: p.positive.withValues(alpha: .16),
-                          side: BorderSide(
-                            color: yy == y ? p.positive : p.border,
-                          ),
-                          labelStyle: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                            color: yy == y ? p.positive : p.muted,
-                          ),
-                          onSelected: (_) => setState(() => year = yy),
-                        ),
-                      ),
-                  ],
+        if (tab < 3) ...[
+          CntSectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Recebido · ${incomeValue(paid?.total())}',
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(height: 230, child: _bar(context, st, y, target)),
-              const SizedBox(height: 8),
-              Row(
+                Text('Anunciado pendente · ${incomeValue(announced?.total())}'),
+                Text(
+                  'Cobertura confirmada · ${paid?.total().coverage.covered ?? 0}/${paid?.cells.length ?? 0} células recebidas',
+                ),
+                const Text(
+                  'Valores parciais em BRL. Sem atestado de completude, zero fica N/D. Moeda estrangeira exige câmbio do pagamento.',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (tab == 0) ...[
+          if (st.s.monthly.isNotEmpty && selected == null) ...[
+            Text(
+              'Série mensal de origem · todas as classes · pode incluir pendências · independente da base bruto/líquido',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(
+              'Acumulado ${brl(st.divAll)} · Últimos 12 meses ${brl(st.div12)} · Média ${brl(st.divAvg)}',
+            ),
+            Text(
+              'Meta ${brl(target)}/mês · ${target > 0 ? pct(st.divProgress * 100) : "N/D"} · Faltam ${brl(math.max(0, target - st.divAvg))}/mês',
+            ),
+            if (st.years.contains(y)) ...[
+              Text('Total de $y · ${brl(st.yearTotal(y))}'),
+              if (st.s.monthly
+                      .where((m) => m.year == y)
+                      .map((m) => m.month)
+                      .toSet()
+                      .length ==
+                  12)
+                SizedBox(height: 220, child: _bar(context, st, y, target)),
+              Wrap(
+                spacing: 16,
                 children: [
-                  Container(width: 16, height: 2, color: p.warning),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Meta ${brl(target)}/mês',
-                    style: TextStyle(fontSize: 11, color: p.muted),
-                  ),
+                  for (final m
+                      in (st.s.monthly.where((m) => m.year == y).toList()
+                        ..sort((a, b) => a.month.compareTo(b.month))))
+                    Text('${monthsShort[m.month - 1]} · ${brl(m.total)}'),
                 ],
               ),
-            ],
+            ] else
+              const Text('Série mensal N/D neste ano'),
+          ] else
+            const Text('Série de origem N/D para este recorte.'),
+          if (rows.isEmpty) _empty(selected != null),
+        ],
+        if (tab == 1) ...[
+          choices(
+            ['Recebido', 'Anunciado'],
+            pending ? 1 : 0,
+            (i) => pending = i == 1,
           ),
-        ),
-        const SizedBox(height: 16),
-        CntSectionCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SectionHeader(
-                'Matriz histórica',
-                subtitle: 'Ano × mês · intensidade = valor recebido',
-                icon: Icons.grid_on_rounded,
-                color: kGold,
+          if (active == null)
+            _empty(false)
+          else
+            IncomeHeatmap(
+              active,
+              payments,
+              key: ValueKey((y, selected, pending, gross)),
+            ),
+        ],
+        if (tab == 2) ...[
+          const Text(
+            'Média mensal e crescimento YoY · N/D sem janelas fechadas e completas.',
+          ),
+          const Text(
+            'DY e YoC 12M por ativo e carteira · N/D sem série unitária ajustada e denominadores elegíveis.',
+          ),
+          const Text(
+            'Regularidade, sazonalidade, CAGR, renda real e recuperação de capital · N/D sem metodologia validada.',
+          ),
+          for (final asset in assets)
+            Text(
+              '${asset.ticker} · participação ${paid!.derive(a.Metric.share, asset: asset).reason ?? "N/D"}',
+            ),
+        ],
+        if (tab == 4)
+          const CntSectionCard(
+            child: Text(
+              'Estimado · N/D\nCenários conservador, base e otimista sem premissas aprovadas. Anúncios ficam no calendário e não entram nas estimativas.',
+            ),
+          ),
+        if (tab == 3 || tab == 5) ...[
+          if (tab == 3)
+            choices(['Ano inteiro', ...monthsShort], month ?? 0, (i) {
+              month = i == 0 ? null : i;
+              day = null;
+            }),
+          if (tab == 5)
+            TextField(
+              controller: search,
+              onChanged: (s) => setState(() => query = s.trim().toLowerCase()),
+              decoration: const InputDecoration(labelText: 'Ticker ou tipo'),
+            ),
+          choices(
+            ['Todos', 'Recebido', 'Anunciado'],
+            status,
+            (i) => status = i,
+          ),
+          if (tab == 3 && month != null)
+            _Calendar(
+              year: y,
+              month: month!,
+              selected: day,
+              events: {for (final row in rows) DateTime.parse(row.payDate).day},
+              onDay: (v) => setState(() => day = day == v ? null : v),
+            ),
+          const Text(
+            'Registros de origem · valores na moeda original, antes da conciliação',
+          ),
+          if (visible.isEmpty)
+            _empty(
+              status != 0 ||
+                  (tab == 5 && query.isNotEmpty) ||
+                  selected != null ||
+                  (tab == 3 && month != null),
+            ),
+          for (final (i, d) in visible.indexed) ...[
+            if (i == 0 || visible[i - 1].payDate != d.payDate)
+              Text(
+                DateTime.tryParse(d.payDate) == null
+                    ? 'Data inválida · N/D'
+                    : d.payDate,
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-              const SizedBox(height: 12),
-              _matrix(context, st, years),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        CntSectionCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SectionHeader(
-                      'Pagamentos 2026',
-                      subtitle: 'Pago ${brl(paid)} · A receber ${brl(toRecv)}',
-                      icon: Icons.receipt_rounded,
-                      color: kCobalt,
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search_rounded),
-                        hintText: 'Buscar ticker ou tipo',
-                      ),
-                      onChanged: (v) => setState(() => q = v),
-                    ),
-                    const SizedBox(height: 10),
-                    SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: 'todos', label: Text('Todos')),
-                        ButtonSegment(value: 'pago', label: Text('Pago')),
-                        ButtonSegment(
-                          value: 'receber',
-                          label: Text('A receber'),
-                        ),
-                      ],
-                      selected: {status},
-                      onSelectionChanged: (v) =>
-                          setState(() => status = v.first),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${divs.length} pagamentos',
-                      style: TextStyle(fontSize: 11.5, color: p.faint),
-                    ),
-                  ],
-                ),
-              ),
-              if (divs.isEmpty)
-                CntEmptyState(
-                  title: (q.trim().isNotEmpty || status != 'todos')
-                      ? emptyProventosFiltro.title
-                      : emptyProventosVazio.title,
-                  subtitle: (q.trim().isNotEmpty || status != 'todos')
-                      ? emptyProventosFiltro.subtitle
-                      : emptyProventosVazio.subtitle,
-                  icon: Icons.payments_outlined,
-                )
-              else
-                for (final d in divs) ...[
-                  Divider(height: 1, color: p.border),
-                  _DivTile(d),
-                ],
-            ],
-          ),
-        ),
+            _Record(d),
+          ],
+        ],
       ],
     );
   }
@@ -268,7 +340,7 @@ class _ProventosPageState extends State<ProventosPage> {
   Widget _bar(BuildContext context, AppState st, int y, double target) {
     final p = context.cnt;
     final vals = [for (var m = 1; m <= 12; m++) st.monthTotal(y, m)];
-    final maxY = math.max(vals.reduce(math.max), target) * 1.18;
+    final maxY = math.max(1.0, math.max(vals.reduce(math.max), target)) * 1.18;
     return BarChart(
       BarChartData(
         maxY: maxY,
@@ -382,164 +454,101 @@ class _ProventosPageState extends State<ProventosPage> {
             ),
         ],
       ),
-      duration: const Duration(milliseconds: 450),
-    );
-  }
-
-  Widget _matrix(BuildContext context, AppState st, List<int> years) {
-    final p = context.cnt;
-    final mx = st.maxMonth <= 0 ? 1.0 : st.maxMonth;
-    const cw = 50.0, ch = 34.0;
-    Widget cell(
-      String t, {
-      Color? bg,
-      bool bold = false,
-      double w = cw,
-      Color? fg,
-    }) => Container(
-      width: w,
-      height: ch,
-      margin: const EdgeInsets.all(1.5),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Text(
-        t,
-        style: TextStyle(
-          fontSize: 11,
-          fontFeatures: tnum,
-          fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-          color: fg ?? p.text,
-        ),
-      ),
-    );
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              cell('Ano', bold: true, w: 46, fg: p.muted),
-              for (final m in monthsShort) cell(m, bold: true, fg: p.muted),
-              cell('Total', bold: true, w: 72, fg: p.muted),
-            ],
-          ),
-          for (final y in years.reversed)
-            Row(
-              children: [
-                cell('$y', bold: true, w: 46),
-                for (var m = 1; m <= 12; m++)
-                  () {
-                    final v = st.monthTotal(y, m);
-                    final a = v <= 0
-                        ? 0.0
-                        : .18 + .72 * (v / mx).clamp(0.0, 1.0);
-                    final bg = v <= 0
-                        ? p.cardHi
-                        : p.positive.withValues(alpha: a);
-                    return cell(
-                      cellK(v),
-                      bg: bg,
-                      fg: v <= 0 ? p.textSecondary : p.onFill(bg),
-                    );
-                  }(),
-                cell(
-                  brlCompact(st.yearTotal(y)).replaceAll('R\$ ', ''),
-                  bold: true,
-                  w: 72,
-                  bg: p.warning.withValues(alpha: .14),
-                  fg: p.warning,
-                ),
-              ],
-            ),
-          Row(
-            children: [
-              cell('Σ', bold: true, w: 46, fg: p.muted),
-              for (var m = 1; m <= 12; m++) cell('', w: cw),
-              cell(
-                brlCompact(st.divAll).replaceAll('R\$ ', ''),
-                bold: true,
-                w: 72,
-                bg: p.warning.withValues(alpha: .18),
-                fg: p.warning,
-              ),
-            ],
-          ),
-        ],
-      ),
+      duration: Duration.zero,
     );
   }
 }
 
-class _DivTile extends StatelessWidget {
+class _Record extends StatelessWidget {
   final Dividend d;
-  const _DivTile(this.d);
+  const _Record(this.d);
+  @override
+  Widget build(BuildContext context) => CntSectionCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          children: [
+            CntAssetLogo(
+              d.ticker,
+              color: context.cnt.classColor(d.assetClass),
+              size: 32,
+              assetClass: d.assetClass,
+            ),
+            Text(
+              '${d.ticker} · ${d.assetClass} · ${d.typeLabel} · ${d.status}',
+            ),
+          ],
+        ),
+        Text(
+          'Data ex ${d.exDate} · ${d.quantity} × ${d.unitAmount} ${d.currency}',
+        ),
+        Text(
+          'Bruto ${dec(d.grossAmount)} · Líquido ${dec(d.netAmount)} ${d.currency}',
+        ),
+      ],
+    ),
+  );
+}
+
+class _Calendar extends StatelessWidget {
+  final int year, month;
+  final int? selected;
+  final Set<int> events;
+  final ValueChanged<int> onDay;
+  const _Calendar({
+    required this.year,
+    required this.month,
+    required this.selected,
+    required this.events,
+    required this.onDay,
+  });
   @override
   Widget build(BuildContext context) {
-    final p = context.cnt;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(
-        children: [
-          CntAssetLogo(
-            d.ticker,
-            color: context.cnt.classColor(d.assetClass),
-            size: 38,
-            assetClass: d.assetClass,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      d.ticker,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: p.text,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Pill(d.typeLabel, color: kSlate, fontSize: 10),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  'Data com ${dateBr(d.exDate)} · Pagto ${dateBr(d.payDate)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: p.muted,
-                    fontFeatures: tnum,
+    final offset = DateTime.utc(year, month).weekday - 1;
+    final last = DateTime.utc(year, month + 1, 0).day;
+    final size = math.max(48.0, MediaQuery.textScalerOf(context).scale(36));
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: 7 * size,
+        child: Wrap(
+          children: [
+            for (final label in [
+              'Seg',
+              'Ter',
+              'Qua',
+              'Qui',
+              'Sex',
+              'Sáb',
+              'Dom',
+            ])
+              SizedBox(
+                width: size,
+                child: Center(child: Text(label)),
+              ),
+            for (var i = 0; i < offset; i++) SizedBox.square(dimension: size),
+            for (var n = 1; n <= last; n++)
+              SizedBox.square(
+                dimension: size,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    backgroundColor: selected == n
+                        ? Theme.of(context).colorScheme.primaryContainer
+                        : null,
+                  ),
+                  onPressed: () => onDay(n),
+                  child: Text(
+                    '$n${events.contains(n) ? "•" : ""}',
+                    semanticsLabel:
+                        '$n de ${monthsShort[month - 1]}${events.contains(n) ? ", com registros" : ""}',
                   ),
                 ),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                brl(d.netAmount),
-                style: numStyle(context, size: 13.5, w: FontWeight.w800),
               ),
-              const SizedBox(height: 3),
-              Pill(
-                d.paid ? 'Pago' : 'A receber',
-                color: d.paid ? p.positive : p.warning,
-                fontSize: 11,
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

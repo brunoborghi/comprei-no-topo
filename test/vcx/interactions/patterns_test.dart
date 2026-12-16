@@ -42,6 +42,30 @@ Future<void> tap(WidgetTester t, String text) async {
 }
 
 void main() {
+  testWidgets('Foco após Escape e seleção após reflow', (t) async {
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await mount(t, 390, 2, CntTheme.light);
+    await tap(t, 'Mostrar dados');
+    await t.enterText(find.byType(TextField), 'fundos');
+    await tap(t, 'Documentos');
+    final trigger = Focus.of(t.element(find.text('Filtros (0)')));
+    trigger.requestFocus();
+    await t.pumpAndSettle();
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(find.text('Aplicar'), findsOneWidget);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(trigger.hasFocus, isTrue);
+    for (final width in [599, 600, 899, 900, 1023, 1024, 1440, 390]) {
+      t.view.physicalSize = Size(width.toDouble(), 1000);
+      await t.pumpAndSettle();
+      expect(find.text('fundos'), findsOneWidget);
+      expect(find.textContaining('Documentos · 1 mês'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    }
+  });
   testWidgets(
     'Teclado move e redimensiona, Escape descarta e Salvar confirma',
     (t) async {

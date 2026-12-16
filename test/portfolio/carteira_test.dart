@@ -5,11 +5,26 @@ import 'package:comprei_no_topo/pages/carteira.dart';
 import 'package:comprei_no_topo/state.dart';
 import 'package:comprei_no_topo/theme.dart';
 import 'package:comprei_no_topo/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    final plex = FontLoader(CntTheme.fontFamily);
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      plex.addFont(
+        rootBundle.load('assets/fonts/plex/IBMPlexSans-$weight.ttf'),
+      );
+    }
+    await plex.load();
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
   Future<AppState> mount(
     WidgetTester tester, {
@@ -18,10 +33,11 @@ void main() {
     bool empty = false,
     bool dark = false,
     double width = 420,
+    double height = 1800,
     double scale = 1,
   }) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = Size(width, 1800);
+    tester.view.physicalSize = Size(width, height);
     addTearDown(tester.view.reset);
     final state = AppState.preview(
       Snapshot.fromJson({
@@ -57,7 +73,7 @@ void main() {
           home: Scaffold(
             body: MediaQuery(
               data: MediaQueryData(
-                size: Size(width, 1800),
+                size: Size(width, height),
                 textScaler: TextScaler.linear(scale),
               ),
               child: const CarteiraPage(),
@@ -70,12 +86,51 @@ void main() {
     return state;
   }
 
+  for (final width in [420.0, 800.0, 1100.0]) {
+    testWidgets('HFP-03 $width', (tester) async {
+      await mount(
+        tester,
+        width: width,
+        height: 900,
+        dark: width == 800,
+        usdRow: true,
+      );
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile('goldens/portfolio_${width.toInt()}.png'),
+      );
+    });
+  }
+
+  testWidgets('Teclado move foco da busca até o filtro', (tester) async {
+    await mount(tester, usdRow: true);
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(Focus.of(tester.element(find.text('Todas'))).hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate((w) => w is CntAssetLogo && w.ticker == 'TEST'),
+      findsNothing,
+    );
+  });
+
   testWidgets('T01 busca por nome e filtro de classe', (tester) async {
     await mount(tester, usdRow: true, width: 800);
-    expect(find.widgetWithText(TextButton, 'TEST'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is CntAssetLogo && w.ticker == 'TEST'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Ações BR').first);
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextButton, 'TEST'), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is CntAssetLogo && w.ticker == 'TEST'),
+      findsNothing,
+    );
     await tester.enterText(find.byType(TextField), ' sinté ');
     await tester.pump();
     expect(find.text('PETR4'), findsOneWidget);
@@ -162,7 +217,9 @@ void main() {
     await mount(tester, usdRow: true);
     expect(find.textContaining('Cobertura 1/2'), findsOneWidget);
     expect(find.text('Exposição USD · N/D'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'TEST'));
+    await tester.tap(
+      find.byWidgetPredicate((w) => w is CntAssetLogo && w.ticker == 'TEST'),
+    );
     await tester.pumpAndSettle();
     expect(find.text(usd(12)), findsOneWidget);
     expect(find.text(usd(5)), findsOneWidget);

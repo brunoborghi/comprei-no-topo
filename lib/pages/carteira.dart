@@ -165,8 +165,9 @@ class _HoldingsState extends State<_Holdings> {
                 p.name.toUpperCase().contains(query),
           )
           .toList();
-      if (rows.isNotEmpty)
+      if (rows.isNotEmpty) {
         sections.add(_section(st, c, rows, nav.value != null));
+      }
     }
     final empty = assets.isEmpty ? emptyCarteiraVazia : emptyCarteiraBusca;
     return ListView(
@@ -234,7 +235,7 @@ class _HoldingsState extends State<_Holdings> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 Text(
-                  'Cobertura ${nav.coverage.covered}/${nav.coverage.expected} · ${dateBr(nav.period)} · Snapshot',
+                  'Cobertura ${nav.coverage.covered}/${nav.coverage.expected} · Posições do snapshot',
                 ),
                 if (nav.reason != null) Text(nav.reason!),
                 const SizedBox(height: 8),
@@ -291,7 +292,7 @@ class _HoldingsState extends State<_Holdings> {
                           metaOf(c).label,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
-                        Text('Classe · $allocation · $target ideal'),
+                        Text('Classe · $allocation · Meta $target'),
                       ],
                     ),
                   ),
@@ -307,10 +308,10 @@ class _HoldingsState extends State<_Holdings> {
                 builder: (context, box) {
                   final wide =
                       box.maxWidth >= 680 &&
+                      box.maxWidth >= 184 + fields.length * 106 &&
                       MediaQuery.textScalerOf(context).scale(14) <= 18;
                   Widget table() => Table(
                     columnWidths: const {0: FixedColumnWidth(184)},
-                    defaultColumnWidth: const FixedColumnWidth(142),
                     defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                     children: [
                       TableRow(
@@ -332,11 +333,7 @@ class _HoldingsState extends State<_Holdings> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (wide)
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: table(),
-                        ),
+                      if (wide) table(),
                       for (final p in rows) ...[
                         if (!wide) ...[
                           const Divider(),
@@ -412,6 +409,9 @@ class _HoldingsState extends State<_Holdings> {
         Text(
           '${p.name} · ${p.currency}',
           style: Theme.of(context).textTheme.titleMedium,
+        ),
+        Text(
+          'Avaliação em ${dateBr(isoDate(widget.book.context.asOf))} · Snapshot',
         ),
         if (p.institution != null) Text(p.institution!),
         if (p.indexer != null) Text(p.indexer!),

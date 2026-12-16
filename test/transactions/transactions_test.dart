@@ -65,6 +65,53 @@ Future<void> pump(
 }
 
 void main() {
+  testWidgets('Venda excedente, saldo e câmbio ficam fora de aportes', (
+    tester,
+  ) async {
+    final state = AppState.preview(fixture())..fx = 5;
+    await state.setMasked(false);
+    state.addTransaction(
+      const Txn(
+        date: '2026-02-03',
+        ticker: 'TEST3',
+        assetClass: 'acoes_br',
+        type: 'venda',
+        quantity: 4,
+        unitPrice: 12,
+      ),
+    );
+    expect(state.s.positions.single.quantity, 0);
+    state.addTransaction(
+      const Txn(
+        date: '2026-02-04',
+        ticker: 'CDB',
+        assetClass: 'renda_fixa',
+        type: 'compra',
+        quantity: 100,
+        unitPrice: 1,
+      ),
+    );
+    expect(state.s.positions.last.balance, 100);
+    state.addTransaction(
+      const Txn(
+        date: '2026-02-05',
+        ticker: 'ABC',
+        assetClass: 'stocks_eua',
+        type: 'compra',
+        quantity: 2,
+        unitPrice: 3,
+        currency: 'USD',
+      ),
+    );
+    await pump(tester, state, 1440);
+    expect(find.text('Compras ${brlCompact(150)}'), findsOneWidget);
+    expect(find.text('Vendas ${brlCompact(61)}'), findsOneWidget);
+    await tester.tap(find.text(metaOf('stocks_eua').label).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Compras ${brlCompact(30)}'), findsOneWidget);
+    expect(find.text('Fluxos externos · N/D'), findsOneWidget);
+  });
+
   for (final width in [390.0, 800.0, 1440.0]) {
     for (final dark in [false, true]) {
       testWidgets('Operações, cobertura e filtros $width escuro=$dark', (

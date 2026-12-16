@@ -5,7 +5,7 @@ import '../../format.dart';
 import '../../models.dart';
 import '../../widgets.dart';
 
-/// CNT-007 v1 has no external cash-flow records. Never use trades or goals
+/// Analytics v1 has no external cash-flow records. Never use trades or goals
 /// to infer monthly coverage, including in months with no trades.
 class ContributionMatrix extends StatelessWidget {
   const ContributionMatrix({super.key});

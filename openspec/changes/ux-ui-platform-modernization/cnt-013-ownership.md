@@ -1,0 +1,2 @@
+# CNT-013 — Eventos
+Branch codex/cnt-013-events. Exclusivos propostos: lib/pages/eventos.dart, lib/pages/events/, test/events/ e goldens exclusivos. AppState, models, storage, privacy_export, events_projection, notice_router, worker_config, shell, analytics, history, DS, assets, workflows e tasks.md compartilhados somente leitura. Preservar interfaces usadas pelo Dashboard; Focus público, sem payload patrimonial.

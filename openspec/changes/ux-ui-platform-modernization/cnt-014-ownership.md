@@ -1,0 +1,2 @@
+# CNT-014 — Configurações
+Branch codex/cnt-014-settings. Exclusivos propostos: lib/pages/config.dart e lib/pages/config_live.dart, lib/pages/settings/, test/settings/ e goldens exclusivos. AppState, models, storage, privacy_export, events_projection, notice_router, worker_config, shell, analytics, history, DS, assets, workflows e tasks.md compartilhados somente leitura. Preferências, layouts e backup exigem contrato coordenado com 008–011 e 012; bloquear se API ausente.

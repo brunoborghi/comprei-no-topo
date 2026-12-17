@@ -121,7 +121,9 @@ class _Financial extends StatefulWidget {
 
 class _FinancialState extends State<_Financial> {
   String tab = 'Histórico';
-  int months = 0;
+  int? selectedMonths;
+  int get months =>
+      selectedMonths ?? widget.state.preferences.local.window.months ?? 0;
   String? start, end;
   Future<bool> confirm(String title, String text, String action) async =>
       await showDialog<bool>(
@@ -320,7 +322,7 @@ class _FinancialState extends State<_Financial> {
                       }),
                       selected: months == m,
                       onSelected: (_) => setState(() {
-                        months = m;
+                        selectedMonths = m;
                         start = end = null;
                       }),
                     ),

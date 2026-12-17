@@ -13,10 +13,14 @@ import 'issuer_map.dart';
 import 'history/history.dart';
 import 'models.dart';
 import 'notices.dart';
+import 'pages/dashboard/layout.dart';
 import 'privacy.dart';
 import 'quotes.dart';
 import 'storage.dart';
+import 'storage_preferences.dart';
 import 'worker_config.dart';
+
+export 'storage_preferences.dart';
 
 class AporteItem {
   final Position p;
@@ -76,6 +80,7 @@ class AppState extends ChangeNotifier {
   AppState.preview(
     Snapshot snapshot, {
     this.transactionWriter,
+    Map<String, dynamic>? settings,
     ThemeMode mode = ThemeMode.dark,
     History? localHistory,
     DateTime Function()? now,
@@ -90,7 +95,8 @@ class AppState extends ChangeNotifier {
     history = localHistory ?? History();
     _snap = snapshot;
     loading = false;
-    themeMode = mode;
+    _local = LocalPreferences(theme: mode);
+    if (settings != null) _restorePreferences(settings);
     fx = _fxFromSource(snapshot);
     quoteMsg = snapshot.source['kind'] == 'demo'
         ? 'Cotações do snapshot demo'
@@ -112,7 +118,99 @@ class AppState extends ChangeNotifier {
     );
   }
   String? error;
-  ThemeMode themeMode = ThemeMode.system;
+  LocalPreferences _local = const LocalPreferences();
+  ThemeMode get themeMode => _local.theme;
+  Layouts _layouts = const Layouts();
+  EffectivePreferences get preferences =>
+      (local: _local, privacy: privacy, layouts: _layouts);
+  String? preferenceError;
+  // Preserve unreadable/future settings across unrelated portfolio saves.
+  Map<String, dynamic>? _unreadableSettings;
+  bool get canEditPreferences => _unreadableSettings == null;
+
+  void _restorePreferences(Map<String, dynamic> settings) {
+    _unreadableSettings = null;
+    try {
+      _local = LocalPreferences.fromSettings(settings);
+    } catch (_) {
+      _unreadableSettings = {'preferences': settings['preferences']};
+      _local = LocalPreferences.fromSettings({'theme': settings['theme']});
+      preferenceError = 'Preferências incompatíveis. Edição indisponível.';
+    }
+  }
+
+  Future<void>? _layoutRead;
+
+  Future<void> ensureLayouts() => _layoutRead ??= _readLayouts();
+  Future<void> _readLayouts() async {
+    try {
+      _layouts = await Layouts.read();
+    } catch (_) {
+      _layoutRead = null;
+      rethrow;
+    }
+  }
+
+  Future<void> setLayouts(Layouts next) => _enqueuePreference(() async {
+    final checked = Layouts.decode(next.encode());
+    if (checked.active != next.active) {
+      throw ArgumentError('Layout desconhecido');
+    }
+    await _layoutRead;
+    await checked.persist();
+    _layouts = checked;
+    _layoutRead = Future.value();
+  });
+
+  Future<void> updatePreferences(
+    LocalPreferences Function(LocalPreferences) change,
+  ) => _enqueuePreference(() async {
+    if (!canEditPreferences) throw StateError('Preferências incompatíveis');
+    final next = change(_local)..validate();
+    final writer = transactionWriter ?? (_persist ? writeState : null);
+    if (writer != null) {
+      final at = DateTime.now();
+      await writer(_encode(s, at, next));
+      savedAt = at;
+    }
+    _local = next;
+  });
+
+  Future<void> _enqueuePreference(Future<void> Function() commit) {
+    final pending = _writes.then((_) async {
+      if (loading || error != null) throw StateError('Estado indisponível');
+      try {
+        await commit();
+        preferenceError = null;
+      } catch (_) {
+        preferenceError = 'Preferência não salva.';
+        rethrow;
+      } finally {
+        notifyListeners();
+      }
+    });
+    _writes = pending.catchError((Object _) {});
+    return pending;
+  }
+
+  Future<void> resetPreferences(PreferenceScope scope) => switch (scope) {
+    PreferenceScope.privacy => setMasked(true),
+    PreferenceScope.dashboard => setLayouts(const Layouts()),
+    PreferenceScope.appearance => updatePreferences(
+      (p) => p.copyWith(theme: ThemeMode.system, density: Density.standard),
+    ),
+    PreferenceScope.analysis => updatePreferences(
+      (p) => p.copyWith(
+        clearBenchmark: true,
+        window: AnalysisWindow.automatic,
+        income: IncomeBasis.net,
+        matrix: MatrixScale.global,
+      ),
+    ),
+    PreferenceScope.accessibility => updatePreferences(
+      (p) => p.copyWith(reduceMotion: false, textScale: 1),
+    ),
+  };
   double fx = 5.74;
   DateTime? fxAt, quotesAt, savedAt;
   bool refreshing = false;
@@ -168,6 +266,13 @@ class AppState extends ChangeNotifier {
       _privacy = const PrivacyGuard();
       privacyError = 'Preferência indisponível. Máscara ativa.';
     }
+    if (_persist) {
+      try {
+        await ensureLayouts();
+      } catch (_) {
+        preferenceError = 'Não foi possível ler os layouts.';
+      }
+    }
     bench = await Bench.load();
     try {
       final raw = await readState();
@@ -180,11 +285,7 @@ class AppState extends ChangeNotifier {
         final st = (j['settings'] is Map)
             ? Map<String, dynamic>.from(j['settings'])
             : <String, dynamic>{};
-        themeMode = switch (st['theme']) {
-          'light' => ThemeMode.light,
-          'dark' => ThemeMode.dark,
-          _ => ThemeMode.system,
-        };
+        _restorePreferences(st);
         fx = toD(st['fx']) ?? _fxFromSource(_snap!);
         fxAt = _dt(st['fxAt']);
         quotesAt = _dt(st['quotesAt']);
@@ -238,10 +339,18 @@ class AppState extends ChangeNotifier {
   Future<void> _writes = Future.value();
   bool _mutating = false;
 
-  String _encode(Snapshot snapshot, DateTime at) => jsonEncode({
+  String _encode(
+    Snapshot snapshot,
+    DateTime at, [
+    LocalPreferences? candidate,
+  ]) => jsonEncode({
     'version': 1,
     'settings': {
-      'theme': themeMode.name,
+      'theme': (candidate ?? _local).theme.name,
+      if (_unreadableSettings case final raw?)
+        ...raw
+      else
+        'preferences': (candidate ?? _local).toJson(),
       'fx': fx,
       'fxAt': fxAt?.toIso8601String(),
       'quotesAt': quotesAt?.toIso8601String(),
@@ -882,8 +991,11 @@ class AppState extends ChangeNotifier {
   }
 
   void setTheme(ThemeMode m) {
-    themeMode = m;
-    _changed();
+    unawaited(
+      updatePreferences((p) => p.copyWith(theme: m)).catchError((Object _) {
+        // Legacy callbacks return void. The observable error is set by the queue.
+      }),
+    );
   }
 
   void updateGoals({

@@ -41,15 +41,37 @@ class _CompreiAppState extends State<CompreiApp> {
   @override
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
+    final prefs = st.preferences.local;
+    ThemeData themed(CntTheme colors) {
+      final base = buildTheme(colors);
+      return prefs.density == Density.compact
+          ? base.copyWith(visualDensity: VisualDensity.compact)
+          : base;
+    }
+
     return MaterialApp(
       // Drop the navigator, overlays and transient messages on privacy changes.
       key: ValueKey((st.loading, st.privacy.masked)),
-      themeAnimationDuration: CntTheme.transition(context),
+      themeAnimationDuration: prefs.reduceMotion
+          ? Duration.zero
+          : CntTheme.transition(context),
       title: 'Comprei no Topo',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(CntTheme.light),
-      darkTheme: buildTheme(CntTheme.dark),
+      theme: themed(CntTheme.light),
+      darkTheme: themed(CntTheme.dark),
       themeMode: st.themeMode,
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(
+            disableAnimations: media.disableAnimations || prefs.reduceMotion,
+            textScaler: prefs.textScale == 1
+                ? media.textScaler
+                : media.textScaler.clamp(minScaleFactor: prefs.textScale),
+          ),
+          child: child!,
+        );
+      },
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR'), Locale('en', 'US')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

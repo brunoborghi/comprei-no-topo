@@ -57,21 +57,25 @@ class _Dashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<_Dashboard> {
-  Layouts layouts = const Layouts();
+  late AppState owner;
+  Layouts get layouts => owner.preferences.layouts;
+  AppState? previous;
   bool busy = true;
   String? warning;
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    owner = AppScope.of(context);
+    if (previous == owner) return;
+    previous = owner;
     load();
   }
 
   Future<void> load() async {
     try {
-      final saved = await Layouts.read();
+      await owner.ensureLayouts();
       if (mounted) {
         setState(() {
-          layouts = saved;
           busy = false;
           warning = null;
         });
@@ -84,10 +88,9 @@ class _DashboardState extends State<_Dashboard> {
   Future<void> commit(Layouts next) async {
     setState(() => busy = true);
     try {
-      await next.persist();
+      await owner.setLayouts(next);
       if (mounted) {
         setState(() {
-          layouts = next;
           warning = null;
         });
       }
@@ -368,7 +371,12 @@ class _DashboardState extends State<_Dashboard> {
             const Text('N/D · Série insuficiente.')
           else ...[
             Text('${b.months.first} – ${b.months.last}'),
-            for (final k in b.series.keys)
+            for (final k in <String>{
+              if (st.preferences.local.benchmark case final index?
+                  when b.series.containsKey(index.name.toUpperCase()))
+                index.name.toUpperCase(),
+              ...b.series.keys,
+            })
               Text('$k · ${pct(b.ret(k, 0, b.length - 1), d: 2)}'),
             if (MediaQuery.textScalerOf(context).scale(16) <= 18)
               const RentabCard(),

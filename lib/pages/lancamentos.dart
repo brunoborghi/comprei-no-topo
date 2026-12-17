@@ -6,6 +6,8 @@ import '../models.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'transactions/history_review.dart';
+import 'transactions/ledger.dart';
 
 class LancamentosPage extends StatefulWidget {
   const LancamentosPage({super.key});
@@ -23,9 +25,40 @@ class _LancamentosPageState extends State<LancamentosPage> {
   @override
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
+    return st.privacy.present<Widget>(
+      neutral: Scaffold(
+        body: ListView(
+          children: [
+            const ListTile(
+              leading: Icon(Icons.lock_outline),
+              title: Text('Lançamentos protegidos'),
+              subtitle: Text('Desative a máscara para consultar os registros.'),
+            ),
+            TextField(
+              decoration: const InputDecoration(labelText: 'Buscar por ticker'),
+              onChanged: (value) => setState(() => q = value),
+            ),
+            CntEmptyState(
+              title: _filtered
+                  ? emptyLancamentosFiltro.title
+                  : emptyLancamentosVazio.title,
+              subtitle: _filtered
+                  ? emptyLancamentosFiltro.subtitle
+                  : emptyLancamentosVazio.subtitle,
+              icon: Icons.lock_outline,
+            ),
+          ],
+        ),
+      ),
+      financial: () => _ledger(st, context),
+    );
+  }
+
+  Widget _ledger(AppState st, BuildContext context) {
     final p = context.cnt;
     final query = q.trim().toUpperCase();
     final list = st.txnsDesc
+        .where((t) => t.type == 'compra' || t.type == 'venda')
         .where(
           (t) =>
               query.isEmpty ||
@@ -47,131 +80,168 @@ class _LancamentosPageState extends State<LancamentosPage> {
         label: const Text('Novo Lançamento'),
         onPressed: () => showNovoLancamento(context),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              cntGutter(context),
-              cntWide(context) ? 24 : 12,
-              cntGutter(context),
-              0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Lançamentos',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: p.text,
-                  ),
-                ),
-                Text(
-                  '${qty(st.s.transactions.length)} transações · histórico completo',
-                  style: TextStyle(fontSize: 12.5, color: p.muted),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search_rounded),
-                    hintText: 'Buscar por ticker (ex.: GOLL4)',
-                  ),
-                  onChanged: (v) => setState(() => q = v),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 38,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                cntGutter(context),
+                cntWide(context) ? 24 : 12,
+                cntGutter(context),
+                0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      _chip(null, 'Todas', context.cnt.textSecondary),
-                      for (final c in st.classes)
-                        _chip(c, metaOf(c).label, context.cnt.classColor(c)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: SegmentedButton<String>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: 'todos', label: Text('Todos')),
-                      ButtonSegment(value: 'compra', label: Text('Compras')),
-                      ButtonSegment(value: 'venda', label: Text('Vendas')),
-                    ],
-                    selected: {type},
-                    onSelectionChanged: (v) => setState(() => type = v.first),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    Text(
-                      '${qty(list.length)} resultados',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: p.muted,
-                        fontWeight: FontWeight.w600,
+                      Text(
+                        'Lançamentos',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          color: p.text,
+                        ),
                       ),
+                      TextButton.icon(
+                        onPressed: () => reviewHistory(context),
+                        icon: const Icon(Icons.upload_file),
+                        label: const Text('Importar histórico'),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    'Operações internas · totais em BRL com câmbio atual',
+                    style: TextStyle(fontSize: 12.5, color: p.muted),
+                  ),
+                  const SizedBox(height: 12),
+                  const ContributionMatrix(),
+                  TextField(
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search_rounded),
+                      hintText: 'Buscar por ticker ou observação',
                     ),
-                    Wrap(
-                      spacing: 8,
+                    onChanged: (v) => setState(() => q = v),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 48,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
                       children: [
-                        Text(
-                          '+${brlCompact(buys)}',
-                          style: numStyle(
-                            context,
-                            size: 12,
-                            color: context.cnt.positive,
-                          ),
-                        ),
-                        Text(
-                          '−${brlCompact(sells)}',
-                          style: numStyle(
-                            context,
-                            size: 12,
-                            color: context.cnt.negative,
-                          ),
-                        ),
+                        _chip(null, 'Todas', context.cnt.textSecondary),
+                        for (final c in st.classes)
+                          _chip(c, metaOf(c).label, context.cnt.classColor(c)),
                       ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-              ],
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: 'todos', label: Text('Todos')),
+                        ButtonSegment(value: 'compra', label: Text('Compras')),
+                        ButtonSegment(value: 'venda', label: Text('Vendas')),
+                      ],
+                      selected: {type},
+                      onSelectionChanged: (v) => setState(() => type = v.first),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        '${qty(list.length)} resultados',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: p.muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          Text(
+                            'Compras ${brlCompact(buys)}',
+                            style: numStyle(
+                              context,
+                              size: 12,
+                              color: context.cnt.positive,
+                            ),
+                          ),
+                          Text(
+                            'Vendas ${brlCompact(sells)}',
+                            style: numStyle(
+                              context,
+                              size: 12,
+                              color: context.cnt.negative,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ),
             ),
           ),
-          Expanded(
-            child: list.isEmpty
-                ? Center(
-                    child: CntEmptyState(
-                      title: _filtered
-                          ? emptyLancamentosFiltro.title
-                          : emptyLancamentosVazio.title,
-                      subtitle: _filtered
-                          ? emptyLancamentosFiltro.subtitle
-                          : emptyLancamentosVazio.subtitle,
-                      icon: Icons.receipt_long_outlined,
-                    ),
-                  )
-                : ListView.separated(
-                    padding: EdgeInsets.fromLTRB(
-                      cntGutter(context) - 16,
-                      0,
-                      cntGutter(context) - 16,
-                      96,
-                    ),
-                    itemCount: list.length,
-                    separatorBuilder: (_, _) =>
-                        Divider(height: 1, indent: 64, color: p.border),
-                    itemBuilder: (_, i) => TxnTile(list[i]),
-                  ),
-          ),
+          if (list.isEmpty)
+            SliverToBoxAdapter(
+              child: CntEmptyState(
+                title: _filtered
+                    ? emptyLancamentosFiltro.title
+                    : emptyLancamentosVazio.title,
+                subtitle: _filtered
+                    ? emptyLancamentosFiltro.subtitle
+                    : emptyLancamentosVazio.subtitle,
+                icon: Icons.receipt_long_outlined,
+              ),
+            )
+          else ...[
+            if (MediaQuery.sizeOf(context).width >= 1024)
+              const SliverToBoxAdapter(child: TradeRow()),
+            SliverList.builder(
+              itemCount: list.length,
+              itemBuilder: (_, i) {
+                final t = list[i];
+                if (MediaQuery.sizeOf(context).width >= 1024) {
+                  return TradeRow(trade: t);
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (i == 0 || list[i - 1].date != t.date)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          cntGutter(context),
+                          12,
+                          0,
+                          0,
+                        ),
+                        child: Text(
+                          dateBr(t.date),
+                          style: TextStyle(
+                            color: p.muted,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    TxnTile(t),
+                    Divider(height: 1, indent: 64, color: p.border),
+                  ],
+                );
+              },
+            ),
+          ],
+          const SliverToBoxAdapter(child: SizedBox(height: 112)),
         ],
       ),
     );
@@ -199,6 +269,15 @@ class _LancamentosPageState extends State<LancamentosPage> {
 }
 
 void showNovoLancamento(BuildContext context) {
+  if (AppScope.of(context).privacy.masked) return;
+  if (MediaQuery.sizeOf(context).width >= 600) {
+    showDialog<void>(
+      context: context,
+      builder: (_) =>
+          const Dialog(child: SizedBox(width: 520, child: _NovoForm())),
+    );
+    return;
+  }
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -401,16 +480,18 @@ class _NovoFormState extends State<_NovoForm> {
             child: Row(
               children: [
                 Text('Total', style: TextStyle(color: p.muted)),
-                const Spacer(),
-                Text(
-                  money(total, currency),
-                  style: numStyle(
-                    context,
-                    size: 18,
-                    w: FontWeight.w800,
-                    color: type == 'compra'
-                        ? context.cnt.positive
-                        : context.cnt.negative,
+                Expanded(
+                  child: Text(
+                    total.isFinite ? money(total, currency) : 'N/D',
+                    textAlign: TextAlign.end,
+                    style: numStyle(
+                      context,
+                      size: 18,
+                      w: FontWeight.w800,
+                      color: type == 'compra'
+                          ? context.cnt.positive
+                          : context.cnt.negative,
+                    ),
                   ),
                 ),
               ],
@@ -439,15 +520,21 @@ class _NovoFormState extends State<_NovoForm> {
             onPressed: () {
               final t = ticker.text.trim().toUpperCase();
               if (t.isEmpty) return setState(() => err = 'Informe o ticker.');
-              if (q <= 0) {
+              if (!q.isFinite || q <= 0) {
                 return setState(
                   () => err = balance
                       ? 'Informe o valor.'
                       : 'Informe a quantidade.',
                 );
               }
-              if (pr <= 0) {
+              if (!total.isFinite || pr <= 0) {
                 return setState(() => err = 'Informe o preço unitário.');
+              }
+              final existing = st.classOfTicker(t);
+              if (existing != null && existing != cls) {
+                return setState(
+                  () => err = 'Confira a classe do ativo existente.',
+                );
               }
               st.addTransaction(
                 Txn(

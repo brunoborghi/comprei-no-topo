@@ -492,8 +492,9 @@ class Snapshot {
       }
       if (!t.legacy) {
         t.validate();
-        if (rows.any(t.sameMovement))
+        if (rows.any(t.sameMovement)) {
           throw const FormatException('Movimentação duplicada.');
+        }
       }
       rows.add(t);
     }

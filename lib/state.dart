@@ -173,9 +173,7 @@ class AppState extends ChangeNotifier {
       final raw = await readState();
       if (raw != null) {
         final j = jsonDecode(raw) as Map<String, dynamic>;
-        _snap = Snapshot.fromJson(
-          Map<String, dynamic>.from(j['snapshot'] as Map),
-        );
+        _snap = _readPortfolio(Map<String, dynamic>.from(j['snapshot'] as Map));
         if ((j['snapshot'] as Map)['txnVersion'] == null && _persist) {
           await backupLegacyState(raw);
         }
@@ -578,6 +576,37 @@ class AppState extends ChangeNotifier {
     _changed(persist: false);
   }
 
+  Snapshot _readPortfolio(Map<String, dynamic> json) {
+    final snapshot = Snapshot.fromJson(json);
+    if (snapshot.opening.isEmpty) return snapshot;
+    final check = Snapshot.fromJson(snapshot.toJson());
+    for (final ticker in snapshot.opening.keys) {
+      final live = snapshot.positions
+          .where((p) => p.ticker == ticker)
+          .singleOrNull;
+      final base = snapshot.opening[ticker];
+      if (live == null ||
+          (base != null &&
+              (base.ticker != ticker ||
+                  base.currency != live.currency ||
+                  base.assetClass != live.assetClass))) {
+        throw const FormatException('Posição inicial incompatível.');
+      }
+      // The original addTransaction API floors oversales at zero.
+      _replay(check, ticker, true);
+      final rebuilt = check.positions
+          .where((p) => p.ticker == ticker)
+          .singleOrNull;
+      if (rebuilt == null ||
+          rebuilt.quantity != live.quantity ||
+          rebuilt.balance != live.balance ||
+          rebuilt.averagePrice != live.averagePrice) {
+        throw const FormatException('Posição divergente do histórico.');
+      }
+    }
+    return snapshot;
+  }
+
   void _replay(Snapshot draft, String ticker, bool compatibility) {
     final matches = draft.positions.where((p) => p.ticker == ticker);
     final live = matches.isEmpty ? null : matches.single;
@@ -769,7 +798,7 @@ class AppState extends ChangeNotifier {
     if (_mutating) throw StateError("Gravação em curso.");
     final j = jsonDecode(raw);
     if (j is! Map) throw const FormatException('O JSON precisa ser um objeto.');
-    final sn = Snapshot.fromJson(Map<String, dynamic>.from(j));
+    final sn = _readPortfolio(Map<String, dynamic>.from(j));
     _snap = sn;
     fx = _fxFromSource(sn);
     quotesAt = null;

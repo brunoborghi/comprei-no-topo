@@ -229,6 +229,9 @@ void main() {
     final rows = raw['transactions'] as List;
     rows.add({...rows.single as Map, 'id': 'outro'});
     expect(() => s.importJson(jsonEncode(raw)), throwsFormatException);
+    rows.removeLast();
+    raw['positions'][0]['quantity'] = 100;
+    expect(() => s.importJson(jsonEncode(raw)), throwsFormatException);
     expect(s.exportJson(), before);
   });
 }

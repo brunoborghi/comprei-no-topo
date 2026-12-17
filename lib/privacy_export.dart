@@ -17,6 +17,8 @@ import 'state.dart';
 enum Disclosure {
   snapshot('Salvar backup JSON da carteira'),
   copy('Copiar JSON da carteira'),
+  backup('Salvar backup completo versionado'),
+  copyBackup('Copiar backup completo versionado'),
   history('Salvar backup JSON do histórico'),
   pdf('Salvar PDF real do histórico'),
   csv('Salvar CSV real do histórico');
@@ -48,9 +50,17 @@ Future<void> disclose(
       message('JSON copiado.');
       return;
     }
+    if (operation == Disclosure.copyBackup) {
+      await Clipboard.setData(ClipboardData(text: st.exportBackupJson()));
+      message('Backup copiado.');
+      return;
+    }
     final h = st.history;
-    final snapshot = operation == Disclosure.snapshot;
-    if (!snapshot &&
+    final needsHistory =
+        operation == Disclosure.pdf ||
+        operation == Disclosure.csv ||
+        operation == Disclosure.history;
+    if (needsHistory &&
         (!h.ready || h.busy || h.records.isEmpty || st.refreshing)) {
       message('Histórico indisponível.');
       return;
@@ -63,10 +73,16 @@ Future<void> disclose(
       Disclosure.csv => ('zip', csvArchive(h.records, st.bench)),
       Disclosure.history => ('json', utf8.encode(h.backup())),
       Disclosure.snapshot => ('json', utf8.encode(st.exportJson())),
-      Disclosure.copy => throw StateError('Destino inválido'),
+      Disclosure.backup => ('json', utf8.encode(st.exportBackupJson())),
+      Disclosure.copy ||
+      Disclosure.copyBackup => throw StateError('Destino inválido'),
     };
     if (!context.mounted) return;
-    final prefix = snapshot ? 'comprei-no-topo' : 'historico';
+    final prefix = switch (operation) {
+      Disclosure.snapshot => 'comprei-no-topo',
+      Disclosure.backup => 'comprei-no-topo-backup',
+      _ => 'historico',
+    };
     final uri = await FilePicker.saveFile(
       fileName: '$prefix-${isoDate(DateTime.now())}.$ext',
       bytes: bytes,
@@ -79,6 +95,8 @@ Future<void> disclose(
     message('Não foi possível concluir a exportação.');
     if (operation == Disclosure.snapshot && context.mounted) {
       await disclose(context, Disclosure.copy);
+    } else if (operation == Disclosure.backup && context.mounted) {
+      await disclose(context, Disclosure.copyBackup);
     }
   }
 }

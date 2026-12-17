@@ -17,9 +17,11 @@ import 'pages/dashboard/layout.dart';
 import 'privacy.dart';
 import 'quotes.dart';
 import 'storage.dart';
+import 'storage_lifecycle.dart';
 import 'storage_preferences.dart';
 import 'worker_config.dart';
 
+export 'storage_lifecycle.dart';
 export 'storage_preferences.dart';
 
 class AporteItem {
@@ -36,6 +38,8 @@ class AppState extends ChangeNotifier {
   Bench? bench;
   Snapshot get s => _snap!;
   bool loading = true;
+  int _revision = 0;
+  int get dataRevision => _revision;
   PrivacyGuard _privacy = const PrivacyGuard();
   bool changingPrivacy = false;
   String? privacyError;
@@ -69,6 +73,7 @@ class AppState extends ChangeNotifier {
   // ignore: prefer_initializing_formals
   AppState({bool persist = true})
     : transactionWriter = null,
+      layoutsWriter = null,
       _persist = persist {
     history = History();
     feed = FeedController(persist: persist);
@@ -80,6 +85,7 @@ class AppState extends ChangeNotifier {
   AppState.preview(
     Snapshot snapshot, {
     this.transactionWriter,
+    this.layoutsWriter,
     Map<String, dynamic>? settings,
     ThemeMode mode = ThemeMode.dark,
     History? localHistory,
@@ -160,10 +166,14 @@ class AppState extends ChangeNotifier {
       throw ArgumentError('Layout desconhecido');
     }
     await _layoutRead;
-    await checked.persist();
+    await _persistLayouts(checked);
     _layouts = checked;
     _layoutRead = Future.value();
+    _revision++;
   }
+
+  Future<void> _persistLayouts(Layouts value) =>
+      layoutsWriter != null ? layoutsWriter!(value) : value.persist();
 
   Future<void> updatePreferences(
     LocalPreferences Function(LocalPreferences) change,
@@ -177,6 +187,7 @@ class AppState extends ChangeNotifier {
       savedAt = at;
     }
     _local = next;
+    _revision++;
   });
 
   Future<void> _enqueuePreference(Future<void> Function() commit) {
@@ -242,6 +253,7 @@ class AppState extends ChangeNotifier {
       _memo.putIfAbsent(k, f) as T;
 
   void _changed({bool persist = true}) {
+    _revision++;
     _memo.clear();
     notifyListeners();
     if (persist) unawaited(save());
@@ -350,6 +362,7 @@ class AppState extends ChangeNotifier {
   }
 
   final Future<void> Function(String)? transactionWriter;
+  final Future<void> Function(Layouts)? layoutsWriter;
   Future<void> _writes = Future.value();
   bool _mutating = false;
 
@@ -357,12 +370,13 @@ class AppState extends ChangeNotifier {
     Snapshot snapshot,
     DateTime at, [
     LocalPreferences? candidate,
+    bool clearUnreadable = false,
   ]) => jsonEncode({
     'version': 1,
     'settings': {
       'theme': (candidate ?? _local).theme.name,
-      if (_unreadableSettings case final raw?)
-        ...raw
+      if (!clearUnreadable && _unreadableSettings != null)
+        ..._unreadableSettings!
       else
         'preferences': (candidate ?? _local).toJson(),
       'fx': fx,
@@ -916,6 +930,209 @@ class AppState extends ChangeNotifier {
 
   // ---------- Backup ----------
   String exportJson() => const JsonEncoder.withIndent('  ').convert(s.toJson());
+
+  String exportBackupJson({DateTime? exportedAt}) {
+    if (loading || error != null || _snap == null) {
+      throw StateError('Carteira indisponível.');
+    }
+    return encodeVersionedBackup(
+      snapshot: s,
+      layouts: _layouts,
+      preferences: canEditPreferences ? _local : null,
+      historyBackupJson: history.ready ? history.backup() : null,
+      exportedAt: exportedAt,
+    );
+  }
+
+  DataImportPreview previewDataImport(String raw, DataImportMode mode) {
+    if (loading || error != null || _snap == null) {
+      throw StateError('Carteira indisponível.');
+    }
+    return buildDataImportPreview(
+      raw: raw,
+      mode: mode,
+      currentSnapshot: s,
+      history: history,
+      privacy: privacy,
+      stateRevision: _revision,
+      readPortfolio: _readPortfolio,
+    );
+  }
+
+  Future<DataImportResult> commitDataImport(
+    DataImportPreview preview, {
+    required bool confirmed,
+    String? expectedDigest,
+  }) async {
+    if (!confirmed) {
+      throw StateError('Confirmação explícita obrigatória.');
+    }
+    if (expectedDigest != null && expectedDigest != preview.contentDigest) {
+      throw StateError('Conteúdo divergente da prévia.');
+    }
+    if (!preview.valid) {
+      throw StateError('Prévia inválida.');
+    }
+    final plan = planForPreview(preview);
+    if (plan == null) {
+      throw StateError('Prévia sem plano válido.');
+    }
+    if (_mutating || refreshing || loading || error != null || _snap == null) {
+      throw StateError('Carteira indisponível.');
+    }
+    _mutating = true;
+    try {
+      late DataImportResult result;
+      final pending = _writes.then((_) async {
+        if (loading || error != null || refreshing || _snap == null) {
+          throw StateError('Carteira indisponível.');
+        }
+        final currentHistoryFp = history.ready
+            ? contentDigestOf(history.backup())
+            : null;
+        if (preview.stateRevision != _revision ||
+            plan.historyFingerprint != currentHistoryFp) {
+          throw StateError('Revisão obsoleta. Refaça a prévia.');
+        }
+
+        if (preview.mode == DataImportMode.mergeHistory) {
+          final hp = plan.historyPreview;
+          if (hp == null || !history.ready || history.busy) {
+            throw StateError('Histórico local indisponível.');
+          }
+          await history.restore(hp);
+          if (!history.status.startsWith('Adicionadas:')) {
+            throw StateError(history.status);
+          }
+          _revision++;
+          notifyListeners();
+          result = DataImportResult(
+            mode: preview.mode,
+            revision: _revision,
+            addedHistory: hp.add.length,
+            duplicateHistory: hp.same.length,
+            conflictHistory: hp.conflict.length,
+            policies: preview.policies,
+            summary: preview.summaryFor(privacy),
+          );
+          return;
+        }
+
+        if (plan.historyPreview != null && (!history.ready || history.busy)) {
+          throw StateError('Histórico local indisponível.');
+        }
+
+        final nextSnap = _readPortfolio(
+          Map<String, dynamic>.from(plan.snapshotJson!),
+        );
+        final nextLocal = plan.preferences ?? _local;
+        final nextLayouts = plan.layouts;
+        final at = DateTime.now();
+        final nextFx = _fxFromSource(nextSnap);
+        final nextOrigin = preview.mode == DataImportMode.restoreBackup
+            ? 'Backup restaurado em ${hhmm(at)}'
+            : 'JSON importado em ${hhmm(at)}';
+        final nextQuoteMsg = preview.mode == DataImportMode.restoreBackup
+            ? 'Cotações do backup restaurado'
+            : 'Cotações do snapshot importado';
+
+        final writer = transactionWriter ?? (_persist ? writeState : null);
+        final prevStateEncoded = writer != null
+            ? _encode(s, savedAt ?? at, _local)
+            : null;
+        final prevLayouts = _layouts;
+        var stateWritten = false;
+        var layoutsWritten = false;
+
+        try {
+          if (writer != null) {
+            final encoded = jsonEncode({
+              'version': 1,
+              'settings': {
+                'theme': nextLocal.theme.name,
+                if (plan.preferences == null && _unreadableSettings != null)
+                  ..._unreadableSettings!
+                else
+                  'preferences': nextLocal.toJson(),
+                'fx': nextFx,
+                'fxAt': fxAt?.toIso8601String(),
+                'quotesAt': null,
+                'savedAt': at.toIso8601String(),
+                'origin': nextOrigin,
+                if (workerToken.isNotEmpty) 'workerToken': workerToken,
+                'notices': noticePrefs.toJson(),
+              },
+              'snapshot': nextSnap.toJson(),
+            });
+            await writer(encoded);
+            stateWritten = true;
+          }
+
+          if (nextLayouts != null) {
+            await _layoutRead;
+            await _persistLayouts(nextLayouts);
+            layoutsWritten = true;
+          }
+
+          if (plan.historyPreview != null) {
+            await history.restore(plan.historyPreview!);
+            if (!history.status.startsWith('Adicionadas:')) {
+              throw StateError(history.status);
+            }
+          }
+        } catch (_) {
+          if (layoutsWritten) {
+            try {
+              await _persistLayouts(prevLayouts);
+            } catch (_) {}
+          }
+          if (stateWritten && writer != null && prevStateEncoded != null) {
+            try {
+              await writer(prevStateEncoded);
+            } catch (_) {}
+          }
+          rethrow;
+        }
+
+        _snap = nextSnap;
+        if (plan.preferences != null) {
+          _local = plan.preferences!;
+          _unreadableSettings = null;
+          preferenceError = null;
+        }
+        if (nextLayouts != null) {
+          _layouts = nextLayouts;
+          _layoutRead = Future.value();
+        }
+        fx = nextFx;
+        quotesAt = null;
+        quoteMsg = nextQuoteMsg;
+        origin = nextOrigin;
+        if (writer != null) savedAt = at;
+        feed.dropAndReload(nextSnap);
+        clearNoticeKeys();
+        _revision++;
+        _memo.clear();
+        notifyListeners();
+
+        final hp = plan.historyPreview;
+        result = DataImportResult(
+          mode: preview.mode,
+          revision: _revision,
+          addedHistory: hp?.add.length ?? 0,
+          duplicateHistory: hp?.same.length ?? preview.duplicates,
+          conflictHistory: hp?.conflict.length ?? preview.conflicts,
+          policies: preview.policies,
+          summary: preview.summaryFor(privacy),
+        );
+      });
+      _writes = pending.catchError((Object _) {});
+      await pending;
+      return result;
+    } finally {
+      _mutating = false;
+    }
+  }
 
   String importJson(String raw) {
     if (_mutating) throw StateError("Gravação em curso.");

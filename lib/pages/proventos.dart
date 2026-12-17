@@ -92,7 +92,11 @@ class _IncomeState extends State<_Income> {
   int tab = 0;
   int? year;
   String? group;
-  bool gross = false, pending = false;
+  bool pending = false;
+  bool? grossOverride;
+  bool get gross =>
+      grossOverride ??
+      (widget.state.preferences.local.income == IncomeBasis.gross);
   String query = '';
   int status = 0;
   int? month;
@@ -189,7 +193,11 @@ class _IncomeState extends State<_Income> {
           (i) => group = i == 0 ? null : groups[i - 1],
         ),
         if (tab < 3)
-          choices(['Líquido', 'Bruto'], gross ? 1 : 0, (i) => gross = i == 1),
+          choices(
+            ['Líquido', 'Bruto'],
+            gross ? 1 : 0,
+            (i) => grossOverride = i == 1,
+          ),
         Text(
           'Snapshot local · corte ${cut.asOf.toIso8601String().substring(0, 10)} · pagamento em $y',
         ),
@@ -263,7 +271,14 @@ class _IncomeState extends State<_Income> {
             IncomeHeatmap(
               active,
               payments,
-              key: ValueKey((y, selected, pending, gross)),
+              byRow: st.preferences.local.matrix == MatrixScale.row,
+              key: ValueKey((
+                y,
+                selected,
+                pending,
+                gross,
+                st.preferences.local.matrix,
+              )),
             ),
         ],
         if (tab == 2) ...[

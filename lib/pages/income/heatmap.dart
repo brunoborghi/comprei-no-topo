@@ -30,13 +30,20 @@ int? band(Amount? value, Amount max) {
 class IncomeHeatmap extends StatefulWidget {
   final IncomeMatrix matrix;
   final List<Payment> payments;
-  const IncomeHeatmap(this.matrix, this.payments, {super.key});
+  final bool byRow;
+  const IncomeHeatmap(
+    this.matrix,
+    this.payments, {
+    super.key,
+    this.byRow = false,
+  });
   @override
   State<IncomeHeatmap> createState() => _IncomeHeatmapState();
 }
 
 class _IncomeHeatmapState extends State<IncomeHeatmap> {
-  bool local = false, byClass = false;
+  late bool local = widget.byRow;
+  bool byClass = false;
   (String, DateTime)? selected;
   @override
   Widget build(BuildContext context) {

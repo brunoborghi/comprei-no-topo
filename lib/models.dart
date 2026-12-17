@@ -226,49 +226,131 @@ class Position {
   }
 }
 
+enum TxnKind { compra, venda, aporte, retirada, renda, custo }
+
 class Txn {
-  final String date, ticker, assetClass, type, currency;
-  final double quantity, unitPrice;
-  final double? totalAmount;
+  final String date, ticker, assetClass, type, currency, id;
+  final double? units, price, totalAmount, fees, taxes, usdBrl;
   final String? source, notes;
+  final bool legacy;
   const Txn({
     required this.date,
-    required this.ticker,
-    required this.assetClass,
     required this.type,
-    required this.quantity,
-    required this.unitPrice,
+    this.id = '',
+    this.ticker = '',
+    this.assetClass = '',
+    double? quantity,
+    double? unitPrice,
     this.totalAmount,
     this.currency = 'BRL',
     this.source,
     this.notes,
-  });
+    this.fees,
+    this.taxes,
+    this.usdBrl,
+    this.legacy = false,
+  }) : units = quantity,
+       price = unitPrice;
+
   factory Txn.fromJson(Map<String, dynamic> j) => Txn(
+    id: j['id'] as String? ?? '',
+    legacy: j['legacy'] == true,
     date: (j['date'] ?? '').toString(),
     ticker: (j['ticker'] ?? '').toString(),
     assetClass: (j['assetClass'] ?? '').toString(),
-    type: (j['type'] ?? 'compra').toString().toLowerCase(),
-    quantity: toD(j['quantity']) ?? 0,
-    unitPrice: toD(j['unitPrice']) ?? 0,
+    type: (j['type'] ?? '').toString().toLowerCase(),
+    quantity: toD(j['quantity']),
+    unitPrice: toD(j['unitPrice']),
     totalAmount: toD(j['totalAmount']),
-    currency: (j['currency'] ?? 'BRL').toString(),
+    fees: toD(j['fees']),
+    taxes: toD(j['taxes']),
+    usdBrl: toD(j['usdBrl']),
+    currency: (j['currency'] ?? '').toString(),
     source: j['source']?.toString(),
     notes: j['notes']?.toString(),
   );
   Map<String, dynamic> toJson() => {
+    'id': id,
+    'legacy': legacy,
     'date': date,
     'ticker': ticker,
     'assetClass': assetClass,
     'type': type,
-    'quantity': quantity,
-    'unitPrice': unitPrice,
+    'quantity': units,
+    'unitPrice': price,
     'totalAmount': totalAmount,
     'currency': currency,
     'source': source,
     'notes': notes,
+    'fees': fees,
+    'taxes': taxes,
+    'usdBrl': usdBrl,
   };
+
+  // Compatibility for the trade-only widgets.
+  double get quantity => units ?? 0;
+  double get unitPrice => price ?? 0;
   bool get isBuy => type == 'compra';
+  bool get isTrade => isBuy || type == 'venda';
   double get total => totalAmount ?? quantity * unitPrice;
+  bool get costsKnown => fees != null && taxes != null;
+  bool get external => !legacy && (type == 'aporte' || type == 'retirada');
+  double? get externalBrl {
+    if (!external || totalAmount == null) return null;
+    final rate = currency == 'BRL'
+        ? 1.0
+        : currency == 'USD'
+        ? usdBrl
+        : null;
+    if (rate == null || rate <= 0 || !rate.isFinite) return null;
+    return (type == 'aporte' ? 1 : -1) * totalAmount! * rate;
+  }
+
+  bool sameMovement(Txn other) =>
+      date == other.date &&
+      ticker == other.ticker &&
+      type == other.type &&
+      currency == other.currency &&
+      units == other.units &&
+      price == other.price &&
+      total == other.total;
+
+  bool overlapsDividend(Iterable<Dividend> dividends) =>
+      type == 'renda' &&
+      dividends.any(
+        (d) =>
+            d.payDate == date &&
+            d.currency == currency &&
+            (ticker.trim().isEmpty ||
+                d.ticker.toUpperCase() == ticker.trim().toUpperCase()),
+      );
+
+  void validate() {
+    final day = DateTime.tryParse(date);
+    bool positive(double? n) => n != null && n.isFinite && n > 0;
+    if (day == null ||
+        date.length != 10 ||
+        day.toIso8601String().split('T').first != date ||
+        !TxnKind.values.any((k) => k.name == type) ||
+        !const {'BRL', 'USD'}.contains(currency) ||
+        id.trim().isEmpty ||
+        (source ?? '').trim().isEmpty ||
+        (usdBrl != null && (currency != 'USD' || !positive(usdBrl))) ||
+        [fees, taxes].nonNulls.any((n) => !n.isFinite || n < 0) ||
+        !positive(total) ||
+        (isTrade &&
+            (ticker.trim().isEmpty ||
+                ticker != ticker.trim().toUpperCase() ||
+                assetClass.trim().isEmpty)) ||
+        (!isTrade && (units != null || price != null || totalAmount == null)) ||
+        (isTrade &&
+            !(isBalanceClass(assetClass) && units == null && price == null) &&
+            (!positive(units) ||
+                !positive(price) ||
+                (total - quantity * unitPrice).abs() > 0.005))) {
+      throw const FormatException('Movimentação inválida.');
+    }
+  }
 }
 
 class Dividend {
@@ -355,6 +437,9 @@ class Snapshot {
   List<ClassTarget> classTargets;
   List<Position> positions;
   List<Txn> transactions;
+  int nextTxn = 1;
+  // Only the starting position for each locally traded instrument.
+  final Map<String, Position?> opening = {};
   List<Dividend> dividends;
   List<MonthTotal> monthly;
   Map<String, dynamic> source;
@@ -386,7 +471,34 @@ class Snapshot {
     final p = (j['portfolio'] is Map)
         ? Map<String, dynamic>.from(j['portfolio'])
         : <String, dynamic>{};
-    return Snapshot(
+    final version = j['txnVersion'] ?? 1;
+    if (version != 1 && version != 2) {
+      throw const FormatException('Versão incompatível.');
+    }
+    if (j['transactions'] != null &&
+        (j['transactions'] is! List ||
+            (j['transactions'] as List).any((r) => r is! Map))) {
+      throw const FormatException('Lista de movimentações inválida.');
+    }
+    final ids = <String>{};
+    final rows = <Txn>[];
+    for (final (i, row) in _list(j['transactions']).indexed) {
+      final t = Txn.fromJson({
+        ...row,
+        if (version == 1) ...{'legacy': true, 'id': row['id'] ?? 'legacy-$i'},
+      });
+      if (t.id.trim().isEmpty || !ids.add(t.id)) {
+        throw const FormatException('Identidade inválida ou repetida.');
+      }
+      if (!t.legacy) {
+        t.validate();
+        if (rows.any(t.sameMovement)) {
+          throw const FormatException('Movimentação duplicada.');
+        }
+      }
+      rows.add(t);
+    }
+    final snapshot = Snapshot(
       portfolio: PortfolioInfo(
         (p['name'] ?? 'Comprei no Topo').toString(),
         toD(p['targetPatrimony']) ?? 1000000,
@@ -403,7 +515,7 @@ class Snapshot {
           )
           .toList(),
       positions: _list(j['positions']).map(Position.fromJson).toList(),
-      transactions: _list(j['transactions']).map(Txn.fromJson).toList(),
+      transactions: rows,
       dividends: _list(j['dividends']).map(Dividend.fromJson).toList(),
       monthly: _list(j['monthlyDividendsHistory'])
           .map(
@@ -419,6 +531,21 @@ class Snapshot {
           : {},
       workerUrl: _workerUrl(j['workerUrl']),
     );
+    if (version == 2) {
+      snapshot.nextTxn = j['nextTxn'] as int;
+      for (final entry in (j['opening'] as Map<String, dynamic>).entries) {
+        snapshot.opening[entry.key] = entry.value == null
+            ? null
+            : Position.fromJson(entry.value);
+      }
+    }
+    for (final t in rows.where((t) => !t.legacy)) {
+      if (t.overlapsDividend(snapshot.dividends) ||
+          (t.isTrade && !snapshot.opening.containsKey(t.ticker))) {
+        throw const FormatException('Movimentação sem conciliação.');
+      }
+    }
+    return snapshot;
   }
 
   static String _workerUrl(dynamic raw) {
@@ -453,6 +580,9 @@ class Snapshot {
         )
         .toList(),
     'positions': positions.map((e) => e.toJson()).toList(),
+    'txnVersion': 2,
+    'nextTxn': nextTxn,
+    'opening': opening.map((k, v) => MapEntry(k, v?.toJson())),
     'transactions': transactions.map((e) => e.toJson()).toList(),
     'dividends': dividends.map((e) => e.toJson()).toList(),
     'monthlyDividendsHistory': monthly

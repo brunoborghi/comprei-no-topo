@@ -14,7 +14,7 @@ class DashboardHistory extends StatefulWidget {
 }
 
 class _HistoryState extends State<DashboardHistory> {
-  int months = 12;
+  int? selectedMonths;
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -28,6 +28,8 @@ class _HistoryState extends State<DashboardHistory> {
   }
 
   Widget _visible(BuildContext context, AppState state) {
+    final months =
+        selectedMonths ?? state.preferences.local.window.months ?? 12;
     final now = DateTime.now();
     final start = DateTime(now.year, now.month - months);
     final cutoff = DateTime(
@@ -40,7 +42,7 @@ class _HistoryState extends State<DashboardHistory> {
             .where(
               (r) =>
                   r.demo == (state.s.source['kind'] == 'demo') &&
-                  !DateTime.parse(r.day).isBefore(cutoff) &&
+                  (months == 0 || !DateTime.parse(r.day).isBefore(cutoff)) &&
                   !r.at.isAfter(now),
             )
             .toList()
@@ -77,11 +79,23 @@ class _HistoryState extends State<DashboardHistory> {
           Wrap(
             spacing: 8,
             children: [
-              for (final m in [1, 3, 6, 12])
+              for (final m in [
+                1,
+                3,
+                6,
+                12,
+                if (state.preferences.local.window.months == 0) 0,
+              ])
                 ChoiceChip(
-                  label: Text(m == 12 ? '1A' : '${m}M'),
+                  label: Text(
+                    m == 0
+                        ? 'Tudo'
+                        : m == 12
+                        ? '1A'
+                        : '${m}M',
+                  ),
                   selected: m == months,
-                  onSelected: (_) => setState(() => months = m),
+                  onSelected: (_) => setState(() => selectedMonths = m),
                 ),
             ],
           ),

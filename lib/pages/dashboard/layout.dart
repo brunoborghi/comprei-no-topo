@@ -64,8 +64,11 @@ class Layouts {
   Layouts save(String name, Layout draft, {String? replacing}) {
     if (name.trim().isEmpty ||
         draft.isEmpty ||
+        presets.containsKey(replacing) ||
         names.any(
-          (n) => n != replacing && n.toLowerCase() == name.toLowerCase(),
+          (n) =>
+              n != replacing &&
+              n.trim().toLowerCase() == name.trim().toLowerCase(),
         )) {
       throw ArgumentError('Nome ou layout inválido');
     }
@@ -99,8 +102,12 @@ class Layouts {
       for (final row in entry.value as List) {
         // Version 1 stores ordered IDs without size.
         final id = version == 1 ? row : row['id'];
-        layout[Tile.values.byName(id as String)] =
-            version == 2 && row['wide'] == true;
+        final tile = Tile.values.byName(id as String);
+        if (layout.containsKey(tile) ||
+            (version == 2 && row['wide'] is! bool)) {
+          throw const FormatException('Widget repetido ou largura inválida');
+        }
+        layout[tile] = version == 2 && row['wide'] == true;
       }
       result = result.save(entry.key, layout);
     }

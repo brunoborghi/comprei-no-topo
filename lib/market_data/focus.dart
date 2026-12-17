@@ -57,7 +57,7 @@ final class FocusRepository {
     return (observations: _rows, freshness: freshness, failure: _failure);
   }
 
-  /// Accepts CNT-013's decoded cnt_events_focus_v1 envelope at startup.
+  /// Accepts the decoded cnt_events_focus_v1 envelope at startup.
   /// Invalid input never replaces an existing snapshot.
   bool restore(Object? envelope, {bool failed = false}) {
     if (_rows.isNotEmpty || _pending != null) return false;

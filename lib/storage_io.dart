@@ -22,7 +22,16 @@ Future<void> writeState(String data) async {
   await tmp.rename(f.path);
 }
 
+Future<void> backupLegacyState(String raw) async {
+  final f = await _file();
+  final tmp = File('${f.path}.legacy.tmp');
+  await tmp.writeAsString(raw, flush: true);
+  await tmp.rename('${f.path}.legacy');
+}
+
 Future<void> clearState() async {
+  final backup = File('${(await _file()).path}.legacy');
+  if (await backup.exists()) await backup.delete();
   final f = await _file();
   if (await f.exists()) await f.delete();
 }

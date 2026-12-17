@@ -17,8 +17,12 @@ T presentAnalytics<T>(
 final class AnalyticsInput {
   final Portfolio portfolio;
   final List<Payment> payments;
-  AnalyticsInput._(this.portfolio, Iterable<Payment> payments)
-    : payments = List.unmodifiable(payments);
+  final List<Txn> externalFlows;
+  AnalyticsInput._(
+    this.portfolio,
+    Iterable<Payment> payments,
+    this.externalFlows,
+  ) : payments = List.unmodifiable(payments);
 
   factory AnalyticsInput.snapshot(
     Snapshot s,
@@ -88,6 +92,7 @@ final class AnalyticsInput {
           unit: d.unitAmount,
         ),
       ),
+      List.unmodifiable(s.transactions.where((t) => t.external)),
     );
   }
 }

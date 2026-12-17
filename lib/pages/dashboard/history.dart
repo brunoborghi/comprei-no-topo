@@ -65,52 +65,52 @@ class _HistoryState extends State<DashboardHistory> {
             point.nav!.numerator.toDouble() / point.nav!.denominator.toDouble(),
           ),
     ];
-    return CntSectionCard(
+    return CntChartContainer(
+      title: 'Evolução patrimonial',
+      subtitle: 'BRL · inclui aportes e retiradas',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Evolução patrimonial',
-            style: Theme.of(context).textTheme.titleMedium,
+          CntTabs<int>.periods(
+            options: {
+              1: '1M',
+              3: '3M',
+              6: '6M',
+              12: '1A',
+              if (state.preferences.local.window.months == 0) 0: 'Tudo',
+            },
+            value: months,
+            onChanged: (m) => setState(() => selectedMonths = m),
           ),
-          const Text(
-            'Observações locais · BRL · inclui efeitos de aportes e retiradas',
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final m in [
-                1,
-                3,
-                6,
-                12,
-                if (state.preferences.local.window.months == 0) 0,
-              ])
-                ChoiceChip(
-                  label: Text(
-                    m == 0
-                        ? 'Tudo'
-                        : m == 12
-                        ? '1A'
-                        : '${m}M',
-                  ),
-                  selected: m == months,
-                  onSelected: (_) => setState(() => selectedMonths = m),
-                ),
-            ],
-          ),
+          const SizedBox(height: 12),
           if (spots.length < 2)
-            const Text('N/D · São necessárias duas observações com cobertura.')
+            const CntEmptyState(
+              title: 'Histórico · N/D',
+              subtitle: 'São necessárias duas observações com cobertura.',
+            )
           else ...[
             Text('${brl(spots.first.y)} → ${brl(spots.last.y)}'),
-            const Text(
-              'Cada ponto representa uma captura independente. A origem da carteira pode variar entre importações.',
-            ),
             SizedBox(
               height: 150,
               child: LineChart(
                 LineChartData(
-                  lineTouchData: const LineTouchData(enabled: false),
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: CntChartContainer.line(
+                      theme: context.cnt,
+                      items: (touched) => [
+                        for (final spot in touched)
+                          LineTooltipItem(
+                            '${points.firstWhere((p) => p.x == spot.x).label} · ${brl(spot.y)}',
+                            CntChartContainer.style(context.cnt),
+                          ),
+                      ],
+                    ),
+                  ),
+                  gridData: FlGridData(
+                    drawVerticalLine: false,
+                    getDrawingHorizontalLine: (v) =>
+                        CntChartContainer.grid(context.cnt, zero: v == 0),
+                  ),
                   titlesData: const FlTitlesData(show: false),
                   borderData: FlBorderData(show: false),
                   lineBarsData: [
@@ -134,10 +134,15 @@ class _HistoryState extends State<DashboardHistory> {
           ],
           if (points.isNotEmpty)
             ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              minTileHeight: CntTheme.touchTarget,
               title: Text(
                 'Capturas · ${spots.length}/${points.length} válidas',
               ),
               children: [
+                const Text(
+                  'Capturas locais independentes. A origem pode mudar entre importações.',
+                ),
                 for (final p in points)
                   Text(
                     '${p.label} · ${p.nav == null ? 'N/D' : brl(p.nav!.numerator.toDouble() / p.nav!.denominator.toDouble())}',

@@ -11,14 +11,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  AppState preview([Future<void> Function(String)? writer]) =>
-      AppState.preview(Snapshot.fromJson({}), transactionWriter: writer);
+  AppState preview([Future<void> Function(String)? writer]) => AppState.preview(
+    Snapshot.fromJson({'positions': []}),
+    transactionWriter: writer,
+  );
 
   test(
     'versão futura mantém a carteira disponível sem sobrescrever preferências',
     () async {
       final state = AppState.preview(
-        Snapshot.fromJson({}),
+        Snapshot.fromJson({'positions': []}),
         settings: {
           'theme': 'dark',
           'preferences': {'version': 99},
@@ -76,7 +78,7 @@ void main() {
     await write;
     expect(notifications, 1);
     final restored = AppState.preview(
-      Snapshot.fromJson({}),
+      Snapshot.fromJson({'positions': []}),
       settings: jsonDecode(saved)['settings'],
     ).preferences.local;
     expect(restored.toJson(), state.preferences.local.toJson());
@@ -130,7 +132,9 @@ void main() {
         throwsFormatException,
       );
       await restarted.resetPreferences(PreferenceScope.dashboard);
-      expect((await Layouts.read()).custom, isEmpty);
+      final reset = await Layouts.read();
+      expect(reset.active, 'Executivo');
+      expect(reset.custom['Teste'], {Tile.news: true});
       expect(presets['Analítico'], hasLength(11));
     },
   );

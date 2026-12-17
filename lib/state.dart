@@ -151,7 +151,10 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> setLayouts(Layouts next) => _enqueuePreference(() async {
+  Future<void> setLayouts(Layouts next) =>
+      _enqueuePreference(() => _commitLayouts(next));
+
+  Future<void> _commitLayouts(Layouts next) async {
     final checked = Layouts.decode(next.encode());
     if (checked.active != next.active) {
       throw ArgumentError('Layout desconhecido');
@@ -160,7 +163,7 @@ class AppState extends ChangeNotifier {
     await checked.persist();
     _layouts = checked;
     _layoutRead = Future.value();
-  });
+  }
 
   Future<void> updatePreferences(
     LocalPreferences Function(LocalPreferences) change,
@@ -193,9 +196,20 @@ class AppState extends ChangeNotifier {
     return pending;
   }
 
+  Future<void> _resetPrivacy() async {
+    if (changingPrivacy || loading || error != null) {
+      throw StateError('Privacidade indisponível');
+    }
+    await setMasked(true);
+    if (privacyError != null) throw StateError(privacyError!);
+  }
+
   Future<void> resetPreferences(PreferenceScope scope) => switch (scope) {
-    PreferenceScope.privacy => setMasked(true),
-    PreferenceScope.dashboard => setLayouts(const Layouts()),
+    PreferenceScope.privacy => _resetPrivacy(),
+    PreferenceScope.dashboard => _enqueuePreference(() async {
+      await ensureLayouts();
+      await _commitLayouts(Layouts('Executivo', _layouts.custom));
+    }),
     PreferenceScope.appearance => updatePreferences(
       (p) => p.copyWith(theme: ThemeMode.system, density: Density.standard),
     ),

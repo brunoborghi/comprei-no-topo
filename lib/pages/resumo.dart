@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../analytics/adapter.dart';
@@ -7,6 +10,8 @@ import '../design_system/cnt_navigation.dart';
 import '../events_projection.dart';
 import '../empty_copy.dart';
 import '../format.dart';
+import '../links.dart';
+import '../market_data/market_data.dart';
 import '../models.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -36,22 +41,31 @@ bool _comparable(Bench b) {
 }
 
 class ResumoPage extends StatelessWidget {
-  const ResumoPage({super.key});
+  const ResumoPage({super.key, this.focus});
+  // O integrador fornece o cache público. A página nunca inicia uma consulta.
+  final FocusRepository? focus;
   @override
-  Widget build(BuildContext context) => presentAnalytics<Widget>(
-    AppScope.of(context),
-    neutral: const Center(child: Text('Valores ocultos')),
-    asOf: DateTime.now(),
-    financial: (input) => Material(
-      type: MaterialType.transparency,
-      child: _Dashboard(input.portfolio),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    return CntFinancialScope(
+      masked: state.privacy.masked,
+      builder: (context) => presentAnalytics<Widget>(
+        state,
+        neutral: const SizedBox.shrink(),
+        asOf: DateTime.now(),
+        financial: (input) => Material(
+          type: MaterialType.transparency,
+          child: _Dashboard(input.portfolio, focus),
+        ),
+      ),
+    );
+  }
 }
 
 class _Dashboard extends StatefulWidget {
   final engine.Portfolio portfolio;
-  const _Dashboard(this.portfolio);
+  final FocusRepository? focus;
+  const _Dashboard(this.portfolio, this.focus);
   @override
   State<_Dashboard> createState() => _DashboardState();
 }
@@ -103,6 +117,16 @@ class _DashboardState extends State<_Dashboard> {
     }
   }
 
+  Future<void> selectLayout() async {
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => _LayoutPicker(layouts),
+    );
+    if (mounted && result != null && result != layouts.active) {
+      await commit(Layouts(result, layouts.custom));
+    }
+  }
+
   Future<void> edit({bool copy = false}) async {
     final result = await Navigator.push<Layouts>(
       context,
@@ -121,11 +145,17 @@ class _DashboardState extends State<_Dashboard> {
         builder: (context, c) {
           final width = c.maxWidth - padding.horizontal;
           final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-          final gap = 16.0;
+          const gap = CntTheme.gridGap;
           final half = (width - gap) / 2;
           final third = (width - gap * 2) / 3;
           final items = layouts.current;
           final order = items.keys.toList();
+          // Somente a composição visual do preset. O editor e os layouts
+          // personalizados continuam usando a ordem persistida.
+          if (layouts.active == 'Executivo') {
+            order.remove(Tile.allocation);
+            order.insert(order.indexOf(Tile.history) + 1, Tile.allocation);
+          }
           final triple =
               order.length >= 3 &&
               order.take(3).every((t) => t.index < 3 && !items[t]!);
@@ -143,33 +173,24 @@ class _DashboardState extends State<_Dashboard> {
             padding: padding,
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              Text(
-                'Visão geral',
-                style: Theme.of(context).textTheme.headlineMedium,
+              Semantics(
+                header: true,
+                child: Text(
+                  'Visão geral',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
               ),
               Text(
-                '${st.s.source['kind'] == 'demo' ? 'Dados de demonstração' : 'Carteira local'} · ${st.quoteMsg}',
+                "${st.s.source['kind'] == 'demo' ? 'Dados de demonstração' : 'Carteira local'} · ${st.quoteMsg}",
+                style: TextStyle(color: context.cnt.textSecondary),
               ),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              CntActions(
                 children: [
-                  PopupMenuButton<String>(
-                    enabled: !busy,
-                    tooltip: 'Selecionar layout',
-                    onSelected: (s) => commit(Layouts(s, layouts.custom)),
-                    itemBuilder: (_) => [
-                      for (final n in layouts.names)
-                        CheckedPopupMenuItem(
-                          checked: n == layouts.active,
-                          value: n,
-                          child: Text(n),
-                        ),
-                    ],
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                  Tooltip(
+                    message: "Selecionar layout",
+                    child: OutlinedButton(
+                      onPressed: busy ? null : selectLayout,
                       child: Wrap(
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
@@ -184,13 +205,12 @@ class _DashboardState extends State<_Dashboard> {
                     icon: const Icon(Icons.tune),
                     label: const Text('Personalizar'),
                   ),
-                  TextButton(
+                  IconButton(
+                    tooltip: layouts.custom.containsKey(layouts.active)
+                        ? 'Duplicar'
+                        : 'Criar layout',
                     onPressed: busy ? null : () => edit(copy: true),
-                    child: Text(
-                      layouts.custom.containsKey(layouts.active)
-                          ? 'Duplicar'
-                          : 'Criar layout',
-                    ),
+                    icon: const Icon(Icons.copy_outlined),
                   ),
                 ],
               ),
@@ -236,108 +256,94 @@ class _DashboardState extends State<_Dashboard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(t.label, style: Theme.of(context).textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(
+              t.label,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
           const SizedBox(height: 12),
           ...children,
         ],
       ),
     );
-    Widget metric(String value) =>
-        Text(value, style: numStyle(context, size: 24, w: FontWeight.w700));
+    Widget method(String explanation) => ExpansionTile(
+      title: const Text('Metodologia'),
+      minTileHeight: CntTheme.touchTarget,
+      tilePadding: EdgeInsets.zero,
+      expandedAlignment: Alignment.centerLeft,
+      children: [Text(explanation)],
+    );
     String percent(engine.Result result) =>
         result.value == null ? 'N/D' : pct(_number(result.value!), d: 2);
     switch (t) {
       case Tile.nav:
         final target = st.s.portfolio.targetPatrimony;
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: CntTheme.heroGradient,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(CntTheme.cardRadius),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: DefaultTextStyle(
-              style: Theme.of(context).textTheme.bodyMedium!
-                  .copyWith(color: CntTheme.navyMuted),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'Patrimônio Total',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (nav.value == null)
-                    Text(missing)
-                  else ...[
-                    Text(
-                      brl(_number(nav.value!)),
-                      style: numStyle(
-                        context,
-                        size: 30,
-                        w: FontWeight.w700,
-                      ).copyWith(color: Colors.white),
-                    ),
-                    Text(
-                      'NAV · ${dateBr(nav.period)} · ${assets.length == 1 ? '1 ativo' : '${assets.length} ativos'}',
-                    ),
-                    if (target > 0) ...[
-                      const SizedBox(height: 12),
-                      LinearProgressIndicator(
-                        value: (_number(nav.value!) / target).clamp(0, 1),
-                        backgroundColor: CntTheme.sidebarTrack,
-                        color: kEmerald,
-                        semanticsLabel: 'Progresso da meta',
-                      ),
-                    ],
-                  ],
-                  if (target > 0) ...[
-                    const SizedBox(height: 8),
-                    Text('Meta de patrimônio · ${brl(target)}'),
-                  ],
-                ],
-              ),
-            ),
-          ),
+        final value = nav.value;
+        final coverage = nav.coverage;
+        return CntKpiCard(
+          featured: true,
+          title: 'Patrimônio Total',
+          icon: Icons.account_balance_wallet_outlined,
+          color: context.cnt.primary,
+          value: value == null ? 'N/D' : brl(_number(value)),
+          sub: value == null
+              ? "${coverage.covered > 0 ? 'Parcial · ' : ''}${nav.reason} (${coverage.covered}/${coverage.expected})"
+              : 'BRL · ${dateBr(nav.period)} · ${assets.length == 1 ? '1 ativo' : '${assets.length} ativos'}',
+          progress: target > 0 && value != null
+              ? (_number(value) / target).clamp(0, 1).toDouble()
+              : null,
+          details: target > 0
+              ? Semantics(
+                  value: value == null
+                      ? null
+                      : 'Progresso da meta · ${pct(_number(value) / target * 100)}',
+                  child: Text('Meta de patrimônio · ${brl(target)}'),
+                )
+              : null,
         );
       case Tile.returns:
         final b = st.bench;
-        return panel([
-          metric('N/D'),
-          const Text(
-            'Retorno pessoal e composição do resultado exigem fluxos reconciliados.',
+        final separate = layouts.current.containsKey(Tile.benchmarks);
+        return CntKpiCard(
+          title: 'Retorno pessoal',
+          icon: Icons.timeline,
+          color: context.cnt.textCobalt,
+          value: 'N/D',
+          sub: 'Fluxos sem conciliação',
+          details: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (b != null && !_comparable(b))
+                const Text('Referência · N/D por lacuna na série')
+              else if (!separate)
+                Text(
+                  b == null
+                      ? 'Referência · N/D'
+                      : 'Referência desde ${b.startLabel(0)} · ${pct(b.ret("Carteira", 0, b.length - 1))}',
+                ),
+              method(
+                'O retorno pessoal e a composição do resultado exigem fluxos reconciliados. A série Carteira é uma referência mensal.',
+              ),
+            ],
           ),
-          Text(
-            b == null
-                ? 'Referência desde Mar/2020 · N/D'
-                : _comparable(b)
-                ? 'Referência desde ${b.startLabel(0)} · ${pct(b.ret('Carteira', 0, b.length - 1))}'
-                : 'Referência · N/D por lacuna na série',
-          ),
-        ]);
+        );
       case Tile.income:
         final months = st.last12;
         String month(MonthTotal m) => '${m.month}/${m.year}';
-        return panel([
-          if (months.isEmpty)
-            const Text('N/D · Sem agregados mensais.')
-          else ...[
-            metric(brl(st.div12)),
-            Text(
-              '${month(months.first)} – ${month(months.last)} · ${months.length} registros mensais',
-            ),
-            const Text('Agregado legado, pode incluir pendências.'),
-          ],
-          const Text('Recebido líquido · N/D sem conciliação'),
-        ]);
+        return CntKpiCard(
+          title: 'Proventos · agregado',
+          icon: Icons.payments_outlined,
+          color: context.cnt.positive,
+          value: months.isEmpty ? 'N/D' : brl(st.div12),
+          sub: months.isEmpty
+              ? 'Sem agregados mensais'
+              : '${months.length == 1 ? month(months.first) : "${month(months.first)} – ${month(months.last)}"} · ${months.length}/12 registros',
+          details: method(
+            'O agregado mensal pode incluir pendências. Recebido líquido · N/D sem conciliação.',
+          ),
+        );
       case Tile.events:
         return const ProximosEventosCard();
       case Tile.history:
@@ -362,27 +368,15 @@ class _DashboardState extends State<_Dashboard> {
       case Tile.benchmarks:
         final b = st.bench;
         return panel([
-          const Text(
-            'Séries de referência, sem comparação com o retorno pessoal.',
-          ),
+          const Text('Referências de mercado · sem retorno pessoal'),
           if (b == null)
             const RentabCard()
           else if (!_comparable(b))
             const Text('N/D · Série insuficiente.')
-          else ...[
-            Text('${b.months.first} – ${b.months.last}'),
-            for (final k in <String>{
-              if (st.preferences.local.benchmark case final index?
-                  when b.series.containsKey(index.name.toUpperCase()))
-                index.name.toUpperCase(),
-              ...b.series.keys,
-            })
-              Text('$k · ${pct(b.ret(k, 0, b.length - 1), d: 2)}'),
-            if (MediaQuery.textScalerOf(context).scale(16) <= 18)
-              const RentabCard(),
-          ],
+          else
+            _References(b, st.preferences.local.benchmark?.name.toUpperCase()),
           const Divider(),
-          const Text('Focus · N/D até validação da fonte pública do BCB.'),
+          _FocusPanel(widget.focus),
         ]);
       case Tile.targets:
         return panel([
@@ -395,16 +389,26 @@ class _DashboardState extends State<_Dashboard> {
               'Aporte mensal configurado · ${brl(st.s.portfolio.monthlyContribution)}',
             ),
           if (st.s.classTargets.isEmpty)
-            const Text('N/D · Defina metas por classe.'),
-          for (final target in st.s.classTargets)
+            const CntEmptyState(
+              title: 'Metas por classe · N/D',
+              subtitle: 'Defina metas por classe.',
+            ),
+          for (final target in st.s.classTargets) ...[
             Text(
               '${metaOf(target.assetClass).label} · ${pct(target.targetPercent)}',
             ),
+            ProgressBar(
+              value: target.targetPercent / 100,
+              color: context.cnt.classColor(target.assetClass),
+            ),
+            const SizedBox(height: 12),
+          ],
         ]);
       case Tile.news:
         final news = st.feed.newsFor(st.active.map((x) => x.ticker).toSet());
         return panel([
-          if (news.isEmpty) const Text('Sem notícias disponíveis.'),
+          if (news.isEmpty)
+            const CntEmptyState(title: 'Sem notícias disponíveis.'),
           for (final item in news.take(3))
             Text(
               '${item.ticker} · ${item.publishedAt.split('T').first}\n${item.title}',
@@ -416,13 +420,22 @@ class _DashboardState extends State<_Dashboard> {
         ]);
       case Tile.concentration:
         if (nav.value == null) return panel([Text(missing)]);
+        final top = p.evaluate(engine.Metric.top, top: n);
+        if (top.value == null) return panel([Text(top.reason ?? 'N/D')]);
         final hhi = p.evaluate(engine.Metric.hhi).value;
         return panel([
-          metric('Top $n · ${percent(p.evaluate(engine.Metric.top, top: n))}'),
-          Text('HHI · ${hhi == null ? 'N/D' : dec(_number(hhi), 4)}'),
-          Text(
-            '${assets.length == 1 ? '1 posição aberta' : '${assets.length} posições abertas'} · ${dateBr(nav.period)}',
+          CntFinancialValue(
+            value: 'Top $n · ${percent(top)}',
+            status: CntFinancialStatus.confirmed,
+            currency: '% do patrimônio em BRL',
+            period: dateBr(nav.period),
+            source: nav.context.source,
+            coverage:
+                '${nav.coverage.covered}/${nav.coverage.expected} posições',
+            method:
+                'Top $n reúne os maiores pesos. O HHI mede a concentração dos pesos de todas as posições.',
           ),
+          Text('HHI · ${hhi == null ? 'N/D' : dec(_number(hhi), 4)}'),
           for (final currency in assets.map((a) => a.currency).toSet())
             Text(
               'Denominação $currency · ${percent(p.evaluate(engine.Metric.fx, currency: currency))}',
@@ -440,24 +453,30 @@ class _DashboardState extends State<_Dashboard> {
         }
         assets.sort((a, b) => weights[b]!.compareTo(weights[a]!));
         if (t == Tile.positions) {
-          return panel([
-            for (final a in assets.take(n))
-              Row(
-                children: [
-                  TickerBadge(
-                    a.ticker,
-                    color: context.cnt.textCobalt,
-                    size: 36,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${a.ticker} · ${pct(_number(weights[a]!), d: 2)}',
-                    ),
-                  ),
-                ],
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  t.label,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
-          ]);
+              for (final a in assets.take(n)) ...[
+                const SizedBox(height: CntTheme.iconGap),
+                CntAssetRow(
+                  ticker: a.ticker,
+                  name:
+                      "${metaOf(a.group).label} · ${pct(_number(weights[a]!), d: 2)}",
+                  balance: brl(
+                    _number(p.evaluate(engine.Metric.nav, asset: a).value!),
+                  ),
+                  performance: 'N/D',
+                ),
+              ],
+            ],
+          );
         }
         final groups = <String, engine.Amount>{};
         for (final a in assets) {
@@ -513,9 +532,12 @@ class ProximosEventosCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Próximos eventos',
-                    style: Theme.of(context).textTheme.titleMedium,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Próximos eventos',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ),
                   Text(demo ? 'Demonstração' : 'Agenda da carteira'),
                 ],
@@ -538,7 +560,7 @@ class ProximosEventosCard extends StatelessWidget {
             for (var i = 0; i < rows.length; i++)
               Padding(
                 key: ValueKey('proximos-eventos-row-$i'),
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -555,6 +577,298 @@ class ProximosEventosCard extends StatelessWidget {
               ),
         ],
       ),
+    );
+  }
+}
+
+class _References extends StatefulWidget {
+  const _References(this.bench, this.preferred);
+  final Bench bench;
+  final String? preferred;
+  @override
+  State<_References> createState() => _ReferencesState();
+}
+
+class _ReferencesState extends State<_References> {
+  int window = 0;
+  Set<String> selected = {};
+  bool table = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = widget.bench;
+    final theme = context.cnt;
+    final end = b.length - 1;
+    final base = window == 0 ? 0 : (end - window).clamp(0, end).toInt();
+    final keys = <String>{
+      if (widget.preferred case final key? when b.series.containsKey(key)) key,
+      ...b.series.keys,
+    };
+    final visible = keys
+        .where((key) => selected.isEmpty || selected.contains(key))
+        .toList();
+    final reference = b.ret('Carteira', base, end);
+    final cdi = b.series.containsKey('CDI') ? b.ret('CDI', base, end) : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        CntTabs<int>.periods(
+          options: const {
+            1: '1M',
+            3: '3M',
+            6: '6M',
+            12: '1A',
+            24: '2A',
+            60: '5A',
+            0: 'Tudo',
+          },
+          value: window,
+          onChanged: (v) => setState(() => window = v),
+        ),
+        const SizedBox(height: 8),
+        Text('${b.startLabel(base)} – ${b.label(end, short: false)}'),
+        CntFilters<String>(
+          options: {for (final k in keys) k: k},
+          value: selected,
+          onChanged: (v) => setState(() => selected = v),
+        ),
+        CntTabs<bool>(
+          label: 'Visualização de referências',
+          options: const {false: 'Gráfico', true: 'Dados'},
+          value: table,
+          onChanged: (v) => setState(() => table = v),
+        ),
+        const SizedBox(height: 12),
+        if (table)
+          for (var i = end; i >= base; i--) ...[
+            Text(
+              b.label(i, short: false),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            for (final k in visible)
+              Text('$k · ${pct(b.ret(k, base, i), d: 2, sign: true)}'),
+            const Divider(),
+          ]
+        else if (visible.isNotEmpty) ...[
+          for (final k in visible)
+            Row(
+              children: [
+                Icon(Icons.circle, size: 12, color: theme.series(k)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '$k · ${pct(b.ret(k, base, end), d: 2, sign: true)}',
+                    style: numStyle(context, size: 16, w: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          const SizedBox(height: 16),
+          Semantics(
+            label: 'Evolução das referências. Todos os pontos na aba Dados.',
+            child: SizedBox(
+              height: 200,
+              child: LineChart(
+                LineChartData(
+                  titlesData: const FlTitlesData(show: false),
+                  borderData: FlBorderData(show: false),
+                  gridData: FlGridData(
+                    drawVerticalLine: false,
+                    getDrawingHorizontalLine: (v) =>
+                        CntChartContainer.grid(theme, zero: v == 0),
+                  ),
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: CntChartContainer.line(
+                      theme: theme,
+                      items: (spots) => [
+                        for (final spot in spots)
+                          LineTooltipItem(
+                            '${b.label(spot.x.toInt())} · ${visible[spot.barIndex]} ${pct(spot.y, d: 2)}',
+                            CntChartContainer.style(theme),
+                          ),
+                      ],
+                    ),
+                  ),
+                  lineBarsData: [
+                    for (final k in visible)
+                      LineChartBarData(
+                        spots: [
+                          for (var i = base; i <= end; i++)
+                            FlSpot(i.toDouble(), b.ret(k, base, i)),
+                        ],
+                        color: theme.series(k),
+                        barWidth: k == 'Carteira' ? 3 : 2,
+                        dashArray: k == 'IPCA' ? [5, 4] : null,
+                        dotData: const FlDotData(show: false),
+                      ),
+                  ],
+                ),
+                duration: Duration.zero,
+              ),
+            ),
+          ),
+        ],
+        if (cdi != null &&
+            visible.contains('Carteira') &&
+            visible.contains('CDI'))
+          Text(
+            '${pct(reference - cdi, d: 2, sign: true)} vs CDI${cdi.abs() > .01 ? ' · ${dec(reference / cdi * 100, 0)}% do CDI' : ''}',
+          ),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          minTileHeight: CntTheme.touchTarget,
+          title: const Text('Fontes e método'),
+          children: [
+            const Text(
+              'Composição geométrica mensal. Carteira é uma série calibrada de referência.',
+            ),
+            for (final k in visible)
+              Text('$k · ${b.sources[k] ?? "Série mensal local"}'),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _FocusPanel extends StatefulWidget {
+  const _FocusPanel(this.repository);
+  final FocusRepository? repository;
+
+  @override
+  State<_FocusPanel> createState() => _FocusPanelState();
+}
+
+class _FocusPanelState extends State<_FocusPanel> with WidgetsBindingObserver {
+  Timer? expiry;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.repository != null) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    expiry?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final snapshot = widget.repository?.read();
+    expiry?.cancel();
+    if (snapshot != null && snapshot.freshness == Freshness.fresh) {
+      final remaining = snapshot.observations.first.validUntil.difference(
+        DateTime.now(),
+      );
+      if (remaining > Duration.zero) {
+        expiry = Timer(remaining, () => setState(() {}));
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (snapshot == null || snapshot.freshness == Freshness.missing)
+          const Text('Focus · N/D · sem pesquisa diária em cache')
+        else
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            minTileHeight: CntTheme.touchTarget,
+            title: Text(
+              'Focus · expectativas diárias${snapshot.freshness == Freshness.stale ? " · desatualizadas" : ""}',
+            ),
+            subtitle: const Text('BCB · cobertura parcial'),
+            children: [
+              for (final row in snapshot.observations)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    '${row.series} · ${row.horizon} · ${dec(row.value)} ${row.unit}',
+                  ),
+                  subtitle: Text(
+                    'Referência ${dateBr(isoDate(row.reference))} · coleta ${hhmm(row.collectedAt)} UTC · ${row.respondents ?? "N/D"} respondentes · ${row.source.host}',
+                  ),
+                ),
+            ],
+          ),
+        CntActions(
+          children: [
+            TextButton(
+              onPressed: () => openExternal(context, weeklyFocusReport),
+              child: const Text('Boletim semanal do BCB'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _LayoutPicker extends StatefulWidget {
+  const _LayoutPicker(this.layouts);
+  final Layouts layouts;
+
+  @override
+  State<_LayoutPicker> createState() => _LayoutPickerState();
+}
+
+class _LayoutPickerState extends State<_LayoutPicker> {
+  final search = TextEditingController();
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final names = widget.layouts.names.where(
+      (n) => n.toLowerCase().contains(search.text.trim().toLowerCase()),
+    );
+    return AlertDialog(
+      scrollable: true,
+      insetPadding: const EdgeInsets.all(CntTheme.cardPadding),
+      title: const Text('Selecionar layout'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.layouts.custom.isNotEmpty)
+            CntSearch(
+              controller: search,
+              label: 'Buscar layout',
+              onChanged: (_) => setState(() {}),
+            ),
+          if (names.isEmpty)
+            const CntEmptyState(title: 'Nenhum layout encontrado'),
+          for (final name in names)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              selected: name == widget.layouts.active,
+              title: Text(name),
+              trailing: name == widget.layouts.active
+                  ? const CntGlyph(CntIcon.check)
+                  : null,
+              onTap: () => Navigator.pop(context, name),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+      ],
     );
   }
 }

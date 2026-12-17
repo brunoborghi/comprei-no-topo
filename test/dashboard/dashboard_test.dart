@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:comprei_no_topo/design_system/design_system.dart';
+import 'package:comprei_no_topo/market_data/market_data.dart';
+import 'package:http/testing.dart';
 import 'package:comprei_no_topo/bench.dart';
 import 'package:comprei_no_topo/history/history.dart';
 import 'package:comprei_no_topo/models.dart';
@@ -71,6 +76,7 @@ void main() {
     bool masked = false,
     String currency = 'BRL',
     bool empty = false,
+    FocusRepository? focus,
   }) async {
     tester.view.physicalSize = Size(width, 1700);
     tester.view.devicePixelRatio = 1;
@@ -116,7 +122,7 @@ void main() {
             builder: (context) => MediaQuery(
               data: MediaQuery.of(context)
                   .copyWith(textScaler: TextScaler.linear(scale)),
-              child: const Scaffold(body: ResumoPage()),
+              child: Scaffold(body: ResumoPage(focus: focus)),
             ),
           ),
         ),
@@ -209,7 +215,7 @@ void main() {
   testWidgets('008-T07 NAV, concentração e máscara antes e depois', (t) async {
     await const Layouts('Analítico').persist();
     final state = await pump(t, masked: true);
-    expect(find.text('Valores ocultos'), findsOneWidget);
+    expect(find.text('Dados protegidos'), findsOneWidget);
     expect(find.byType(ListView), findsNothing);
     await state.setMasked(false);
     await t.pumpAndSettle();
@@ -255,9 +261,19 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.textContaining('2/2 válidas'), findsOneWidget);
-    await t.ensureVisible(find.widgetWithText(ChoiceChip, '1M'));
+    await t.ensureVisible(
+      find.descendant(
+        of: find.byKey(const ValueKey(Tile.history)),
+        matching: find.text('1M'),
+      ),
+    );
     await t.pumpAndSettle();
-    await t.tap(find.widgetWithText(ChoiceChip, '1M'));
+    await t.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey(Tile.history)),
+        matching: find.text('1M'),
+      ),
+    );
     await t.pumpAndSettle();
     expect(find.textContaining('1/1 válidas'), findsOneWidget);
     await state.setMasked(true);
@@ -307,4 +323,118 @@ void main() {
     expect(find.text('N/D · Série insuficiente.'), findsOneWidget);
     expect(find.textContaining('lacuna na série'), findsOneWidget);
   });
+
+  test('AA dos textos, ações e seleções', () {
+    for (final theme in [CntTheme.light, CntTheme.dark]) {
+      for (final (foreground, background) in [
+        (theme.textPrimary, theme.surfaceCard),
+        (theme.textSecondary, theme.surfaceCard),
+        (theme.textSecondary, theme.surfaceCanvas),
+        (theme.primary, theme.surfaceCard),
+        (theme.onPrimary, theme.primary),
+      ]) {
+        final a = foreground.computeLuminance() + .05;
+        final b = background.computeLuminance() + .05;
+        expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5));
+      }
+    }
+  });
+
+  testWidgets('Busca de layouts preserva a ordem personalizada', (t) async {
+    await const Layouts().save('Meus ativos', {
+      Tile.positions: true,
+      Tile.nav: false,
+    }).persist();
+    await pump(t, width: 390, scale: 2);
+    await tap(t, 'Meus ativos');
+    await t.enterText(find.byType(TextField), 'exec');
+    await t.pumpAndSettle();
+    expect(find.text('Analítico'), findsNothing);
+    await tap(t, 'Executivo');
+    expect(
+      t.getTopLeft(find.byKey(const ValueKey(Tile.allocation))).dy,
+      lessThan(t.getTopLeft(find.byKey(const ValueKey(Tile.events))).dy),
+    );
+    await tap(t, 'Executivo');
+    await tap(t, 'Meus ativos');
+    expect(
+      t.getTopLeft(find.byKey(const ValueKey(Tile.positions))).dy,
+      lessThan(t.getTopLeft(find.byKey(const ValueKey(Tile.nav))).dy),
+    );
+    expect(find.byType(CntAssetRow), findsOneWidget);
+    expect(find.byType(CntAssetLogo), findsOneWidget);
+  });
+
+  testWidgets(
+    'Referências e teclado, sem atribuir a série ao retorno pessoal',
+    (t) async {
+      await pump(t, width: 390);
+      final returns = find.byKey(const ValueKey(Tile.returns));
+      expect(
+        find.descendant(of: returns, matching: find.text('N/D')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: returns, matching: find.textContaining('%')),
+        findsNothing,
+      );
+      final data = find.text('Dados');
+      await t.ensureVisible(data);
+      await t.pumpAndSettle();
+      expect(
+        t.getSize(find.widgetWithText(OutlinedButton, 'Dados')).shortestSide,
+        greaterThanOrEqualTo(48),
+      );
+      Focus.of(t.element(data)).requestFocus();
+      await t.pump();
+      await t.sendKeyEvent(LogicalKeyboardKey.enter);
+      await t.pumpAndSettle();
+      expect(find.text('Carteira · +2,00%'), findsOneWidget);
+      expect(find.text('Carteira · +1,00%'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Dados')), findsWidgets);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Focus usa o cache INT-004, preserva zero e sinaliza vencimento sem rede',
+    (t) async {
+      final at = DateTime.utc(2032, 4, 10, 9);
+      var now = at;
+      final client = MockClient((_) async => fail('Consulta automática'));
+      addTearDown(client.close);
+      final repo = FocusRepository(client, clock: () => now);
+      expect(
+        repo.restore({
+          'at': at.toIso8601String(),
+          'body': jsonEncode({
+            'value': [
+              {
+                'Data': '2032-04-09',
+                'DataReferencia': '2033',
+                'Indicador': 'IPCA',
+                'Mediana': 0,
+                'numeroRespondentes': 4,
+                'baseCalculo': 0,
+              },
+            ],
+          }),
+        }),
+        isTrue,
+      );
+      final state = await pump(t, focus: repo);
+      final title = find.text('Focus · expectativas diárias');
+      await t.ensureVisible(title);
+      await t.pumpAndSettle();
+      await tap(t, 'Focus · expectativas diárias');
+      expect(find.textContaining('IPCA · 2033 · 0,00'), findsOneWidget);
+      await state.setMasked(true);
+      await t.pumpAndSettle();
+      expect(find.textContaining('IPCA'), findsNothing);
+      now = at.add(const Duration(days: 1));
+      await state.setMasked(false);
+      await t.pumpAndSettle();
+      expect(find.textContaining('desatualizadas'), findsOneWidget);
+    },
+  );
 }

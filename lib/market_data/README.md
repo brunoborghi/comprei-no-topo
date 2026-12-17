@@ -1,0 +1,15 @@
+# INT-004 · Entrega ao integrador
+
+Base d196031105414feb20dd45d286a799f8229f9aa6b8192bf63295089443d8deaf com [CI verde](https://github.com/brunoborghi/comprei-no-topo/actions/runs/50002592403). Evidências por SHA da implementação na PR. Importar `package:comprei_no_topo/market_data/market_data.dart`.
+
+## Integração posterior
+
+1. Compartilhar um `FocusRepository(client)` com cliente HTTP público dedicado, sem autenticação, cookies adicionais, contexto de usuário ou interceptadores da carteira. O integrador fecha o cliente. O Worker da base oferece IPE, cotações, notícias, extrato FII e registro de fundo. Nenhuma dessas rotas fornece Focus. Reutilizamos a consulta Olinda da branch CNT-013, sem alterar o Worker.
+2. No início, chamar `restore(envelope, failed: failed)` com o JSON já decodificado de `cnt_events_focus_v1` da CNT-013 (body textual e at ISO UTC) e o flag `.failed`, se existirem. Tratar erro de decodificação como ausência. Não há escrita, migração persistente nem alteração de readState/readFeed/readNotices. Definir com o integrador a persistência futura. Sem restauração o cache dura uma sessão. Para rollback remover o vínculo ou reverter a PR, preservando chaves e snapshot.
+3. CNT-008 e CNT-010 leem `read()` sem rede. CNT-013 aciona `refresh()` por gesto explícito e distribui o novo `FocusSnapshot` aos três destinos. Consultas simultâneas compartilham o mesmo Future. Timeout padrão de 30 s limita a espera. Falha HTTP, de transporte (inclusive possível CORS), timeout ou resposta inválida mantém o último dado como stale. Mostrar N/D se missing. Reavaliar read ao retomar o app e no vencimento.
+4. Exibir série, unidade, ano-alvo, referência, coleta, fonte e respondentes. A mediana diária usa base 0, sem detalhe, ano de referência até +3. A consulta limitada às 600 linhas mais recentes tem cobertura parcial. Vence no primeiro limite entre coleta +24 h e referência UTC +7 dias. Data não informa publicação. Não inferir calendário. Usar `weeklyFocusReport` para acesso ao boletim oficial. Somente preencher `PublicObservation` semanal ou macro com fonte validada e publicação conhecida quando disponível. Não há extrator de boletins nem feed de realizados ou projeções do BCB.
+5. Usar `SectorCatalog` somente com identificadores públicos inequívocos e mapeamento de licença verificada. Não há base setorial distribuída. Sem catálogo ou correspondência mostrar N/D. Usar `localReason` apenas localmente, sem inferir impacto, causalidade ou elegibilidade.
+
+## VCX-005
+
+Após integração, validar Web e Android DEV com fixtures sintéticas. Verificar os três destinos com cache vazio, fresco, vencido e falha após sucesso, inclusive offline e após reinício. Conferir expectativa diária, link semanal, realizado e projeção separados, N/D e zero. Inspecionar GET público fixo e ausência de requisição ao navegar ou mascarar. Comparar VCX-001–004, cabeçalho, logo, máscara, componentes, foco e interações nas larguras de referência. Registrar SHA, capturas e ressalvas de acessibilidade. Esta etapa não homologa UI.

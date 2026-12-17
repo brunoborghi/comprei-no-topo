@@ -63,7 +63,9 @@ class AppState extends ChangeNotifier {
 
   // O nome público do parâmetro fica `persist`; o campo é privado.
   // ignore: prefer_initializing_formals
-  AppState({bool persist = true}) : _persist = persist {
+  AppState({bool persist = true})
+    : transactionWriter = null,
+      _persist = persist {
     history = History();
     feed = FeedController(persist: persist);
     feed.onChanged = notifyListeners;
@@ -73,6 +75,7 @@ class AppState extends ChangeNotifier {
   @visibleForTesting
   AppState.preview(
     Snapshot snapshot, {
+    this.transactionWriter,
     ThemeMode mode = ThemeMode.dark,
     History? localHistory,
     DateTime Function()? now,
@@ -170,9 +173,10 @@ class AppState extends ChangeNotifier {
       final raw = await readState();
       if (raw != null) {
         final j = jsonDecode(raw) as Map<String, dynamic>;
-        _snap = Snapshot.fromJson(
-          Map<String, dynamic>.from(j['snapshot'] as Map),
-        );
+        _snap = _readPortfolio(Map<String, dynamic>.from(j['snapshot'] as Map));
+        if ((j['snapshot'] as Map)['txnVersion'] == null && _persist) {
+          await backupLegacyState(raw);
+        }
         final st = (j['settings'] is Map)
             ? Map<String, dynamic>.from(j['settings'])
             : <String, dynamic>{};
@@ -230,29 +234,37 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> save() async {
-    if (!_persist) return;
-    savedAt = DateTime.now();
-    final data = jsonEncode({
-      'version': 1,
-      'settings': {
-        'theme': themeMode.name,
-        'fx': fx,
-        'fxAt': fxAt?.toIso8601String(),
-        'quotesAt': quotesAt?.toIso8601String(),
-        'savedAt': savedAt!.toIso8601String(),
-        'origin': origin,
-        if (workerToken.isNotEmpty) 'workerToken': workerToken,
-        'notices': noticePrefs.toJson(),
-      },
-      'snapshot': s.toJson(),
+  final Future<void> Function(String)? transactionWriter;
+  Future<void> _writes = Future.value();
+  bool _mutating = false;
+
+  String _encode(Snapshot snapshot, DateTime at) => jsonEncode({
+    'version': 1,
+    'settings': {
+      'theme': themeMode.name,
+      'fx': fx,
+      'fxAt': fxAt?.toIso8601String(),
+      'quotesAt': quotesAt?.toIso8601String(),
+      'savedAt': at.toIso8601String(),
+      'origin': origin,
+      if (workerToken.isNotEmpty) 'workerToken': workerToken,
+      'notices': noticePrefs.toJson(),
+    },
+    'snapshot': snapshot.toJson(),
+  });
+
+  Future<void> save() {
+    if (!_persist) return Future.value();
+    return _writes = _writes.then((_) async {
+      try {
+        final at = DateTime.now();
+        await writeState(_encode(s, at));
+        savedAt = at;
+      } catch (_) {
+        error = 'Falha ao salvar localmente.';
+        notifyListeners();
+      }
     });
-    try {
-      await writeState(data);
-    } catch (_) {
-      error = 'Falha ao salvar localmente.';
-      notifyListeners();
-    }
   }
 
   // ---------- Carteira ----------
@@ -408,9 +420,11 @@ class AppState extends ChangeNotifier {
     for (final t in s.transactions) {
       final d = DateTime.tryParse(t.date);
       if (d == null) continue;
-      final amt = t.total * (t.currency == 'USD' ? fx : 1);
+      if (!t.external) continue;
+      final amt = t.externalBrl;
+      if (amt == null) return <MapEntry<DateTime, double>>[];
       final k = d.year * 12 + d.month - 1;
-      deltas[k] = (deltas[k] ?? 0) + (t.isBuy ? amt : -amt);
+      deltas[k] = (deltas[k] ?? 0) + amt;
     }
     if (deltas.isEmpty) return <MapEntry<DateTime, double>>[];
     final keys = deltas.keys.toList()..sort();
@@ -427,7 +441,7 @@ class AppState extends ChangeNotifier {
 
   // ---------- Lançamentos ----------
   List<Txn> get txnsDesc => _m('txd', () {
-    final l = [...s.transactions];
+    final l = s.transactions.where((t) => t.isTrade).toList();
     l.sort((a, b) => b.date.compareTo(a.date));
     return l;
   });
@@ -439,7 +453,7 @@ class AppState extends ChangeNotifier {
   List<String> get allTickers => _m('tick', () {
     final set = <String>{
       ...s.positions.map((p) => p.ticker),
-      ...s.transactions.map((t) => t.ticker),
+      ...s.transactions.where((t) => t.isTrade).map((t) => t.ticker),
     };
     return set.toList()..sort();
   });
@@ -453,48 +467,218 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  // Legacy callers expect immediate updates in memory-only previews.
   void addTransaction(Txn t) {
-    s.transactions.add(t);
-    Position? p;
-    for (final x in s.positions) {
-      if (x.ticker == t.ticker) p = x;
+    unawaited(
+      _commit(null, t, compatibility: true).catchError((Object _) {
+        error = 'Não foi possível registrar a movimentação.';
+        notifyListeners();
+      }),
+    );
+  }
+
+  Future<void> createTransaction(Txn t) => _commit(null, t);
+  Future<void> editTransaction(String id, Txn replacement) =>
+      _commit(id, replacement);
+  Future<void> deleteTransaction(String id) => _commit(id, null);
+
+  Future<void> _commit(
+    String? id,
+    Txn? input, {
+    bool compatibility = false,
+  }) async {
+    if (_mutating || refreshing || loading || error != null) {
+      throw StateError('Carteira indisponível.');
     }
-    if (p == null) {
-      p = Position(
-        ticker: t.ticker,
-        assetClass: t.assetClass,
-        currency: t.currency,
-        quantity: isBalanceClass(t.assetClass) ? null : 0,
-        averagePrice: isBalanceClass(t.assetClass) ? null : 0,
-        currentPrice: isBalanceClass(t.assetClass) ? null : t.unitPrice,
-        balance: isBalanceClass(t.assetClass) ? 0 : null,
-        note: 10,
-        idealPercent: 0,
-      );
-      s.positions.add(p);
-    }
-    if (p.balanceClass) {
-      p.balance = math.max(
-        0,
-        (p.balance ?? 0) + (t.isBuy ? t.total : -t.total),
-      );
-    } else {
-      final q = p.quantity ?? 0;
-      if (t.isBuy) {
-        final nq = q + t.quantity;
-        p.averagePrice = nq > 0
-            ? (q * (p.averagePrice ?? 0) + t.quantity * t.unitPrice) / nq
-            : 0;
-        p.quantity = nq;
-        p.currentPrice ??= t.unitPrice;
+    _mutating = true;
+    try {
+      final draft = Snapshot.fromJson(s.toJson());
+      final rows = draft.transactions;
+      final index = id == null
+          ? rows.length
+          : rows.indexWhere((t) => t.id == id);
+      if (index < 0) throw StateError('Movimentação ausente.');
+      final old = id == null ? null : rows.removeAt(index);
+      if (old?.legacy == true) {
+        throw StateError('Histórico sem posição inicial comprovada.');
+      }
+      if (input != null) {
+        if (input.id.isNotEmpty && id != null && input.id != id) {
+          throw StateError('Identidade divergente.');
+        }
+        while (rows.any((t) => t.id == 'local-${draft.nextTxn}')) {
+          draft.nextTxn++;
+        }
+        final next = Txn.fromJson({
+          ...input.toJson(),
+          'id':
+              id ?? (input.id.isEmpty ? 'local-${draft.nextTxn++}' : input.id),
+          'source': input.source ?? old?.source ?? 'App Comprei no Topo',
+          'legacy': false,
+        });
+        next.validate();
+        if (rows.any((r) => r.id == next.id || r.sameMovement(next)) ||
+            next.overlapsDividend(draft.dividends)) {
+          throw StateError('Movimentação repetida ou conflitante.');
+        }
+        rows.insert(index, next);
+      }
+      final touched = {
+        if (old?.isTrade == true) old!.ticker,
+        if (input?.isTrade == true) input!.ticker,
+      };
+      for (final (i, p) in s.positions.indexed) {
+        if (!touched.contains(p.ticker)) draft.positions[i] = p;
+      }
+      for (final ticker in touched) {
+        _replay(draft, ticker, compatibility);
+      }
+
+      final writer = transactionWriter ?? (_persist ? writeState : null);
+      if (writer != null) {
+        final at = DateTime.now();
+        final pending = _writes.then((_) async {
+          await writer(_encode(draft, at));
+          savedAt = at;
+          _publish(draft, touched);
+        });
+        _writes = pending.catchError((Object _) {});
+        await pending;
       } else {
-        p.quantity = math.max(0, q - t.quantity);
+        _publish(draft, touched);
       }
-      if (p.marketValue != null && p.currentPrice != null) {
-        p.marketValue = p.quantity! * p.currentPrice!;
+    } finally {
+      _mutating = false;
+    }
+  }
+
+  void _publish(Snapshot draft, Set<String> touched) {
+    // Preserve Position references held by existing presentation consumers.
+    final previous = {for (final p in s.positions) p.ticker: p};
+    s.positions = [
+      for (final p in draft.positions)
+        if (previous[p.ticker] case final Position existing
+            when touched.contains(p.ticker))
+          existing
+            ..quantity = p.quantity
+            ..averagePrice = p.averagePrice
+            ..balance = p.balance
+            ..currentPrice = p.currentPrice
+            ..marketValue = p.marketValue
+        else
+          p,
+    ];
+    s.transactions = draft.transactions;
+    s.nextTxn = draft.nextTxn;
+    s.opening
+      ..clear()
+      ..addAll(draft.opening);
+    _changed(persist: false);
+  }
+
+  Snapshot _readPortfolio(Map<String, dynamic> json) {
+    final snapshot = Snapshot.fromJson(json);
+    if (snapshot.opening.isEmpty) return snapshot;
+    final check = Snapshot.fromJson(snapshot.toJson());
+    for (final ticker in snapshot.opening.keys) {
+      final live = snapshot.positions
+          .where((p) => p.ticker == ticker)
+          .singleOrNull;
+      final base = snapshot.opening[ticker];
+      if (live == null ||
+          (base != null &&
+              (base.ticker != ticker ||
+                  base.currency != live.currency ||
+                  base.assetClass != live.assetClass))) {
+        throw const FormatException('Posição inicial incompatível.');
+      }
+      // The original addTransaction API floors oversales at zero.
+      _replay(check, ticker, true);
+      final rebuilt = check.positions
+          .where((p) => p.ticker == ticker)
+          .singleOrNull;
+      if (rebuilt == null ||
+          rebuilt.quantity != live.quantity ||
+          rebuilt.balance != live.balance ||
+          rebuilt.averagePrice != live.averagePrice) {
+        throw const FormatException('Posição divergente do histórico.');
       }
     }
-    _changed();
+    return snapshot;
+  }
+
+  void _replay(Snapshot draft, String ticker, bool compatibility) {
+    final matches = draft.positions.where((p) => p.ticker == ticker);
+    final live = matches.isEmpty ? null : matches.single;
+    final base = draft.opening.putIfAbsent(
+      ticker,
+      () => live == null ? null : Position.fromJson(live.toJson()),
+    );
+    final trades =
+        draft.transactions.indexed
+            .where((e) => !e.$2.legacy && e.$2.isTrade && e.$2.ticker == ticker)
+            .toList()
+          ..sort((a, b) {
+            final cmp = a.$2.date.compareTo(b.$2.date);
+            return cmp == 0 ? a.$1.compareTo(b.$1) : cmp;
+          });
+    if (trades.isEmpty) draft.opening.remove(ticker);
+    if (trades.isEmpty && base == null) {
+      draft.positions.remove(live);
+      return;
+    }
+    final p =
+        live ??
+        Position(
+          ticker: ticker,
+          assetClass: trades.first.$2.assetClass,
+          currency: trades.first.$2.currency,
+          note: 10,
+          idealPercent: 0,
+        );
+    if (live == null) draft.positions.add(p);
+    p.quantity = base?.quantity;
+    p.averagePrice = base?.averagePrice;
+    p.balance = base?.balance;
+    for (final (_, t) in trades) {
+      if (p.assetClass != t.assetClass || p.currency != t.currency) {
+        throw StateError('Ativo incompatível.');
+      }
+      if (p.balanceClass) {
+        if (base != null && p.balance == null) {
+          throw StateError('Saldo desconhecido.');
+        }
+        final amount = (p.balance ?? 0) + (t.isBuy ? t.total : -t.total);
+        if (!compatibility && amount < -1e-9) {
+          throw StateError('Saldo insuficiente.');
+        }
+        p.balance = math.max(0, amount);
+      } else {
+        if (base != null && p.quantity == null) {
+          throw StateError('Quantidade desconhecida.');
+        }
+        final q = p.quantity ?? 0;
+        final n = q + (t.isBuy ? t.quantity : -t.quantity);
+        if (!compatibility && n < -1e-9) {
+          throw StateError('Quantidade insuficiente.');
+        }
+        if (t.isBuy) {
+          p.averagePrice = q == 0
+              ? t.unitPrice
+              : p.averagePrice == null
+              ? null
+              : (q * p.averagePrice! + t.total) / n;
+        }
+        p.quantity = math.max(0, n);
+        p.currentPrice ??= t.unitPrice;
+      }
+    }
+    if (!p.balanceClass &&
+        p.marketValue != null &&
+        p.currentPrice != null &&
+        p.quantity != null) {
+      p.marketValue = p.quantity! * p.currentPrice!;
+    }
   }
 
   // ---------- Aporte inteligente ----------
@@ -549,7 +733,7 @@ class AppState extends ChangeNotifier {
   Future<void> manualCapture() => _refresh(true);
 
   Future<void> _refresh(bool manual) async {
-    if (refreshing) return;
+    if (refreshing || _mutating) return;
     refreshing = true;
     quoteMsg = 'Atualizando cotações (Yahoo Finance)…';
     notifyListeners();
@@ -611,9 +795,10 @@ class AppState extends ChangeNotifier {
   String exportJson() => const JsonEncoder.withIndent('  ').convert(s.toJson());
 
   String importJson(String raw) {
+    if (_mutating) throw StateError("Gravação em curso.");
     final j = jsonDecode(raw);
     if (j is! Map) throw const FormatException('O JSON precisa ser um objeto.');
-    final sn = Snapshot.fromJson(Map<String, dynamic>.from(j));
+    final sn = _readPortfolio(Map<String, dynamic>.from(j));
     _snap = sn;
     fx = _fxFromSource(sn);
     quotesAt = null;
@@ -626,6 +811,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> restoreInitial() async {
+    if (_mutating) throw StateError("Gravação em curso.");
     _snap = await _initial();
     fx = _fxFromSource(_snap!);
     quotesAt = null;
